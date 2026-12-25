@@ -114,10 +114,21 @@ class UIManager {
     bindBtn('btn-lobby-settings-nav', () => {
       this.openPCSettingsModal();
     });
-    bindBtn('btn-lobby-start', () => {
-      MultiplayerInstance.setActivePlayers(2);
-      MultiplayerInstance.setControllersView('MISSION_CONTROL', 'MARS_ROVER');
-      GameStateInstance.changeState('MARS_ROVER');
+    bindBtn('btn-lobby-start', () => MultiplayerInstance.startRace());
+    const joinForm = document.getElementById('join-rover-room');
+    joinForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const code = joinForm.elements.room.value.trim().toUpperCase();
+      const error = document.getElementById('join-room-error');
+      if (!/^[A-Z0-9]{4}$/.test(code)) {
+        error.textContent = 'Enter a four-character room code.';
+        return;
+      }
+      if (code === MultiplayerInstance.roomId) {
+        error.textContent = 'This is your room. Enter a code from another screen.';
+        return;
+      }
+      window.location.assign('/controller?room=' + encodeURIComponent(code));
     });
     bindBtn('btn-start', () => GameStateInstance.changeState('PROGRESS'));
     bindBtn('btn-howto', () => this.toggleModal('howto-modal', true));
@@ -130,6 +141,10 @@ class UIManager {
 
     // Complete Screen Navigation & Restart
     bindBtn('btn-complete-missions', () => {
+      if (GameStateInstance.lastCompletedMission === 3 && GameStateInstance.isMultiplayer) {
+        GameStateInstance.changeState('LOBBY');
+        return;
+      }
       const satPhotos = document.getElementById('sat-1-photos');
       if (satPhotos) satPhotos.innerHTML = '<div class="photo-placeholder">NO PHOTOS CAPTURED</div>';
       GameStateInstance.changeState('PROGRESS');
@@ -140,6 +155,11 @@ class UIManager {
       if (satPhotos) satPhotos.innerHTML = '<div class="photo-placeholder">NO PHOTOS CAPTURED</div>';
       
       if (GameStateInstance.lastCompletedMission === 3) {
+        if (GameStateInstance.isMultiplayer) {
+          GameStateInstance.changeState('LOBBY');
+          MultiplayerInstance.startRace();
+          return;
+        }
         GameStateInstance.changeState('MARS_ROVER');
       } else if (GameStateInstance.lastCompletedMission === 2) {
         GameStateInstance.changeState('EARTH_TO_MOON');
@@ -370,31 +390,12 @@ class UIManager {
     const openPlayMode = () => {
       if (!playModeOverlay) return;
       playModeOverlay.classList.remove('hidden');
+      playModeOverlay.scrollTop = 0;
+      EngineInstance.menuCovered = true;
+      playModeOverlay.setAttribute('aria-hidden','false');
       if (heroBackdrop) heroBackdrop.classList.add('playmode-dim');
 
-      // Dim and scale hero text smoothly
-      gsap.to('.hero-left-content', {
-        opacity: 0.1,
-        scale: 0.95,
-        duration: 0.45,
-        ease: 'power2.out'
-      });
-
-      // Liquid blob expansion
-      gsap.fromTo('.blob-center',
-        { scale: 1.8, opacity: 0.9 },
-        { scale: 0.2, opacity: 0, duration: 0.6, ease: 'power2.out' }
-      );
-      gsap.fromTo('.blob-left',
-        { scale: 0.3, x: 120, opacity: 0.4 },
-        { scale: 1, x: 0, opacity: 0.85, duration: 0.65, ease: 'back.out(1.2)' }
-      );
-      gsap.fromTo('.blob-right',
-        { scale: 0.3, x: -120, opacity: 0.4 },
-        { scale: 1, x: 0, opacity: 0.85, duration: 0.65, ease: 'back.out(1.2)' }
-      );
-
-      // Liquid split cards animate in cleanly
+      // Reveal both routes together.
       gsap.fromTo('.choice-single',
         { opacity: 0, scale: 0.95, y: 20 },
         { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'power2.out', clearProps: 'transform' }
@@ -412,6 +413,7 @@ class UIManager {
     };
 
     const closePlayMode = () => {
+      EngineInstance.menuCovered = false;
       if (!playModeOverlay || playModeOverlay.classList.contains('hidden')) return;
 
       gsap.to('.choice-single', {
@@ -445,6 +447,7 @@ class UIManager {
 
       setTimeout(() => {
         playModeOverlay.classList.add('hidden');
+        playModeOverlay.setAttribute('aria-hidden','true');
       }, 250);
     };
 
@@ -454,7 +457,15 @@ class UIManager {
     bindBtn('btn-playmode-back', closePlayMode);
 
     // 5. Select Solo vs Multiplayer from Overlay
+    for (const card of document.querySelectorAll('.playmode-choice, .screen-choice-card')) {
+      card.addEventListener('keydown', event => {
+        if (event.target !== card || !['Enter',' '].includes(event.key)) return;
+        event.preventDefault();
+        card.click();
+      });
+    }
     bindBtn('btn-select-single', () => {
+      window.__screenSelectionMode = 'this_device';
       closePlayMode();
       GameStateInstance.isMultiplayer = false;
       GameStateInstance.changeState('PROGRESS');
@@ -474,6 +485,8 @@ class UIManager {
       if (!screenSelectModal) return;
       InputManagerInstance.detectHardware();
       screenSelectModal.classList.remove('hidden');
+      screenSelectModal.scrollTop = 0;
+      EngineInstance.menuCovered = true;
       screenSelectModal.setAttribute('aria-hidden', 'false');
 
       gsap.fromTo('.screen-choice-card',
@@ -489,6 +502,7 @@ class UIManager {
 
     const closeMultiplayerScreenSelect = () => {
       if (!screenSelectModal) return;
+      EngineInstance.menuCovered = false;
       screenSelectModal.classList.add('hidden');
       screenSelectModal.setAttribute('aria-hidden', 'true');
     };
@@ -1095,9 +1109,7 @@ class UIManager {
         sub: 'INNER HELIOSPHERE INVESTIGATION',
         desc: 'Explore the Sun and study its mysteries up close.',
         tag: 'OBSERVATION / ANALYSIS',
-        image: '/images/missions/mission_01_solar.jpg',
         briefHero: '/images/missions/solar_orbiter_brief.jpg',
-        briefThumb2: '/images/missions/mission_01_solar.jpg',
         dest: 'Sun / Corona',
         duration: '~ 20 mins',
         difficulty: 'Medium',
@@ -1121,9 +1133,7 @@ class UIManager {
         sub: 'EARTH-MOON TRANSIT & DOCKING',
         desc: 'Reach the Moon, explore its surface and complete key tasks.',
         tag: 'LAUNCH / EXPLORE',
-        image: '/images/missions/mission_02_moon.jpg',
         briefHero: '/images/missions/moon_mission_brief.jpg',
-        briefThumb2: '/images/missions/mission_02_moon.jpg',
         dest: 'Moon / Shackleton Crater',
         duration: '~ 25 mins',
         difficulty: 'High',
@@ -1145,19 +1155,17 @@ class UIManager {
         category: 'SURFACE / EXPLORATION',
         title: 'MARS ROVER',
         sub: 'JEZERO CRATER RECONNAISSANCE',
-        desc: "Collect data, analyze the terrain and uncover Mars' secrets.",
+        desc: "Visit three blue beacons for 5,000 points each. Reach the gold hut with 15,000 to win.",
         tag: 'EXPLORE / COLLECT',
-        image: '/images/missions/mission_03_mars.jpg',
         briefHero: '/images/missions/mars_rover_brief.jpg',
-        briefThumb2: '/images/missions/mission_03_mars.jpg',
         dest: 'Mars / Jezero Crater',
         duration: '~ 15 mins',
         difficulty: 'Medium',
         agency: 'NASA / JPL',
         objectives: [
-          'Navigate rough martian regolith terrain',
-          'Extract drill core rock sample canisters',
-          'Race to safe extraction sector before dust storm'
+          'Reach Rocky Plain, Sand Dunes and Crater Zone in any order.',
+          'Each beacon awards 5,000 points once. Photos and samples are optional.',
+          'With 15,000 points, drive to the gold hut to finish.'
         ],
         discover: 'Ancient martian river delta sedimentology, astrobiology biosignatures, and surface robotic locomotion.',
         action: () => {
@@ -1167,18 +1175,16 @@ class UIManager {
       {
         id: 'mission_6',
         num: '04',
-        category: 'SAMPLE RETURN / ASTEROID',
-        title: 'HAYABUSA / ROSETTA',
-        sub: 'COMET 67P & RYUGU SAMPLING',
-        desc: 'Follow real asteroid and comet missions across the Solar System.',
+        category: 'ORBITAL SURVEY',
+        title: 'MERCURY ORBITER',
+        sub: 'MESSENGER',
+        desc: 'Photograph Mercury’s craters and scan its surface from orbit.',
         tag: 'RESEARCH / DISCOVER',
-        image: '/images/missions/mission_04_hayabusa.jpg',
         briefHero: '/images/missions/hayabusa_brief.jpg',
-        briefThumb2: '/images/missions/mission_04_hayabusa.jpg',
         dest: 'Mercury / MESSENGER Orbit',
         duration: '~ 20 mins',
         difficulty: 'Advanced',
-        agency: 'JAXA / NASA',
+        agency: 'NASA',
         objectives: [
           'Maintain stable low-orbit reconnaissance over Mercury',
           'Acquire 5 high-resolution crater impact images',
@@ -1193,21 +1199,19 @@ class UIManager {
         id: 'mission_5',
         num: '05',
         category: 'DEFENSE / DEEP IMPACT',
-        title: 'ASTEROID - HUYGENS',
+        title: 'PLANETARY DEFENSE',
         sub: 'PLANETARY DEFENSE INTERCEPTION',
-        desc: 'Investigate, analyze and protect our planet.',
+        desc: 'Guide a team through an asteroid threat. Your decisions determine the outcome.',
         tag: 'ORBIT / COMPUTE / RETURN',
-        image: '/images/missions/mission_05_asteroid.jpg',
         briefHero: '/images/missions/asteroid_brief.jpg',
-        briefThumb2: '/images/missions/mission_05_asteroid.jpg',
         dest: 'Didymos / Dimorphos',
         duration: '~ 15 mins',
         difficulty: 'Expert',
         agency: 'NASA / DART',
         objectives: [
-          'Calculate hyperbolic intercept trajectory',
-          'Lock autonomous kinetic impactor targeting reticle',
-          'Measure post-impact orbital period deflection'
+          'Review the incoming asteroid data',
+          'Choose a response with mission control',
+          'Follow the consequences of your decisions'
         ],
         discover: 'Near-Earth Object (NEO) orbital dynamics, kinetic momentum transfer, and planetary asteroid defense shields.',
         action: () => {
@@ -1222,17 +1226,15 @@ class UIManager {
         sub: 'DEEP COSMIC OBSERVATION',
         desc: 'Observe the planets and uncover their unique features.',
         tag: 'OBSERVE / ANALYZE',
-        image: '/images/missions/mission_06_telescope.jpg',
         briefHero: '/images/missions/telescope_brief.jpg',
-        briefThumb2: '/images/missions/mission_06_telescope.jpg',
         dest: 'Sun-Earth L2 Point',
         duration: '~ 15 mins',
         difficulty: 'Medium',
         agency: 'NASA / ESA / CSA',
         objectives: [
-          'Sequence five Webb telescope cryogenic deployment phases',
-          'Align 18 beryllium gold primary mirror hexagonal segments',
-          'Capture infrared deep-field cosmological imagery'
+          'Choose a planet to observe',
+          'Capture a sequence of telescope images',
+          'Reconstruct the planet from your observations'
         ],
         discover: 'First-generation stellar formation, red-shift cosmological expansion, and infrared spectroscopic astronomy.',
         action: () => {
@@ -1241,7 +1243,9 @@ class UIManager {
       }
     ];
 
+    missionConfigs.sort((a,b) => a.id.localeCompare(b.id));
     missionConfigs.forEach((cfg, idx) => {
+      cfg.num = String(idx + 1).padStart(2,'0');
       const m = progressData[cfg.id] || { unlocked: false, completed: false, score: 0 };
       const isUnlocked = !!m.unlocked;
       const isCompleted = !!m.completed;
@@ -1249,11 +1253,13 @@ class UIManager {
 
       const card = document.createElement('div');
       card.className = `expedition-card ${isUnlocked ? '' : 'locked'} ${isFirst ? 'selected' : ''}`;
+      card.setAttribute('role','button');
+      card.setAttribute('aria-disabled',String(!isUnlocked));
       card.setAttribute('tabindex', isUnlocked ? '0' : '-1');
 
       card.innerHTML = `
-        <div class="card-header-num font-mono">${cfg.num} MISSION</div>
-        <div class="card-img-wrap" style="background-image: url('${cfg.image}');"></div>
+        <div class="card-header-num font-mono">MISSION ${cfg.num}</div>
+        <div class="card-img-wrap" style="background-image: url('${cfg.briefHero}');"></div>
         <div class="card-info">
           <h3 class="card-title">${cfg.title}</h3>
           <p class="card-desc">${cfg.desc}</p>
@@ -1288,6 +1294,10 @@ class UIManager {
         });
       }
 
+      if (!isUnlocked) {
+        card.querySelector('.card-tag').textContent = 'Locked';
+        card.querySelector('.card-action-circle').innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+      }
       track.appendChild(card);
     });
   }
@@ -1321,27 +1331,22 @@ class UIManager {
       this.openPlayerProfileModal();
     });
 
-    // Wire 4-thumbnail switcher strip
-    const thumbsStrip = document.getElementById('briefing-thumbs-strip');
-    if (thumbsStrip) {
-      thumbsStrip.addEventListener('click', (e) => {
-        const thumbBtn = e.target.closest('.briefing-thumb-btn');
-        if (!thumbBtn) return;
-        const img = thumbBtn.querySelector('img');
-        const heroImg = document.getElementById('briefing-hero-img');
-        if (img && heroImg) {
-          heroImg.src = img.src;
-          thumbsStrip.querySelectorAll('.briefing-thumb-btn').forEach(b => b.classList.remove('active'));
-          thumbBtn.classList.add('active');
-          AudioInstance.playClick();
-        }
-      });
-    }
   }
 
   openMissionBriefing(cfg) {
     this.activeBriefingConfig = cfg;
 
+    const controls = document.querySelector('.controls-hud-row');
+    const touch = InputManagerInstance.activeMode === 'touch';
+    const hints = {
+      mission_1: 'Select a probe, choose a camera and press Capture Photo.',
+      mission_2: 'Follow the flight and answer each checkpoint question.',
+      mission_3: touch ? 'Steer with the joystick. Tap A for photos, B for samples and C to confirm.' : 'Drive with W, A, D or the arrow keys. Down reverses. P opens photo mode, S opens sampling and C confirms either action.',
+      mission_4: 'Choose a planet, capture each view and drag the images into place.',
+      mission_5: 'Read the team’s advice and choose a response at each decision.',
+      mission_6: 'When the target locks, choose Capture Image or Run Science Scan.'
+    };
+    if (controls) controls.textContent = hints[cfg.id];
     const numEl = document.getElementById('briefing-num');
     if (numEl) numEl.textContent = cfg.num || '01';
 
@@ -1362,24 +1367,10 @@ class UIManager {
 
     // Hero image & thumbnails
     const heroImg = document.getElementById('briefing-hero-img');
-    const heroSrc = cfg.briefHero || cfg.image;
+    const heroSrc = cfg.briefHero;
     if (heroImg) heroImg.src = heroSrc;
 
-    const t0 = document.getElementById('briefing-thumb-0');
-    if (t0) t0.src = heroSrc;
-    const t1 = document.getElementById('briefing-thumb-1');
-    if (t1) t1.src = cfg.image;
-    const t2 = document.getElementById('briefing-thumb-2');
-    if (t2) t2.src = cfg.briefThumb2 || heroSrc;
-    const t3 = document.getElementById('briefing-thumb-3');
-    if (t3) t3.src = cfg.briefThumb3 || cfg.image;
-
-    // Reset active thumb
-    const thumbs = document.querySelectorAll('.briefing-thumb-btn');
-    thumbs.forEach((th, i) => {
-      if (i === 0) th.classList.add('active');
-      else th.classList.remove('active');
-    });
+    if (heroImg) heroImg.alt = cfg.title;
 
     // Info grid
     const destEl = document.getElementById('briefing-info-dest');
@@ -1620,7 +1611,8 @@ class UIManager {
           return;
         }
 
-        const gameplayStates = ['ORBIT', 'EARTH_TO_MOON', 'MARS_ROVER', 'MISSION6', 'PLANETARY_DEFENSE', 'TELESCOPE'];
+        // Rover handles Escape through InputManager, including viewfinder exit.
+        const gameplayStates = ['ORBIT', 'EARTH_TO_MOON', 'MISSION6', 'PLANETARY_DEFENSE', 'TELESCOPE'];
         if (gameplayStates.includes(GameStateInstance.currentState)) {
           const isOpen = pauseModal.classList.contains('active');
           togglePause(!isOpen);
@@ -1895,7 +1887,7 @@ class UIManager {
     };
 
     MarsRoverMissionInstance.onDiscovery = (disc) => {
-      this.showMarsDiscoveryToast(disc);
+      if (!GameStateInstance.isMultiplayer) this.showMarsDiscoveryToast(disc);
     };
 
     const bindBtn = (id, callback) => {
@@ -2103,7 +2095,7 @@ class UIManager {
     ctx.lineTo(width, centerY);
     ctx.stroke();
 
-    const scale = 0.55;
+    const scale = Math.min(width,height) / 410;
     const worldToCanvas = (wx, wz) => {
       const px = centerX + (wx - p.roverX) * scale;
       const py = centerY + (wz - p.roverZ) * scale;
@@ -2114,7 +2106,7 @@ class UIManager {
     m.sampleZones.forEach(sp => {
       const { px, py } = worldToCanvas(sp.x, sp.z);
       if (px >= 0 && px <= width && py >= 0 && py <= height) {
-        const isCollected = sp.collectedBy.has(playerNum);
+        const isCollected = p.visited.has(sp.id);
         ctx.fillStyle = isCollected ? '#64748b' : '#38bdf8';
         ctx.beginPath();
         ctx.arc(px, py, isCollected ? 3 : 5, 0, Math.PI * 2);
@@ -2122,13 +2114,13 @@ class UIManager {
       }
     });
 
-    // Draw Anomaly Zone
-    const resZone = worldToCanvas(-75, -70);
+    // Gold finish hut
+    const resZone = worldToCanvas(m.hut.x, m.hut.z);
     if (resZone.px >= 0 && resZone.px <= width && resZone.py >= 0 && resZone.py <= height) {
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(resZone.px, resZone.py, 6, 0, Math.PI * 2);
+      ctx.rect(resZone.px-5,resZone.py-5,10,10);
       ctx.stroke();
     }
 

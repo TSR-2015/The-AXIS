@@ -5,9 +5,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const USERS_FILE = path.join(__dirname, '..', 'data', 'users.json');
+const USERS_FILE = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'users.json');
 
-const WS_URL = 'ws://localhost:3000/ws';
+const WS_URL = process.env.WS_URL || 'ws://localhost:3000/ws';
 
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -90,7 +90,7 @@ async function runTests() {
       phone2Ws.send(JSON.stringify({
         type: 'ROOM_JOIN',
         roomId: roomCode,
-        playerId: null,
+        playerId: phone1Data.id,
         payload: { name: 'ARUN' }
       }));
     });
@@ -99,6 +99,7 @@ async function runTests() {
       if (msg.type === 'JOIN_SUCCESS') {
         phone2Data = msg.player;
         assert(msg.isMaster === false, 'Player 2 is NOT Master');
+        assert(phone2Data.id !== phone1Data.id, 'Duplicated browser sessions get distinct seats');
         assert(phone2Data.name === 'ARUN', 'Player 2 name is ARUN');
         assert(phone2Data.playerNumber === 2, 'Assigned as Player Number 2');
         resolve();
@@ -169,52 +170,49 @@ async function runTests() {
   });
   assert(roverMoveReceived, 'Big Screen received ROVER_MOVE up for Player 1');
 
-  // TEST 7: Photo Capture and Score
-  console.log('\n--- TEST 7: Button A & C Photo Capture Scoring ---');
-  let photoScoreUpdated = false;
-  await new Promise((resolve) => {
-    phone1Ws.on('message', (data) => {
-      const msg = JSON.parse(data.toString());
-      if (msg.type === 'SCORE_UPDATE' && msg.playerNumber === 1 && msg.score >= 1000) {
-        photoScoreUpdated = true;
-        resolve();
-      }
-    });
-    phone1Ws.send(JSON.stringify({
-      type: 'CAPTURE_PHOTO',
-      roomId: roomCode,
-      playerId: phone1Data.id,
-      payload: {}
-    }));
-    setTimeout(resolve, 500);
-  });
-  assert(photoScoreUpdated, 'Player 1 Photo captured and +1000 score update received');
-
-  // TEST 8: Player 2 Scores More Points (Dynamic Rank Switch)
-  console.log('\n--- TEST 8: Sample Collection & Dynamic Rank Reversal ---');
-  let player2Rank1 = false;
-  await new Promise((resolve) => {
-    phone2Ws.on('message', (data) => {
-      const msg = JSON.parse(data.toString());
-      if (msg.type === 'SCORE_UPDATE' && msg.playerNumber === 2) {
-        const p2 = msg.players.find(p => p.playerNumber === 2);
-        const p1 = msg.players.find(p => p.playerNumber === 1);
-        if (p2 && p1 && p2.score > p1.score && p2.rank === 1 && p1.rank === 2) {
-          player2Rank1 = true;
-          resolve();
-        }
-      }
-    });
-    // Sample gives +2000, overtaking Player 1's 1000
-    phone2Ws.send(JSON.stringify({
-      type: 'COLLECT_SAMPLE',
-      roomId: roomCode,
-      playerId: phone2Data.id,
-      payload: { inRange: true }
-    }));
-    setTimeout(resolve, 500);
-  });
-  assert(player2Rank1, 'Player 2 score (2000) overtook Player 1 (1000) -> Player 2 is dynamically 1ST PLACE');
+  const events = [];
+  bigScreenWs.on('message', data => events.push(JSON.parse(data)));
+  const screen = (type, payload, localDriver = false) =>
+    bigScreenWs.send(JSON.stringify({type,roomId:roomCode,payload,localDriver}));
+  const settle = () => new Promise(resolve => setTimeout(resolve, 150));
+  const start = () => screen('SET_CONTROLLERS_VIEW',{view:'MISSION_CONTROL',missionId:'MARS_ROVER'});
+  const checkpoint = (zoneId,score) => screen('ROVER_CHECKPOINT',{playerNumber:2,zoneId,score});
+  const finish = () => screen('MISSION_COMPLETE',{playerNumber:2});
+  start();
+  await settle();
+  for (const type of ['CAPTURE_PHOTO','COLLECT_SAMPLE','ROVER_CHECKPOINT']) {
+    phone1Ws.send(JSON.stringify({type,roomId:roomCode,playerId:phone1Data.id,
+      payload:{playerNumber:1,zoneId:'SAMPLE_SOIL_01',score:5000}}));
+  }
+  await settle();
+  assert(!events.some(e=>e.type==='SCORE_UPDATE'),'Phone actions never award points');
+  checkpoint('SAMPLE_SAND_02',5000);
+  checkpoint('SAMPLE_SAND_02',10000);
+  finish();
+  checkpoint('SAMPLE_ROCK_03',10000);
+  checkpoint('SAMPLE_SOIL_01',15000);
+  await settle();
+  assert(events.filter(e=>e.type==='SCORE_UPDATE').map(e=>e.score).join() === '5000,10000,15000',
+    'Three distinct regions score once each');
+  assert(!events.some(e=>e.type==='MISSION_COMPLETE'),'No early or automatic victory');
+  finish();
+  finish();
+  await settle();
+  const results = events.filter(e=>e.type==='MISSION_COMPLETE');
+  assert(results.length===1 && results[0].winnerPlayerNumber===2,'First hut arrival ends the race once');
+  screen('SET_CONTROLLERS_VIEW',{view:'LOBBY'},true);
+  await settle();
+  const seats = () => events.filter(e=>e.type==='ACTIVE_PLAYERS_CHANGED').at(-1)?.players;
+  assert(seats()?.find(p=>p.id===phone1Data.id)?.playerNumber===2,'Local driver reserves first seat');
+  screen('SET_CONTROLLERS_VIEW',{view:'LOBBY'});
+  await settle();
+  assert(seats()?.map(p=>p.playerNumber).join()==='1,2','Shared screen restores both seats');
+  start();
+  checkpoint('SAMPLE_SOIL_01',5000);
+  await settle();
+  assert(events.filter(e=>e.type==='SCORE_UPDATE').at(-1)?.score===5000,'Replay resets visits and scores');
+  screen('SET_CONTROLLERS_VIEW',{view:'LOBBY'});
+  await settle();
 
   // TEST 9: Master Disconnect & Master Transfer
   console.log('\n--- TEST 9: Master Transfer on Disconnect ---');
@@ -231,6 +229,21 @@ async function runTests() {
     setTimeout(resolve, 600);
   });
   assert(masterTransferred, 'When Player 1 disconnected, Master was safely transferred to Player 2');
+
+  const returning = new WebSocket(WS_URL);
+  const rejoined = await new Promise(resolve => {
+    returning.on('open',()=>returning.send(JSON.stringify({
+      type:'ROOM_JOIN',roomId:roomCode,playerId:phone1Data.id,payload:{name:'JEEVAN'}
+    })));
+    returning.on('message', data=>{
+      const message=JSON.parse(data);
+      if (message.type==='JOIN_SUCCESS') resolve(message.player);
+    });
+    setTimeout(()=>resolve(null),1000);
+  });
+  assert(rejoined?.id===phone1Data.id && rejoined.playerNumber===2,'Returning driver takes the available lobby seat');
+  returning.close();
+  await settle();
 
   // TEST 10: Pause & Resume Broadcast
   console.log('\n--- TEST 10: Simulation Pause & Resume Broadcast ---');

@@ -29,28 +29,15 @@ class LandingEarthScene {
     this.cloudRotationSpeed = 0.0020;
   }
 
-  alignWithViewportBottom(camera) {
-    if (!camera) {
-      this.group.position.set(0, -36.5, 0);
-      return;
-    }
-    try {
-      camera.updateMatrixWorld(true);
-      const ndc = new THREE.Vector3(0, -1.0, 0.5);
-      ndc.unproject(camera);
-      const dir = ndc.sub(camera.position).normalize();
-      const distance = -camera.position.z / dir.z;
-      const bottomY = camera.position.y + dir.y * distance;
-      // Position center so top curve rises to ~35-40% of viewport height (1:1 reference screenshot)
-      const targetY = bottomY - 6.8;
-      if (!isNaN(targetY) && targetY >= -46 && targetY <= -26) {
-        this.group.position.set(0, targetY, 0);
-      } else {
-        this.group.position.set(0, -36.5, 0);
-      }
-    } catch (_) {
-      this.group.position.set(0, -36.5, 0);
-    }
+  frameEarth(camera) {
+    const aspect = camera.aspect;
+    const portrait = aspect < 1.08;
+    const halfHeight = 50 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const radius = halfHeight * (portrait ? Math.min(.75, aspect * 1.32) : Math.min(.87, aspect * .43));
+    this.earthTiltGroup.scale.setScalar(radius / 32);
+    this.earthTiltGroup.position.set(portrait ? 0 : halfHeight * aspect * .64,
+      -halfHeight * (portrait ? .83 : .26), 0);
+    this.group.position.set(0,0,0);
   }
 
   init(scene) {
@@ -61,7 +48,9 @@ class LandingEarthScene {
       return;
     }
 
-    const textureLoader = new THREE.TextureLoader();
+    const loader = new THREE.TextureLoader();
+    const resolution = matchMedia('(pointer: coarse)').matches ? 2048 : 4096;
+    const globeTexture = (file, width = resolution) => loader.load('/images/' + width + '-' + file);
 
     // Celestial Axial Tilt Group - tilted forward to showcase continents across the curve
     this.earthTiltGroup = new THREE.Group();
@@ -75,14 +64,16 @@ class LandingEarthScene {
     const earthGeom = new THREE.SphereGeometry(earthRadius, segments, segments);
 
     // Load NASA Blue Marble day & night textures
-    const dayTexture = textureLoader.load('/images/earth_day.jpg');
+    const dayTexture = globeTexture('earth_day.jpg');
+    dayTexture.flipY = false;
     dayTexture.colorSpace = THREE.SRGBColorSpace;
     dayTexture.anisotropy = 8;
 
-    const nightTexture = textureLoader.load('/images/earth_night.jpg');
+    const nightTexture = globeTexture('earth_night.jpg');
+    nightTexture.flipY = false;
     nightTexture.colorSpace = THREE.SRGBColorSpace;
 
-    const sunDirVector = new THREE.Vector3(0.55, 0.45, 0.65).normalize();
+    const sunDirVector = new THREE.Vector3(-0.78, 0.46, 0.36).normalize();
 
     // Realistic day/night shader material with authentic photographic falloff
     const earthShaderMat = new THREE.ShaderMaterial({
@@ -130,7 +121,7 @@ class LandingEarthScene {
           // Natural direct solar illumination (clean photographic NASA color balance)
           float diffuse = max(0.0, NdotL);
           vec3 sunRadiance = vec3(1.30, 1.26, 1.20);
-          vec3 illuminatedDay = dayColor.rgb * (0.88 + 1.12 * diffuse) * sunRadiance;
+          vec3 illuminatedDay = dayColor.rgb * (0.74 + .82 * diffuse) * sunRadiance;
 
           // Realistic subtle ocean specular glint on water
           vec3 halfVector = normalize(sunDir + viewDir);
@@ -161,11 +152,12 @@ class LandingEarthScene {
     });
 
     this.earthMesh = new THREE.Mesh(earthGeom, earthShaderMat);
-    this.earthMesh.rotation.set(0, 0.8, 0); // Initial scenic framing showcasing the Americas, moving into Atlantic/Africa
+    this.earthMesh.rotation.set(0, -1.65, 0); // Initial scenic framing showcasing the Americas, moving into Atlantic/Africa
     this.earthTiltGroup.add(this.earthMesh);
 
     // 2. High-Resolution Atmospheric Cloud Layer
-    const cloudsTexture = textureLoader.load('/images/earth_clouds.png');
+    const cloudsTexture = globeTexture('earth_clouds.png', 2048);
+    cloudsTexture.flipY = false;
     cloudsTexture.colorSpace = THREE.SRGBColorSpace;
     cloudsTexture.anisotropy = 8;
 
@@ -181,7 +173,7 @@ class LandingEarthScene {
     });
 
     this.cloudMesh = new THREE.Mesh(cloudsGeom, cloudsMat);
-    this.cloudMesh.rotation.set(0, 0.88, 0);
+    this.cloudMesh.rotation.set(0, -1.65, 0);
     this.cloudMesh.renderOrder = 1;
     this.earthTiltGroup.add(this.cloudMesh);
 
@@ -267,15 +259,16 @@ class LandingEarthScene {
     this.group.add(this.starfieldMesh);
   }
 
-  update() {
+  update(delta) {
     if (!this.visible || !this.initialized) return;
 
+    this.frameEarth(this.camera);
     // Smooth, continuous right-to-left horizontal sideways spin showcasing continents
     if (this.earthMesh) {
-      this.earthMesh.rotation.y -= this.earthRotationSpeed;
+      this.earthMesh.rotation.y -= this.earthRotationSpeed * delta * 60;
     }
     if (this.cloudMesh) {
-      this.cloudMesh.rotation.y -= this.cloudRotationSpeed;
+      this.cloudMesh.rotation.y -= this.cloudRotationSpeed * delta * 60;
     }
   }
 
@@ -286,7 +279,8 @@ class LandingEarthScene {
       this.group.parent.background = new THREE.Color(0x02040a);
       this.group.parent.fog = null;
     }
-    this.alignWithViewportBottom(camera);
+    this.camera = camera;
+    this.frameEarth(camera);
   }
 
   hide() {

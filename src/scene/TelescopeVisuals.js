@@ -74,7 +74,8 @@ class TelescopeVisuals {
     shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
     shadeGrad.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
     shadeGrad.addColorStop(0.85, 'rgba(0, 0, 0, 0.4)');
-    shadeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+    shadeGrad.addColorStop(0.975, 'rgba(0, 3, 14, 0.72)');
+    shadeGrad.addColorStop(1, 'rgba(154, 215, 255, 0.48)');
 
     ctx.fillStyle = shadeGrad;
     ctx.fillRect(0, 0, size, size);

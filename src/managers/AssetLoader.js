@@ -8,16 +8,15 @@ class AssetLoader {
     this.progress = 0;
   }
 
-  loadAssets(onProgress, onComplete) {
+  loadAssets(keys, onProgress, onComplete) {
     const loader = new GLTFLoader();
     const assets = [
       { key: 'solar_system', url: '/models/mission1/solar_system.glb', fallbackUrl: '/solar_system.glb' },
       { key: 'parker_solar_probe', url: '/models/mission1/parker_solar_probe.glb', fallbackUrl: '/parker_solar_probe.glb' },
       { key: 'satellite', url: '/models/mission1/satellite.glb', fallbackUrl: '/satellite.glb' },
       { key: 'solar_orbiter', url: '/models/mission1/solar_orbiter.glb', fallbackUrl: '/solar_orbiter.glb' },
-      { key: 'station', url: '/models/mission2/Station.glb', fallbackUrl: '/Station.glb' },
-      { key: 'rocket', url: '/models/mission2/Rocket.glb', fallbackUrl: '/Rocket.glb' }
-    ];
+    ].filter(asset => keys.includes(asset.key) && !this.models[asset.key]);
+    if (!assets.length) return onComplete();
 
     let completed = 0;
     const progressMap = {};
@@ -72,6 +71,7 @@ class AssetLoader {
 
             completed++;
             if (completed === assets.length) {
+              this.normalizeSatelliteModels();
               setTimeout(() => {
                 onComplete();
               }, 300);
@@ -141,21 +141,13 @@ class AssetLoader {
           child.castShadow = true;
           child.receiveShadow = true;
 
-          let isOrbit = false;
-          let temp = child;
-          while (temp) {
-            if (temp.name && temp.name.includes(".001")) {
-              isOrbit = true;
-              break;
-            }
-            temp = temp.parent;
-          }
-
-          if (isOrbit) {
+          // The exported orbit meshes share one material. GLTFLoader
+          // sanitizes dots in node names, so a ".001" suffix is unreliable.
+          if (child.material.name === 'Material') {
             child.material = new THREE.MeshBasicMaterial({
-              color: 0x2288ff,
+              color: 0xd6d1c3,
               transparent: true,
-              opacity: 0.16,
+              opacity: 0.22,
               side: THREE.DoubleSide,
               depthWrite: false
             });

@@ -83,9 +83,9 @@ class ProgressManager {
         mission_1: 'Solar Orbiter',
         mission_2: 'Moon Mission',
         mission_3: 'Mars Rover',
-        mission_4: 'Hayabusa / Rosetta',
-        mission_5: 'Asteroid - Huygens',
-        mission_6: 'Telescope'
+        mission_4: 'Telescope',
+        mission_5: 'Planetary Defense',
+        mission_6: 'Mercury Orbiter'
       };
       try {
         ProfileInstance.recordMissionComplete(missionId, titles[missionId] || missionId, score);

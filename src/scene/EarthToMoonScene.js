@@ -1,3 +1,5 @@
+import { launchSea } from '../effects/LaunchSea.js';
+import { flightMaterial } from '../effects/FlightMaterial.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { AssetInstance } from '../managers/AssetLoader.js';
@@ -192,7 +194,7 @@ class EarthToMoonScene {
     const albedo = new THREE.CanvasTexture(canvas);
     albedo.colorSpace = THREE.SRGBColorSpace;
     albedo.wrapS = THREE.RepeatWrapping;
-    const material = new THREE.MeshStandardMaterial({
+    const material = flightMaterial({
       map: albedo,
       bumpMap: albedo,
       bumpScale: 0.36,
@@ -216,10 +218,13 @@ class EarthToMoonScene {
   // BUILD BIG EARTH LAND & PROCEDURAL LAUNCH STATION (GREEN & BROWN LAND WITH TREES)
   buildBigEarthLandAndStation() {
     this.launchPadGroup = new THREE.Group();
+    this.launchCameraReady = false;
+    this.sea = launchSea(EngineInstance.renderer);
+    this.launchPadGroup.add(this.sea);
 
     // Big Sprawling Ground Land Terrain Slab (Radius 80.0 units, green top soil & brown base)
     const landGeom = new THREE.CylinderGeometry(80.0, 85.0, 1.0, 48);
-    const landMat = new THREE.MeshStandardMaterial({
+    const landMat = flightMaterial({
       color: 0x15803d, // Rich green grass top
       roughness: 0.8,
       metalness: 0.1
@@ -230,16 +235,16 @@ class EarthToMoonScene {
 
     // Deep Brown Soil Sub-layer
     const soilGeom = new THREE.CylinderGeometry(85.0, 90.0, 0.6, 48);
-    const soilMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+    const soilMat = flightMaterial({ color: 0x78350f, roughness: 0.9 });
     const soilMesh = new THREE.Mesh(soilGeom, soilMat);
     soilMesh.position.set(0, -1.2, 0);
     this.launchPadGroup.add(soilMesh);
 
     // 45 Low-Poly 3D Trees spread across the big landscape
     const trunkGeom = new THREE.CylinderGeometry(0.05, 0.08, 0.5, 6);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+    const trunkMat = flightMaterial({ color: 0x451a03, roughness: 0.9 });
     const foliageGeom = new THREE.ConeGeometry(0.3, 0.8, 8);
-    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7 });
+    const foliageMat = flightMaterial({ color: 0x166534, roughness: 0.7 });
 
     for (let t = 0; t < 45; t++) {
       const angle = (t / 45) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
@@ -263,7 +268,7 @@ class EarthToMoonScene {
 
     // Concrete Launch Pad Slab (Radius 2.0, height 0.3)
     const padGeom = new THREE.CylinderGeometry(2.0, 2.2, 0.3, 16);
-    const padMat = new THREE.MeshStandardMaterial({
+    const padMat = flightMaterial({
       color: 0x1e293b,
       roughness: 0.7,
       metalness: 0.4
@@ -274,14 +279,14 @@ class EarthToMoonScene {
 
     // Steel Launch Hold-Down Ring
     const ringGeom = new THREE.TorusGeometry(0.45, 0.04, 8, 24);
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.2 });
+    const ringMat = flightMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.2 });
     const ringMesh = new THREE.Mesh(ringGeom, ringMat);
     ringMesh.rotation.x = Math.PI / 2;
     ringMesh.position.set(0, 0.31, 0);
     this.launchPadGroup.add(ringMesh);
 
     // Metallic Launch Support Tower Structure
-    const towerMat = new THREE.MeshStandardMaterial({
+    const towerMat = flightMaterial({
       color: 0x475569,
       metalness: 0.8,
       roughness: 0.3
@@ -306,7 +311,7 @@ class EarthToMoonScene {
 
     // Umbilical Swing Arms (Utility Booms)
     const armGeom = new THREE.BoxGeometry(0.5, 0.05, 0.05);
-    const armMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+    const armMat = flightMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
     
     const arm1 = new THREE.Mesh(armGeom, armMat);
     arm1.position.set(-0.2, 0.9, 0);
@@ -337,9 +342,9 @@ class EarthToMoonScene {
   buildProceduralRocket() {
     const rocketGroup = new THREE.Group();
 
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.4 });
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.4 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 });
+    const whiteMat = flightMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.4 });
+    const redMat = flightMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.4 });
+    const darkMat = flightMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 });
 
     // Main Rocket Body Cylinder (Height 1.8, Radius 0.2)
     const bodyGeom = new THREE.CylinderGeometry(0.2, 0.22, 1.8, 20);
@@ -405,7 +410,7 @@ class EarthToMoonScene {
     flameGeom.rotateX(Math.PI);
     flameGeom.translate(0, -0.2, 0);
 
-    const flameMat = new THREE.MeshStandardMaterial({
+    const flameMat = flightMaterial({
       color: 0xff4500,
       emissive: 0xffaa00,
       emissiveIntensity: 2.0,
@@ -426,13 +431,23 @@ class EarthToMoonScene {
   buildAtmosphericClouds() {
     this.cloudGroup = new THREE.Group();
     const cloudGeom = new THREE.DodecahedronGeometry(0.6, 1);
-    const cloudMat = new THREE.MeshStandardMaterial({
+    const cloudMat = flightMaterial({
       color: 0xffffff,
       transparent: true,
       opacity: 0.45,
       roughness: 1.0
     });
 
+    // Approximate forward scattering through the sunlit edges of thin clouds.
+    cloudMat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        #if NUM_DIR_LIGHTS > 0
+          float forwardScatter = pow(max(0.,dot(-directionalLights[0].direction,normalize(vViewPosition))),4.);
+          outgoingLight += vec3(1.,.88,.73)*forwardScatter*(1.-abs(dot(normal,normalize(vViewPosition))));
+        #endif
+        #include <opaque_fragment>
+      `);
+    };
     for (let i = 0; i < 35; i++) {
       const cloud = new THREE.Mesh(cloudGeom, cloudMat);
       cloud.position.set(
@@ -808,6 +823,7 @@ class EarthToMoonScene {
 
   update(delta, time) {
     this.time = time;
+    if (this.sea) this.sea.material.uniforms.seconds.value = time;
     const mission = EarthToMoonMissionInstance;
     const stage = mission.stage;
 
@@ -948,7 +964,7 @@ class EarthToMoonScene {
       // Single booster sleeve separation (NO rocket duplication/splitting!)
       if (!this.booster && this.rocket) {
         const boosterSleeveGeom = new THREE.CylinderGeometry(0.24, 0.26, 0.8, 16);
-        const boosterSleeveMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 });
+        const boosterSleeveMat = flightMaterial({ color: 0x94a3b8, metalness: 0.6 });
         this.booster = new THREE.Mesh(boosterSleeveGeom, boosterSleeveMat);
         this.rocket.getWorldPosition(this._tempRocketWorldPos);
         this.booster.position.copy(this._tempRocketWorldPos).add(new THREE.Vector3(0, -0.4, 0));
@@ -1183,6 +1199,11 @@ class EarthToMoonScene {
         
         this._tempCamTarget.set(0, 0.8, 0);
         this._tempCamPos.set(0, 2.2, 7.5);
+        if (!this.launchCameraReady) {
+          CameraInstance.activeCamera.position.copy(this._tempCamPos);
+          CameraInstance.controls.target.copy(this._tempCamTarget);
+          this.launchCameraReady = true;
+        }
         
         CameraInstance.activeCamera.position.lerp(this._tempCamPos, 0.05);
         CameraInstance.controls.target.lerp(this._tempCamTarget, 0.05);
@@ -1283,6 +1304,12 @@ class EarthToMoonScene {
   }
 
   cleanup() {
+    if (this.sea) {
+      this.sea.removeFromParent();
+      this.sea.geometry.dispose();
+      this.sea.dispose();
+      this.sea = null;
+    }
     if (this.group) {
       if (this.group.parent) {
         this.group.parent.remove(this.group);

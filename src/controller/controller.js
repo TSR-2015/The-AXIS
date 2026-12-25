@@ -555,11 +555,11 @@ class PhoneController {
           localStorage.setItem('in_the_outer_player_name', this.playerName);
         } catch (_) {}
 
-        // Always restore resting view to 'LOBBY' on join/rejoin - never auto-reopens controller
+        // Restore the current race after a temporary connection loss.
         this.state = {
           ...this.state,
           ...(player.state || {}),
-          view: 'LOBBY',
+          view: player.state?.view || 'LOBBY',
           playerName: player.name,
           isHost: !!(isHost || player.isMaster),
           connected: true,
@@ -598,6 +598,14 @@ class PhoneController {
       }
 
       case 'CONTROLLERS_VIEW_CHANGED': {
+        const driver = msg.room?.players?.find(p=>p.id === this.playerId);
+        if (driver) {
+          this.playerNumber = driver.playerNumber;
+          this.state.role = driver.state?.role;
+          this.state.score = driver.score;
+          this.state.rank = driver.rank;
+        }
+        this.state.missionMode = 'DRIVE';
         console.log('[AirConsole Controller] View switched by Screen:', msg.view);
         if (msg.view === 'MISSION_CONTROL') {
           this.state.view = 'MISSION_CONTROL';
@@ -613,6 +621,8 @@ class PhoneController {
       }
 
       case 'ACTIVE_PLAYERS_CHANGED': {
+        const me = msg.players?.find(p=>p.id === this.playerId);
+        if (me) this.playerNumber = me.playerNumber;
         const count = msg.activePlayerCount || 2;
         const newRole = this.playerNumber <= count ? 'active' : 'spectator';
         this.state.role = newRole;
@@ -705,7 +715,7 @@ class PhoneController {
         const won = msg.winnerPlayerNumber === this.playerNumber;
         this.state.view = 'RESULTS';
         if (this.els.resultHeadline) {
-          this.els.resultHeadline.textContent = won ? 'YOU WIN!' : 'MISSION COMPLETE';
+          this.els.resultHeadline.textContent = won ? 'YOU WIN!' : 'PLAYER ' + msg.winnerPlayerNumber + ' WINS';
           this.els.resultHeadline.style.color = won ? '#ffc857' : '#f7f9ff';
         }
         this.renderFromState();
@@ -921,13 +931,7 @@ class PhoneController {
           playerId: this.playerId,
           payload: { action: 'LAUNCH_MARS' }
         });
-        // Switch all controllers into MISSION_CONTROL view
-        this.send({
-          type: 'SET_CONTROLLERS_VIEW',
-          roomId: this.roomId,
-          view: 'MISSION_CONTROL',
-          missionId: 'MARS_ROVER'
-        });
+        // The screen starts both drivers together once the room is ready.
       });
     }
 
