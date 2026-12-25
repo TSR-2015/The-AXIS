@@ -1,3 +1,4 @@
+import { flightMaterial } from '../effects/FlightMaterial.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetInstance } from '../managers/AssetLoader.js';
@@ -48,8 +49,9 @@ class MercuryScene {
 
     // 3. Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.4 : 2));
     this.renderer.shadowMap.enabled = true;
     this.container.appendChild(this.renderer.domElement);
 
@@ -59,7 +61,7 @@ class MercuryScene {
     sunLight.castShadow = true;
     this.scene.add(sunLight);
 
-    const ambientLight = new THREE.AmbientLight(0x111122, 0.35);
+    const ambientLight = new THREE.AmbientLight(0xdbe6ff, 0.72);
     this.scene.add(ambientLight);
 
     // 5. Starfield
@@ -84,18 +86,41 @@ class MercuryScene {
     this.mercuryGroup = new THREE.Group();
     this.scene.add(this.mercuryGroup);
 
+    const targetGroup = this.mercuryGroup;
     const loader = new GLTFLoader();
     const loadModel = (url, fallback) => {
       loader.load(
         url,
-        (gltf) => {
+        async (gltf) => {
+          // The supplied GLB uses the retired specular/glossiness extension.
+          // Recover its embedded diffuse map when GLTFLoader omits it.
+          const legacy = gltf.parser.json.materials?.[0]?.extensions?.KHR_materials_pbrSpecularGlossiness;
+          let surfaceMap = null;
+          if (legacy?.diffuseTexture) {
+            try {
+              surfaceMap = await gltf.parser.getDependency('texture', legacy.diffuseTexture.index);
+              surfaceMap.colorSpace = THREE.SRGBColorSpace;
+              surfaceMap.flipY = false;
+            } catch (error) {
+              console.warn('Mercury surface texture unavailable', error);
+            }
+          }
+          if (targetGroup !== this.mercuryGroup) return;
           const model = gltf.scene;
-          model.scale.set(7.0, 7.0, 7.0);
+          // Match the radius used by the orbit, target markers and fallback sphere.
+          const bounds = new THREE.Box3().setFromObject(model);
+          const size = bounds.getSize(new THREE.Vector3());
+          const scale = 28 / Math.max(size.x, size.y, size.z, 0.001);
+          model.scale.multiplyScalar(scale);
+          model.position.sub(bounds.getCenter(new THREE.Vector3()).multiplyScalar(scale));
           model.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
-              if (child.material) {
+              if (surfaceMap && !child.material.map) {
+                child.material.dispose();
+                child.material = flightMaterial({ map: surfaceMap, roughness: 0.87, metalness: 0.04 });
+              } else if (child.material) {
                 child.material.roughness = 0.85;
                 child.material.metalness = 0.15;
               }
@@ -133,7 +158,7 @@ class MercuryScene {
       ctx.fill();
     }
     const bumpTex = new THREE.CanvasTexture(canvas);
-    const material = new THREE.MeshStandardMaterial({
+    const material = flightMaterial({
       map: bumpTex, bumpMap: bumpTex, bumpScale: 0.6, roughness: 0.85, metalness: 0.1
     });
     const fallbackMesh = new THREE.Mesh(geometry, material);
@@ -184,18 +209,18 @@ class MercuryScene {
     } else {
       // Procedural MESSENGER Spacecraft
       const bodyGeo = new THREE.BoxGeometry(1.8, 2.2, 1.8);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+      const bodyMat = flightMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
       const body = new THREE.Mesh(bodyGeo, bodyMat);
       this.probeGroup.add(body);
 
       const shieldGeo = new THREE.BoxGeometry(3.2, 3.2, 0.15);
-      const shieldMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+      const shieldMat = flightMaterial({ color: 0xf8fafc, roughness: 0.3 });
       const shield = new THREE.Mesh(shieldGeo, shieldMat);
       shield.position.set(0, 0, 1.05);
       this.probeGroup.add(shield);
 
       const wingGeo = new THREE.BoxGeometry(6.5, 0.1, 1.6);
-      const wingMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.2 });
+      const wingMat = flightMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.2 });
       const wings = new THREE.Mesh(wingGeo, wingMat);
       wings.position.set(0, 0, -0.2);
       this.probeGroup.add(wings);
@@ -253,8 +278,8 @@ class MercuryScene {
   createBrokenProbe() {
     this.brokenProbeGroup = new THREE.Group();
 
-    const scorchedMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.1 });
-    const brokenWingMat = new THREE.MeshStandardMaterial({ color: 0x001122, roughness: 0.8, metalness: 0.2 });
+    const scorchedMat = flightMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.1 });
+    const brokenWingMat = flightMaterial({ color: 0x001122, roughness: 0.8, metalness: 0.2 });
 
     const bodyGeo = new THREE.BoxGeometry(1.8, 1.2, 1.8);
     const body = new THREE.Mesh(bodyGeo, scorchedMat);
@@ -372,11 +397,10 @@ class MercuryScene {
 
         // Smooth chase camera from behind probe
         if (this.cameraMode === 'probe' && this.camera) {
-          const camX = px - vx * 12;
-          const camZ = pz - vz * 12;
-          const camY = py + 4.5;
-          this.camera.position.set(camX, camY, camZ);
-          this.camera.lookAt(px + vx * 8, py, pz + vz * 8);
+          // Look inward over the probe toward the surface, with a small
+          // tangential offset to keep the probe clear of the target reticle.
+          this.camera.position.set(px * 1.27 - vx * 2.4, py + 2.1, pz * 1.27 - vz * 2.4);
+          this.camera.lookAt(0, 0, 0);
         }
       }
     } else if (this.mode === 'DESCENT') {

@@ -1,3 +1,4 @@
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -49,9 +50,9 @@ class Engine {
       preserveDrawingBuffer: true
     });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.4 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     
     // Tone mapping for cinematic highlights (Sun bloom looks much better)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,6 +83,12 @@ class Engine {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(renderPass);
     this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+    this.bloomPass.strength = 0.32;
+    this.bloomPass.threshold = 1.05;
+    this.bloomEnabled = !matchMedia("(pointer: coarse)").matches;
+    this.resizeObserver = new ResizeObserver(() => this.onWindowResize());
+    this.resizeObserver.observe(this.container);
 
     // 5. Resize & Orientation Event Listeners
     window.addEventListener('resize', this.onWindowResize.bind(this));
@@ -179,6 +186,7 @@ class Engine {
     }
 
     // Render pass
+    if (this.container.style.visibility === 'hidden' || this.menuCovered) return;
     if (this.customRenderCallback) {
       this.customRenderCallback(this.renderer, this.scene);
     } else if (this.activeCamera) {

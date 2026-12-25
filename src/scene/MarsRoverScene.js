@@ -1,3 +1,5 @@
+import { marsSky, finishRover } from '../effects/MarsSurface.js';
+import { flightMaterial } from '../effects/FlightMaterial.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { CameraInstance } from '../camera/CameraManager.js';
@@ -45,19 +47,24 @@ class MarsRoverScene {
   init(parentScene) {
     this.group = new THREE.Group();
     this.group.name = "orbit_elements";
+    this.sky = marsSky();
+    this.group.add(this.sky);
+    this.camera1.userData.tracking = this.camera2.userData.tracking = false;
     this.sampleBeacons = [];
     this.greenSoilMeshes = [];
 
     // Atmospheric setup: Mars reddish sky & fog
     if (EngineInstance.scene) {
       EngineInstance.scene.background = new THREE.Color(0xb44c28);
-      EngineInstance.scene.fog = new THREE.FogExp2(0xb44c28, 0.007);
+      EngineInstance.scene.fog = new THREE.FogExp2(0xf2ad77, 0.011);
     }
 
     // 1. Lighting Setup
     const sunLight = new THREE.DirectionalLight(0xffecd0, 2.8);
     sunLight.position.set(80, 100, 60);
     sunLight.castShadow = true;
+    sunLight.shadow.normalBias = 0.035;
+    sunLight.shadow.radius = 2.5;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 0.5;
@@ -72,7 +79,7 @@ class MarsRoverScene {
     const ambientLight = new THREE.AmbientLight(0xd97746, 0.85);
     this.group.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xdd6b35, 0x3f1f14, 0.6);
+    const hemiLight = new THREE.HemisphereLight(0xfff1df, 0xe19a72, 1.85);
     this.group.add(hemiLight);
 
     // 2. Build Terrain & Regions
@@ -141,7 +148,7 @@ class MarsRoverScene {
   // PROCEDURAL MARS TERRAIN WITH 4 REGIONS & HEIGHTFIELD
   buildMarsTerrain() {
     const size = 260;
-    const segments = 128;
+    const segments = 224;
     const geom = new THREE.PlaneGeometry(size, size, segments, segments);
     geom.rotateX(-Math.PI / 2);
 
@@ -157,37 +164,16 @@ class MarsRoverScene {
       const x = posAttr.getX(i);
       const z = posAttr.getZ(i);
 
-      let h = Math.sin(x * 0.04) * 2.2 + Math.cos(z * 0.03) * 2.5 + Math.sin(x * 0.08 + z * 0.08) * 0.8;
-      h += Math.sin(x * 0.35 + z * 0.21) * 0.35 + Math.cos(x * 0.5 - z * 0.4) * 0.22;
+      const craterDist = Math.hypot(x - 60, z + 55);
+      posAttr.setY(i, this.getTerrainHeight(x, z));
 
-      if (x < -30 && z > 20) {
-        h += Math.sin(x * 0.12 - z * 0.08) * 4.5 + Math.cos(z * 0.15) * 2.2;
-      }
-
-      const craterDist = Math.sqrt((x - 60) * (x - 60) + (z + 55) * (z + 55));
-      if (craterDist < 35) {
-        if (craterDist < 25) {
-          h -= (25 - craterDist) * 0.35;
-        } else {
-          h += (35 - craterDist) * 0.4;
-        }
-      }
-
-      if (x < -40 && z < -40) {
-        h += Math.sin(x * 0.1) * 1.5 + Math.cos(z * 0.1) * 1.5;
-      }
-
-      posAttr.setY(i, h);
-
-      let finalColor = cBase.clone();
-      if (x < -30 && z > 20) {
-        finalColor.lerp(cDune, 0.65);
-      } else if (craterDist < 35) {
-        finalColor.lerp(cCrater, 0.7);
-      } else if (x < -40 && z < -40) {
-        finalColor.lerp(cResearch, 0.6);
-      }
-
+      const blend = THREE.MathUtils.smoothstep;
+      const streak = Math.sin(.28*x+.16*z+Math.sin(z*.31)*2);
+      const finalColor = cBase.clone()
+        .lerp(cDune, .7*blend(-x,21,39)*blend(z,12,28))
+        .lerp(cCrater, .76*(1-blend(craterDist+streak,28,39)))
+        .lerp(cResearch, .65*blend(-x,34,46)*blend(-z,34,46))
+        .multiplyScalar(1+.09*streak+.055*Math.sin(x*1.27-z*.33));
       colors[i * 3] = finalColor.r;
       colors[i * 3 + 1] = finalColor.g;
       colors[i * 3 + 2] = finalColor.b;
@@ -196,7 +182,7 @@ class MarsRoverScene {
     geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geom.computeVertexNormals();
 
-    const terrainMat = new THREE.MeshStandardMaterial({
+    const terrainMat = flightMaterial({
       vertexColors: true,
       roughness: 0.92,
       metalness: 0.08,
@@ -212,23 +198,13 @@ class MarsRoverScene {
     let h = Math.sin(x * 0.04) * 2.2 + Math.cos(z * 0.03) * 2.5 + Math.sin(x * 0.08 + z * 0.08) * 0.8;
     h += Math.sin(x * 0.35 + z * 0.21) * 0.35 + Math.cos(x * 0.5 - z * 0.4) * 0.22;
 
-    if (x < -30 && z > 20) {
-      h += Math.sin(x * 0.12 - z * 0.08) * 4.5 + Math.cos(z * 0.15) * 2.2;
-    }
-
-    const craterDist = Math.sqrt((x - 60) * (x - 60) + (z + 55) * (z + 55));
-    if (craterDist < 35) {
-      if (craterDist < 25) {
-        h -= (25 - craterDist) * 0.35;
-      } else {
-        h += (35 - craterDist) * 0.4;
-      }
-    }
-
-    if (x < -40 && z < -40) {
-      h += Math.sin(x * 0.1) * 1.5 + Math.cos(z * 0.1) * 1.5;
-    }
-
+    const blend = THREE.MathUtils.smoothstep;
+    h += blend(-x,21,39)*blend(z,12,28) *
+      (Math.sin(x*.12-z*.08)*4.5 + Math.cos(z*.15)*2.2);
+    const d = Math.hypot(x-60,z+55);
+    h += 2.8 * Math.exp(-((d-26)**2)/24) - 8.75*(1-blend(d,0,25));
+    h += blend(-x,34,46)*blend(-z,34,46) *
+      (Math.sin(x*.1)*1.5 + Math.cos(z*.1)*1.5);
     return h;
   }
 
@@ -236,7 +212,7 @@ class MarsRoverScene {
   buildInstancedRocks() {
     const rockCount = 200;
     const baseRockGeom = new THREE.DodecahedronGeometry(1, 1);
-    const rockMat = new THREE.MeshStandardMaterial({
+    const rockMat = flightMaterial({
       color: 0x5a2315,
       roughness: 0.95,
       metalness: 0.05
@@ -264,6 +240,8 @@ class MarsRoverScene {
         rx += 30;
       }
 
+      const hut = MarsRoverMissionInstance.hut;
+      if (Math.hypot(rx-hut.x,rz-hut.z) < 13) rx += 30;
       const ry = this.getTerrainHeight(rx, rz);
       const scaleBase = 0.5 + rnd() * 2.2;
       const scaleX = scaleBase * (0.7 + rnd() * 0.6);
@@ -340,21 +318,29 @@ class MarsRoverScene {
       this.sampleBeacons.push({ group: beacon, beam, ring, zone: z });
     });
 
-    // Research Anomaly
-    const anomalyGroup = new THREE.Group();
-    const ay = this.getTerrainHeight(-75, -70);
-    anomalyGroup.position.set(-75, ay, -70);
-
-    const pyrGeom = new THREE.ConeGeometry(3.5, 7, 4);
-    const pyrMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      metalness: 0.9,
-      roughness: 0.1
-    });
-    const pyr = new THREE.Mesh(pyrGeom, pyrMat);
-    pyr.position.set(0, 3.5, 0);
-    anomalyGroup.add(pyr);
-    this.group.add(anomalyGroup);
+    const {x,z,radius} = MarsRoverMissionInstance.hut;
+    const hut = new THREE.Group();
+    hut.position.set(x,this.getTerrainHeight(x,z),z);
+    const shell = flightMaterial({color:0xe5d8bf, roughness:.64});
+    const frame = flightMaterial({color:0x36414a, metalness:.55});
+    const lamp = new THREE.MeshBasicMaterial({color:0xffb348});
+    const box = (size, pos, material) => {
+      const block = new THREE.Mesh(new THREE.BoxGeometry(...size),material);
+      block.position.set(...pos);
+      block.castShadow = true;
+      hut.add(block);
+    };
+    box([7,5,6],[0,1,0],shell);
+    box([7.6,.4,6.6],[0,3.7,0],frame);
+    box([2.2,3,.25],[0,1.3,3],frame);
+    box([7.2,.28,6.2],[0,3.15,0],lamp);
+    box([.18,9,.18],[2.5,7,0],frame);
+    box([.6,1,.6],[2.5,11.5,0],lamp);
+    const finish = new THREE.Mesh(new THREE.RingGeometry(radius-.35,radius,64),lamp);
+    finish.rotation.x = -Math.PI/2;
+    finish.position.y = .32;
+    hut.add(finish);
+    this.group.add(hut);
   }
 
   // FACTORY TO BUILD PROCEDURAL 6-WHEELED ROVER FOR PLAYER 1 OR 2
@@ -363,17 +349,18 @@ class MarsRoverScene {
     roverGroup.name = `mars_rover_p${playerNum}`;
 
     const isP1 = playerNum === 1;
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.7 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.8 });
-    const foilMat = new THREE.MeshStandardMaterial({
+    const bodyMat = flightMaterial({ color: 0xe2e8f0, roughness: 0.46, metalness: 0.18 });
+    const darkMat = flightMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.8 });
+    const foilMat = flightMaterial({
       color: isP1 ? 0xf59e0b : 0x0284c7, // Gold foil for P1, Cyan-blue foil for P2
       roughness: 0.4,
       metalness: 0.8
     });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.4 });
-    const solarMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.2, metalness: 0.9 });
+    const tireMat = flightMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.4 });
+    const solarMat = flightMaterial({ color: 0x1e3a8a, roughness: 0.2, metalness: 0.9 });
     const accentColor = isP1 ? 0xe11d48 : 0x0284c7;
 
+    finishRover(bodyMat, solarMat);
     // Main Chassis Body
     const chassisGeom = new THREE.BoxGeometry(1.6, 0.6, 2.2);
     const chassisMesh = new THREE.Mesh(chassisGeom, bodyMat);
@@ -474,7 +461,7 @@ class MarsRoverScene {
     const testTubeGroup = new THREE.Group();
     testTubeGroup.position.set(0.08, -0.1, 0.08);
 
-    const glassMat = new THREE.MeshStandardMaterial({
+    const glassMat = flightMaterial({
       color: 0xe0f2fe,
       roughness: 0.1,
       metalness: 0.9,
@@ -486,14 +473,14 @@ class MarsRoverScene {
 
     const capMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(0.048, 0.048, 0.06, 12),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      flightMaterial({ color: 0x0f172a, roughness: 0.5 })
     );
     capMesh.position.set(0, 0.18, 0);
     testTubeGroup.add(capMesh);
 
     const fillGeom = new THREE.CylinderGeometry(0.038, 0.038, 0.28, 12);
     fillGeom.translate(0, -0.12, 0);
-    const testTubeFillMesh = new THREE.Mesh(fillGeom, new THREE.MeshStandardMaterial({ color: 0xd97441, roughness: 0.95 }));
+    const testTubeFillMesh = new THREE.Mesh(fillGeom, flightMaterial({ color: 0xd97441, roughness: 0.95 }));
     testTubeFillMesh.scale.set(1, 0.001, 1);
     testTubeGroup.add(testTubeFillMesh);
 
@@ -666,12 +653,14 @@ class MarsRoverScene {
   // UPDATE LOOP (60 FPS)
   update(delta, time) {
     this.time = time;
+    this.sky.material.uniforms.seconds.value = time;
     const mission = MarsRoverMissionInstance;
 
     // Update Rover 1 and Rover 2 meshes
     [1, 2].forEach(pNum => {
       const p = mission.players[pNum];
       const r = this.rovers[pNum];
+      if (r) r.group.visible = pNum === 1 || mission.isSplitScreen;
       if (!p || !r) return;
 
       const rx = p.roverX;
@@ -789,7 +778,7 @@ class MarsRoverScene {
       tempTarget.copy(tempPos).add(lookTarget);
     } else {
       // Normal Third-Person Follow Camera
-      const camOffset = new THREE.Vector3(0, 3.8, -8.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      const camOffset = new THREE.Vector3(0, 3.8, -Math.max(8.5, 5.7 / camera.aspect)).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
       tempCamPos.copy(tempPos).add(camOffset);
       tempTarget.copy(tempPos).add(new THREE.Vector3(0, 1.4, 0));
 
@@ -799,17 +788,41 @@ class MarsRoverScene {
       }
     }
 
-    camera.position.lerp(tempCamPos, 0.09);
+    if (!camera.userData.tracking) {
+      camera.position.copy(tempCamPos);
+      camera.userData.tracking = true;
+    } else {
+      camera.position.lerp(tempCamPos, 0.09);
+    }
     camera.lookAt(tempTarget);
   }
 
   // SPLIT SCREEN RENDER PASS HOOK
   renderSplitScreen(renderer, scene) {
     const isSplit = MarsRoverMissionInstance.isSplitScreen;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const width = renderer.domElement.clientWidth;
+    const height = renderer.domElement.clientHeight;
 
-    if (isSplit) {
+    const preview = document.getElementById('mars-driver-preview');
+    if (isSplit && preview?.offsetWidth) {
+      // Project the second camera into the same CSS rectangle as its HUD frame.
+      const box = preview.getBoundingClientRect();
+      const x = Math.round(box.left);
+      const y = Math.round(height - box.bottom);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+      this.camera1.aspect = width / height;
+      this.camera1.updateProjectionMatrix();
+      renderer.render(scene, this.camera1);
+      renderer.setScissorTest(true);
+      renderer.setScissor(x, y, box.width, box.height);
+      renderer.setViewport(x, y, box.width, box.height);
+      this.camera2.aspect = box.width / box.height;
+      this.camera2.updateProjectionMatrix();
+      renderer.render(scene, this.camera2);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+    } else if (isSplit) {
       // TWO PLAYER SPLIT-SCREEN MODE (Left: P1, Right: P2)
       renderer.setScissorTest(true);
       const halfWidth = Math.floor(width / 2);

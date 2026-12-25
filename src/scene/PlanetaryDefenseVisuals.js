@@ -333,7 +333,11 @@ class PlanetaryDefenseVisuals {
         const by = center + Math.sin(angle) * dist;
         const bSize = 15 + (i % 7) * 7;
 
-        ctx.fillStyle = i % 2 === 0 ? '#44403c' : '#78716c';
+        const rock = ctx.createRadialGradient(bx-bSize*.4, by-bSize*.45, 0, bx, by, bSize);
+        rock.addColorStop(0, i % 2 ? '#c3b5a1' : '#938779');
+        rock.addColorStop(.68, '#494340');
+        rock.addColorStop(1, '#171820');
+        ctx.fillStyle = rock;
         ctx.beginPath();
         ctx.arc(bx, by, bSize, 0, Math.PI * 2);
         ctx.fill();

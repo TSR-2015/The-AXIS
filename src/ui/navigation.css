@@ -1,0 +1,348 @@
+/* Shared navigation and mission selection */
+:root {
+  --night:#060910; --surface:#101620; --ink:#f4f6fa;
+  --soft:#b6c1cf; --line:#ffffff24; --signal:#ffb669;
+  --display:'Cabinet Grotesk',Manrope,Arial,sans-serif;
+  --interface:Manrope,Arial,sans-serif;
+}
+body :is(#landing-page,#mission-progress-screen,#mission-briefing-screen,#lobby-screen,#multiplayer-screen-select) {
+  color:var(--ink);font-family:var(--interface);background-color:var(--night);
+  --axis-cyan:var(--signal);--axis-gold:var(--signal);--radius-panel:20px;--radius-card:18px;
+}
+#landing-page .landing-viewport-chassis {background:var(--night);height:100dvh;max-height:none}
+#landing-page .landing-vignette-overlay {
+  background:linear-gradient(90deg,#03060ce8,transparent 65%),linear-gradient(0deg,#03060c80,transparent 22%);
+}
+#landing-page .galactic-top-nav {
+  width:100%;padding: max(22px,env(safe-area-inset-top)) 5vw;
+  inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:2vw;
+  background:transparent;border:0;box-shadow:none;transform:none;
+}
+#landing-page .nav-brand-center {position:static;order:-1;transform:none}
+#landing-page .brand-word {color:white;letter-spacing:.12em}
+#landing-page .nav-pills-left {gap:clamp(8px,1.6vw,30px)}
+#landing-page .galactic-top-nav .axis-pill {
+  color:#e4e9f2;font:600 14px var(--interface);text-transform:none;
+  border:0;background:none;box-shadow:none;padding:0 6px;backdrop-filter:none;letter-spacing:0;
+}
+#landing-page .galactic-top-nav .axis-pill:hover {background:none;color:var(--signal);transform:none}
+#landing-page :is(.pill-plus,.audio-pulse-dot,#nav-btn-play-cta,.hero-pin-connector) {display:none!important}
+#landing-page #nav-btn-profile,#landing-page .mobile-nav-toggle-btn {
+  border:1px solid #ffffff50;background:#0c121cb3;color:white;border-radius:40px;padding:0 18px;
+}
+#landing-page .hamburger-line {background:white}
+#landing-page .galactic-hero-stage {
+  inset:0;display:flex;align-items:flex-start;justify-content:center;
+  padding:7dvh 0 0 7vw;text-align:left;
+}
+#landing-page .galactic-hero-content {align-items:flex-start;width:auto;padding:0;text-align:left}
+#landing-page .flight-kicker,.missions-stage-container .missions-eyebrow {
+  color:var(--signal);font:500 12px 'DM Mono',monospace;letter-spacing:.15em;
+  text-transform:uppercase;display:flex;align-items:center;gap:12px;margin:0 0 22px;
+}
+.flight-kicker:before,.missions-eyebrow:before {content:'';width:34px;height:1px;background:currentColor}
+#landing-page .galactic-hero-title {font-size:min(7.7vw,13dvh);text-align:left;margin:0 0 clamp(20px,4dvh,44px)}
+#landing-page .galactic-hero-title span {
+  color:white;letter-spacing:-.055em;line-height:.97;font-weight:800;margin:0;
+}
+#landing-page .galactic-hero-actions {justify-content:flex-start;width:auto;margin:0}
+#landing-page #btn-hero-play, #mission-briefing-screen #btn-briefing-start,#lobby-screen #btn-lobby-start {
+  display:inline-flex;align-items:center;justify-content:center;gap:22px;
+  background:var(--signal);color:#13100c;box-shadow:none;border:0;border-radius:99px;
+  font:700 17px var(--interface);letter-spacing:0;padding:8px 9px 8px 24px;
+  min-height:58px;max-width:100%;text-transform:none;clip-path:none;cursor:pointer;
+  transition:background .2s,transform .2s;
+}
+#landing-page #btn-hero-play .btn-arrow-badge {background:#15171d;color:white;width:42px;height:42px}
+#landing-page #btn-hero-play:hover,#mission-briefing-screen #btn-briefing-start:hover,#lobby-screen #btn-lobby-start:hover {background:#ffd099;transform:translateY(-2px)}
+#landing-page #btn-hero-play svg {stroke:white}
+#landing-page .mobile-nav-toggle-btn {width:46px;padding:0}
+#landing-page .mobile-nav-toggle-btn .hamburger-line {background:white}
+#landing-page .landing-cosmic-canvas {opacity:.52}
+#landing-page :focus-visible,#multiplayer-screen-select :focus-visible {outline:2px solid var(--signal);outline-offset:4px}
+@media(max-aspect-ratio:107/100) {
+  #landing-page .galactic-hero-stage {padding:0;top:clamp(95px,17dvh,210px);align-items:center;justify-content:flex-start}
+  #landing-page .galactic-hero-content {align-items:center}
+  #landing-page .galactic-hero-title {text-align:center;font-size:min(12.8vw,9dvh);margin-bottom:24px}
+  #landing-page .galactic-hero-actions {justify-content:center}
+  #landing-page .landing-vignette-overlay {background:linear-gradient(#03060c80,transparent 60%)}
+  #landing-page .flight-kicker {font-size:10px;margin-bottom:16px}
+  .flight-kicker:before {display:none}
+}
+@media(max-width:980px) {
+  #landing-page .nav-pills-left {display:none}
+  #landing-page #btn-mobile-nav-toggle {display:flex}
+  #landing-page .galactic-top-nav {padding: max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+  #landing-page #nav-btn-profile,#landing-page #landing-sound-text {display:none}
+  #landing-page #nav-btn-sound {display:flex;width:44px;justify-content:center}
+  #landing-page .nav-actions-right {display:flex;gap:6px;align-items:center}
+}
+@media(max-height:510px) {
+  #landing-page .flight-kicker {font-size:10px;margin:0 0 12px}
+  #landing-page .galactic-hero-stage {padding-top:12dvh}
+  #landing-page #btn-hero-play {min-height:46px;font-size:15px;padding:6px 6px 6px 20px}
+  #landing-page #btn-hero-play .btn-arrow-badge {width:34px;height:34px}
+}
+/* Mode pickers */
+#play-mode-overlay:not(.hidden),#multiplayer-screen-select:not(.hidden) {
+  display:block;position:fixed;inset:0;width:100%;height:100dvh;max-height:none;overflow-y:auto;
+  padding:clamp(16px,3vw,48px) max(5vw,env(safe-area-inset-left)) max(28px,env(safe-area-inset-bottom));
+  background:var(--night);backdrop-filter:none;overscroll-behavior:contain;
+}
+#play-mode-overlay .gooey-liquid-blobs,#multiplayer-screen-select .screen-select-backdrop,
+#play-mode-overlay :is(.choice-icon-wrap,.choice-badge,.choice-specs,.playmode-eyebrow),
+#multiplayer-screen-select :is(.screen-select-badge,.screen-choice-pill,.screen-choice-features) {display:none}
+#play-mode-overlay .play-mode-container,#multiplayer-screen-select .screen-select-container {
+  width:100%;max-width:980px;display:block;margin:clamp(16px,5dvh,62px) auto 0;padding:0;
+}
+#play-mode-overlay .playmode-heading,#multiplayer-screen-select .screen-select-header {margin:0 0 clamp(20px,4dvh,42px);text-align:center}
+#play-mode-overlay .playmode-title,#multiplayer-screen-select .screen-select-title,
+#mission-progress-screen .missions-hero-title,#mission-briefing-screen .briefing-title,#lobby-screen .lobby-headline {
+  font:800 clamp(34px,4.8vw,72px)/1.01 var(--display);letter-spacing:-.045em;
+  color:var(--ink);text-transform:none;text-shadow:none;margin:0;overflow-wrap:anywhere;
+}
+#multiplayer-screen-select .screen-select-sub {font:500 16px/1.5 var(--interface);text-transform:none;letter-spacing:0;color:var(--soft);margin-top:14px}
+#btn-screen-select-back,#btn-playmode-back {
+  position:relative!important;inset:auto!important;display:inline-flex;gap:10px;align-items:center;
+  padding:10px 16px;border:1px solid var(--line);border-radius:48px;background:var(--surface);
+  color:white;min-height:44px;max-width:100%;font-size:12px;
+}
+#play-mode-overlay .liquid-morph-deck,#multiplayer-screen-select .screen-select-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;width:100%;max-width:none;filter:none;padding:0;
+}
+#play-mode-overlay .playmode-choice,#multiplayer-screen-select .screen-choice-card {
+  display:flex;align-items:flex-start;flex-direction:column;text-align:left;
+  background:var(--surface);box-shadow:none;backdrop-filter:none;min-width:0;width:100%;max-width:none;
+  border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.2vw,32px);overflow:hidden;
+  height:auto;min-height:0;gap:14px;transition:border-color .2s;
+}
+#play-mode-overlay .playmode-choice:hover,#multiplayer-screen-select .screen-choice-card:hover {border-color:var(--signal);transform:none}
+#play-mode-overlay .playmode-choice:before {
+  content:'';display:block;position:static;width:100%;height:clamp(120px,24dvh,255px);
+  border-radius:12px;background:center 48% / cover url('/images/missions/moon_mission_brief.jpg');margin-bottom:6px;
+}
+#play-mode-overlay .choice-multi:before {background-image:url('/images/missions/mars_rover_brief.jpg')}
+#play-mode-overlay .choice-title,#multiplayer-screen-select .screen-choice-name {
+  font:800 clamp(25px,3vw,38px)/1.06 var(--display);letter-spacing:-.035em;text-transform:none;
+  color:white;margin:0;text-shadow:none;
+}
+#play-mode-overlay .choice-desc,#multiplayer-screen-select .screen-choice-desc {
+  font:500 15px/1.6 var(--interface);color:var(--soft);margin:0 0 8px;max-width:46ch;min-height:0;text-align:left;
+}
+#play-mode-overlay .choice-cta,#multiplayer-screen-select .screen-choice-cta {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--signal);
+  color:#15100c;box-shadow:none;text-shadow:none;font:700 15px var(--interface);letter-spacing:0;
+  border:0;border-radius:44px;text-transform:none;min-height:48px;width:100%;padding:12px 20px;margin:auto 0 0;
+}
+#multiplayer-screen-select .screen-choice-illustration {color:var(--signal);margin:0;height:100px;align-self:center}
+#multiplayer-screen-select .screen-choice-illustration svg {height:100%;max-width:100%;filter:none}
+#multiplayer-screen-select .device-detect-capsule {width:100%;margin:0 0 8px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#070b12;border:1px solid var(--line)}
+#multiplayer-screen-select .detect-line {display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#multiplayer-screen-select #btn-toggle-device-override {min-height:40px;max-width:100%;white-space:normal;color:white;border-color:var(--line)}
+@media(max-width:660px) {
+  #play-mode-overlay .liquid-morph-deck,#multiplayer-screen-select .screen-select-grid {grid-template-columns:1fr;gap:16px}
+  #play-mode-overlay .playmode-choice:before {height:120px}
+  #play-mode-overlay .playmode-choice,#multiplayer-screen-select .screen-choice-card {gap:10px}
+}
+/* Mission library and flight briefs */
+:is(#mission-progress-screen,#mission-briefing-screen,#lobby-screen).active {
+  display:block;position:fixed;inset:0;height:100dvh;min-height:0;max-height:none;
+  overflow:auto;overscroll-behavior:contain;background:var(--night);padding:0;
+}
+:is(#mission-progress-screen,#mission-briefing-screen,#lobby-screen) :is(.missions-stage-container,.briefing-stage-container,.lobby-stage-container) {
+  position:relative;margin:auto;width:100%;max-width:1480px;height:auto;min-height:100%;max-height:none;
+  padding:max(20px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+}
+:is(.missions-stage-container,.briefing-stage-container,.lobby-stage-container) :is(button,a) {max-width:100%;min-height:44px}
+#mission-progress-screen :is(.missions-bg-overlay,.missions-hero-right,.rail-nav-arrow,.missions-eyebrow),
+#lobby-screen :is(.hud-bracket,.qr-laser-line,.qr-corner,.meta-category,.meta-pills-row,.meta-title,.lobby-nav-center) {display:none}
+#mission-progress-screen .missions-top-nav,#mission-briefing-screen .briefing-top-nav,#lobby-screen .lobby-top-nav {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+  padding:0 0 16px;border-bottom:1px solid var(--line);margin-bottom:clamp(24px,5dvh,56px);
+}
+#mission-progress-screen .missions-nav-link {font:600 14px var(--interface);text-transform:capitalize;letter-spacing:0}
+#mission-progress-screen .missions-nav-link.active {color:var(--signal);text-decoration:none}
+#mission-progress-screen .missions-nav-link:after {display:none}
+#mission-progress-screen .missions-hero-desc {display:block;color:var(--soft);font:500 15px/1.6 var(--interface);margin:12px 0 0}
+#mission-progress-screen .missions-rail-wrapper {display:block;margin:0 0 24px}
+#mission-progress-screen .missions-rail-track {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px);
+  width:100%;padding:0;overflow:visible;scroll-snap-type:none;
+}
+#mission-progress-screen .expedition-card {
+  display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;
+  max-width:none;width:100%;height:auto;min-height:0;overflow:hidden;position:relative;
+  padding:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  opacity:1;filter:none;box-shadow:none;transform:none;text-align:left;
+}
+#mission-progress-screen .expedition-card:not(.locked):is(:hover,:focus-visible) {border-color:var(--signal)}
+#mission-progress-screen .card-img-wrap {
+  order:-1;width:100%;height:auto;aspect-ratio:1.75;background-size:cover;background-position:center;
+  margin:0;border:none;border-radius:0;opacity:1;filter:none;transition:background-position .5s;
+}
+#mission-progress-screen .expedition-card:not(.locked):hover .card-img-wrap {background-position:center 58%}
+#mission-progress-screen .card-header-num {
+  position:absolute;top:14px;left:14px;z-index:2;border-radius:20px;padding:6px 10px;
+  color:white;background:#05080dbf;font-size:11px;letter-spacing:.08em;margin:0;
+}
+#mission-progress-screen .card-info {padding:20px 20px 10px;flex:1}
+#mission-progress-screen .card-title {font:800 clamp(22px,2vw,32px)/1.1 var(--display);letter-spacing:-.02em;margin:0 0 8px;color:white}
+#mission-progress-screen .card-desc {font:500 14px/1.55 var(--interface);color:var(--soft);min-height:0;margin:0}
+#mission-progress-screen .card-footer {margin:0;padding:6px 20px 18px;border:0;gap:8px}
+#mission-progress-screen .card-tag {color:var(--soft);font-size:11px;white-space:normal}
+#mission-progress-screen .card-action-circle {background:var(--signal);color:#141414;border:none;flex-shrink:0}
+#mission-progress-screen .locked .card-action-circle {background:none;border:1px solid var(--line);color:var(--soft)}
+#mission-briefing-screen .briefing-main-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5vw}
+#mission-briefing-screen .briefing-visual-col {position:sticky;top:24px;min-width:0}
+#mission-briefing-screen .briefing-hero-frame {aspect-ratio:1;max-height:none;box-shadow:none}
+#mission-briefing-screen .briefing-dossier-col {min-width:0;gap:16px;padding-bottom:10px}
+#mission-briefing-screen .briefing-title {font-size:clamp(34px,4.2vw,66px)}
+#mission-briefing-screen :is(.briefing-desc,.obj-item) {color:var(--soft);font:500 15px/1.55 var(--interface);margin:0}
+#mission-briefing-screen .briefing-sec-title {font-size:13px;color:white;margin-bottom:8px}
+#mission-briefing-screen :is(.briefing-badges-row,.controls-hud-row,.ctrl-item,.briefing-info-grid) {display:flex;flex-wrap:wrap;gap:10px}
+#mission-briefing-screen .info-item {min-width:95px;flex:1;overflow-wrap:anywhere}
+#mission-briefing-screen .briefing-launch-row {position:sticky;bottom:0;padding:10px 0 max(10px,env(safe-area-inset-bottom));background:var(--night);z-index:4}
+#mission-briefing-screen #btn-briefing-start,#lobby-screen #btn-lobby-start {padding:14px 24px;white-space:normal;line-height:1.25;min-height:50px;height:auto}
+#mission-briefing-screen .briefing-back-link {text-align:left;font-size:12px;white-space:normal}
+#lobby-screen .lobby-bg-overlay {background:linear-gradient(90deg,#060910ec,#06091075),linear-gradient(0deg,#060910 0%,transparent 65%),url('/images/missions/mars_rover_brief.jpg') center 53%/cover;opacity:.85}
+#lobby-screen .lobby-bg-overlay:after {display:none}
+#lobby-screen .lobby-main-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5vw;align-items:center;margin:0 0 32px}
+#lobby-screen .lobby-headline {font-size:clamp(44px,6vw,90px);margin:12px 0 20px}
+#lobby-screen .meta-desc {font:500 16px/1.6 var(--interface);max-width:42ch;color:#dbe0e8}
+#lobby-screen .lobby-eyebrow,#lobby-screen .hud-room-code,#lobby-screen .meta-sub {color:var(--signal);text-shadow:none}
+#lobby-screen .lobby-hud-chassis {width:100%;min-width:0;max-width:540px;padding:clamp(16px,2vw,32px);background:#101620f5;border:1px solid var(--line);box-shadow:none;border-radius:20px}
+#lobby-screen :is(.hud-url-section,.hud-top-split,.hud-code-side,.hud-qr-side,.lobby-hud-col,.url-input-strip,.player-slot-meta,.player-hud-slot) {min-width:0;max-width:100%}
+#lobby-screen .hud-join-link {min-width:0;overflow-wrap:anywhere;white-space:normal}
+#lobby-screen .hud-room-code {font-size:clamp(32px,4vw,56px);letter-spacing:.045em}
+#lobby-screen .players-unified-bar {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;height:auto}
+#lobby-screen .player-hud-slot {padding:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:none;border-radius:16px}
+#lobby-screen .player-hud-slot.active {border-color:var(--signal)}
+#lobby-screen .lobby-bottom-bar {display:flex;gap:16px;flex-wrap:wrap;position:static;width:100%;margin:24px 0 0}
+#lobby-screen #btn-lobby-start:disabled {opacity:.58;cursor:default}
+@media(max-width:980px) {
+  #mission-progress-screen .missions-rail-track,#lobby-screen .players-unified-bar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #lobby-screen .lobby-main-grid {grid-template-columns:1fr;gap:22px}
+  #lobby-screen .lobby-headline br {display:none}
+  #lobby-screen .lobby-headline br:after {content:' '}
+  #lobby-screen .lobby-hud-chassis {max-width:none}
+}
+@media(max-width:760px) {
+  #mission-briefing-screen .briefing-main-grid {grid-template-columns:1fr}
+  #mission-briefing-screen .briefing-visual-col {position:static}
+  #mission-briefing-screen .briefing-hero-frame {aspect-ratio:1.75}
+  #mission-briefing-screen .briefing-top-nav {gap:8px}
+  #mission-briefing-screen .briefing-nav-actions {margin-left:auto}
+  #mission-progress-screen .missions-nav-links {display:flex;order:3;flex-basis:100%;justify-content:space-between}
+  #lobby-screen .lobby-nav-actions {gap:14px;flex-wrap:wrap}
+  #lobby-screen .lobby-ghost-link {font-size:12px}
+}
+@media(max-width:580px) {
+  #mission-progress-screen .missions-rail-track {grid-template-columns:1fr}
+  #lobby-screen .hud-top-split {display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+  #lobby-screen .players-unified-bar {grid-template-columns:1fr}
+  #lobby-screen .lobby-bottom-bar button {width:100%;justify-content:center}
+  #lobby-screen .lobby-bottom-bar {flex-direction:column-reverse}
+}
+#landing-page #btn-hero-play > span:first-child {color:#121316}
+#landing-page #btn-hero-play .btn-arrow-badge {box-shadow:none;border:none}
+#landing-page .galactic-hero-title {font-size:min(7.1vw,13dvh)}
+@media(max-aspect-ratio:107/100) {
+  #landing-page .galactic-hero-title {font-size:min(12.8vw,9dvh)}
+}
+#multiplayer-screen-select:not(.hidden) {background:#060910!important;text-align:left;align-items:stretch}
+#multiplayer-screen-select .screen-choice-illustration {background:none;border:none;box-shadow:none;align-self:flex-start;width:76px;height:76px}
+#multiplayer-screen-select .screen-choice-illustration svg {color:var(--signal);stroke:currentColor}
+#mission-briefing-screen .controls-hud-row {font:500 15px/1.55 var(--interface);color:var(--soft)}
+#mission-progress-screen .missions-hero-section {margin:0 0 28px}
+#mission-progress-screen .card-action-circle svg {stroke:currentColor}
+#lobby-screen .lobby-headline {max-width:10ch}
+.ui-screen:not(.active) {visibility:hidden;pointer-events:none}
+#mission-briefing-screen.active,#mission-progress-screen.active,#lobby-screen.active {transition:none}
+#lobby-screen .slot-divider {display:none}
+#lobby-screen .players-unified-bar {grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));overflow:visible;background:none;border:0;padding:0}
+#lobby-screen .lobby-stage-container {justify-content:flex-start;gap:10px}
+#lobby-screen .lobby-top-nav {height:auto;min-height:64px;flex-shrink:0}
+#lobby-screen .lobby-nav-actions {position:static;transform:none;margin:0}
+#lobby-screen .lobby-ghost-link {color:#d7dfec}
+#lobby-screen .lobby-players-strip {width:100%;min-width:0}
+#lobby-screen .lobby-hud-chassis .hud-copy-btn {flex-shrink:0}
+#lobby-screen .hud-join-link {display:block;flex:1;overflow:hidden}
+#mission-complete-screen.active {overflow:auto;justify-content:safe center;padding:16px}
+#mission-complete-screen .menu-content {width:100%;max-height:94dvh;overflow:auto}
+#mission-complete-screen .complete-buttons,#telescope-screen .selection-footer {flex-wrap:wrap}
+#mission-complete-screen .complete-buttons button,#telescope-screen .selection-footer button {min-width:0;max-width:100%;white-space:normal;min-height:46px}
+@media(max-width:580px) {
+  #mission-briefing-screen .briefing-top-nav .axis-brand-lockup {display:none}
+  #mission-complete-screen .menu-content {padding:18px!important}
+  #mission-complete-screen .complete-buttons button,#telescope-screen .selection-footer button {flex:1 1 100%!important}
+  #telescope-screen .selection-footer {margin-inline:0!important}
+  #mission-briefing-screen #btn-briefing-start {width:100%}
+  #lobby-screen .lobby-top-nav {gap:4px;margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(#landing-page,#multiplayer-screen-select,#mission-progress-screen,#mission-briefing-screen,#lobby-screen) * {transition:none!important;animation:none!important}
+}
+/* Solar flight instruments use the same night palette as the flight library. */
+:is(#satellite-selection,#mission-dashboard,#mission-complete-screen) {
+  --color-black:#f0f4f8;--color-white:#101620;--color-dark-grey:#c3cdda;
+  --color-muted-grey:#acbacb;--color-light-grey:#334054;--bg-panel:#111925;
+  --bg-panel-light:#1b2636;--border-thin:1px solid #ffffff26;
+  color:var(--ink);font-family:var(--interface);
+}
+#satellite-selection {background:var(--night)}
+#satellite-selection .selection-container,#satellite-selection .selection-footer {
+  color:var(--ink);background:#101620;box-shadow:none;border-color:var(--line);
+}
+#satellite-selection .selection-title {font:800 clamp(24px,3vw,45px)/1.1 var(--display);letter-spacing:-.03em;color:var(--ink)}
+#satellite-selection .sat-card {
+  background:#171f2d;border:1px solid var(--line);box-shadow:none;transform:none;
+  gap:14px;justify-content:flex-start;
+}
+#satellite-selection .sat-card-header {gap:10px;flex-wrap:wrap;align-items:center}
+#satellite-selection .sat-card-class {background:#ffffff12;color:var(--soft);border-radius:6px;padding:5px 8px}
+#satellite-selection .sat-stat-row {gap:8px}
+#satellite-selection .sat-stat-row .val {text-align:right}
+#satellite-selection .sat-card-ability {margin-top:auto;background:none;color:var(--soft);border-color:var(--line)}
+#satellite-selection .sat-card:is(:hover,.selected) {border-color:var(--signal);background:#1c2533}
+#satellite-selection .sat-card.selected .sat-card-name {color:var(--signal)}
+#satellite-selection .selection-footer button,#mission-dashboard .cam-btn,#mission-dashboard .capture-btn {
+  background:#1b2532;color:white;border:1px solid var(--line);border-radius:28px;box-shadow:none;
+  font:700 13px var(--interface);letter-spacing:0;white-space:normal;
+}
+#satellite-selection #btn-launch-sequence:not(:disabled),#mission-dashboard .cam-btn.active,#mission-dashboard #cmd-capture:not(:disabled) {
+  background:var(--signal);color:#15110d;border-color:transparent;
+}
+#mission-dashboard :is(.dashboard-panel,.dashboard-header) {
+  background:#0c131fed;border:1px solid var(--line);box-shadow:none;border-radius:16px;
+  scrollbar-color:#536579 transparent;scrollbar-width:thin;
+}
+#mission-dashboard .dashboard-grid {grid-template-rows:minmax(0,1fr)}
+#mission-dashboard .dashboard-panel {min-height:0;overflow-y:auto}
+#mission-dashboard .panel-header {font:700 12px var(--interface);letter-spacing:.08em;color:var(--soft);border-bottom:1px solid var(--line)}
+#mission-dashboard .sat-name {color:white;font:800 19px/1.12 var(--display);letter-spacing:-.015em}
+#mission-dashboard .stat-progress-bar {background:#344052;border:0;border-radius:6px;overflow:hidden}
+#mission-dashboard .progress-bar-fill {background:var(--signal)}
+#mission-dashboard .photo-reel {background:#151e2a;color:var(--soft);border:1px dashed #465469;border-radius:10px}
+#mission-dashboard .chart-canvas-container {background:#111926;border-color:var(--line)}
+#chart-path-rad {stroke:var(--signal)}
+#chart-path-mag {stroke:#d7e2f1}
+#chart-grid {stroke:#ffffff12}
+body:has(#mission-dashboard.active) .css2d-label {border:1px solid var(--line);border-radius:20px;background:#101620de;color:#fff;box-shadow:none}
+@media(max-width:980px),(max-height:540px) {
+  #mission-dashboard .dashboard-panel {padding:10px}
+  #mission-dashboard .telemetry-row,#mission-dashboard .label-box,#mission-dashboard .objective-header {
+    flex-wrap:wrap;gap:4px;font-size:10px;overflow-wrap:anywhere;
+  }
+  #mission-dashboard .sat-name {font-size:15px}
+  #mission-dashboard .cam-btn {width:100%;min-height:40px}
+  #mission-dashboard .cam-buttons {flex-wrap:wrap}
+  #mission-dashboard .capture-btn {padding:12px 18px}
+}
+#join-rover-room {max-width:410px;margin:20px 0;color:white;text-align:left}
+#join-rover-room label {display:block;font:700 16px var(--interface);margin-bottom:10px}
+#join-rover-room div {display:flex;gap:8px;flex-wrap:wrap}
+#join-rover-room input {min-width:0;flex:1 1 110px;border-radius:14px;padding:12px 16px;background:#101620;border:1px solid #ffffff60;color:white;font:600 20px monospace;letter-spacing:.15em;text-transform:uppercase}
+#join-rover-room button {background:var(--signal);color:#101620;font:700 15px var(--interface);border:0;border-radius:14px;padding:12px 18px;cursor:pointer}
+#join-room-error {display:block;color:#ffd095;margin-top:6px}
+#lobby-card-p3,#lobby-card-p4 {display:none!important}
+#lobby-screen #btn-lobby-start:disabled {cursor:default;background:#354052;color:#f7f9ff;opacity:1}

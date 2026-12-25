@@ -1,3 +1,4 @@
+import { HUT, visitCheckpoint, canFinish, distanceTo } from './RoverRace.js';
 import { AudioInstance } from '../managers/AudioManager.js';
 import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
 import { InputManagerInstance } from '../core/InputManager.js';
@@ -38,6 +39,7 @@ class MarsRoverMission {
     this.onToggleDataModal = null;
 
     // Sample Zones Configuration
+    this.hut = HUT;
     this.sampleZones = [
       {
         id: 'SAMPLE_SOIL_01',
@@ -65,15 +67,6 @@ class MarsRoverMission {
         collectedBy: new Set(),
         temp: '-59°C',
         terrain: 'Impact Ejecta Rim'
-      },
-      {
-        id: 'SAMPLE_DUST_04',
-        type: 'Subsurface Geothermal Clay',
-        region: 'Research Zone',
-        x: -75, z: -70, radius: 25,
-        collectedBy: new Set(),
-        temp: '-54°C',
-        terrain: 'Geothermal Hydrothermal Layer'
       }
     ];
 
@@ -117,6 +110,7 @@ class MarsRoverMission {
       isBraking: false,
       battery: 100,
       score: 0,
+      visited: new Set(),
       rank: num,
       currentRegion: 'Rocky Plain',
 
@@ -163,8 +157,6 @@ class MarsRoverMission {
       if (target) {
         target.name = p.name;
         target.avatarUrl = p.avatarUrl;
-        target.score = p.score || target.score;
-        target.rank = p.rank || target.rank;
       }
     });
 
@@ -213,6 +205,9 @@ class MarsRoverMission {
     InputManagerInstance.onMove((state) => {
       if (this.stage !== 'EXPLORING') return;
       this.handleRemoteMoveState(1, state);
+      // A stationary finger does not produce a stream of pointermove events.
+      // Only network controllers need the missed-packet timeout.
+      this.players[1].lastMoveTimestamp = 0;
     });
 
     InputManagerInstance.onAction((action) => {
@@ -222,13 +217,6 @@ class MarsRoverMission {
 
       if (action === 'photo_mode') this.handleRemotePhotoMode(1);
       if (action === 'sample_mode') this.handleRemoteSampleMode(1);
-      if (action === 'collect_sample') {
-        if (!p1.inSamplingMode) {
-          this.handleRemoteSampleMode(1);
-        } else {
-          this.handleRemoteCollectSample(1);
-        }
-      }
       if (action === 'capture_or_collect') {
         if (p1.inViewfinder) {
           this.handleRemoteCapturePhoto(1);
@@ -248,68 +236,6 @@ class MarsRoverMission {
       }
     });
 
-    // Desktop keyboard acts as controller for Player 1 fallback
-    window.addEventListener('keydown', (e) => {
-      if (this.stage !== 'EXPLORING') return;
-      const p1 = this.players[1];
-
-      const code = e.code;
-      if (code === 'KeyW' || code === 'ArrowUp') p1.keys.forward = true;
-      if (code === 'KeyS' || code === 'ArrowDown') p1.keys.backward = true;
-      if (code === 'KeyA' || code === 'ArrowLeft') p1.keys.left = true;
-      if (code === 'KeyD' || code === 'ArrowRight') p1.keys.right = true;
-      if (code === 'ShiftLeft' || code === 'ShiftRight') {
-        if (!p1.keys.boost) AudioInstance.playBoostSound();
-        p1.keys.boost = true;
-      }
-      if (code === 'Space') {
-        if (!p1.keys.brake) AudioInstance.playBrakeSound();
-        p1.keys.brake = true;
-      }
-
-      // Single action triggers
-      if (code === 'KeyP') {
-        this.handleRemotePhotoMode(1);
-      }
-      if (code === 'KeyE') {
-        this.handleRemoteSampleMode(1);
-      }
-      if (code === 'KeyC') {
-        if (!p1.inSamplingMode) {
-          this.handleRemoteSampleMode(1);
-        } else {
-          this.handleRemoteCollectSample(1);
-        }
-      }
-      if (code === 'Enter') {
-        if (p1.inViewfinder) {
-          this.handleRemoteCapturePhoto(1);
-        } else if (p1.inSamplingMode) {
-          this.handleRemoteCollectSample(1);
-        }
-      }
-      if (code === 'Escape') {
-        if (p1.inViewfinder || p1.inSamplingMode) {
-          this.handleRemoteExitModes(1);
-        } else if (this.onTogglePause) {
-          this.onTogglePause();
-        }
-      }
-      if (code === 'KeyM') {
-        if (this.onToggleDataModal) this.onToggleDataModal();
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      const p1 = this.players[1];
-      const code = e.code;
-      if (code === 'KeyW' || code === 'ArrowUp') p1.keys.forward = false;
-      if (code === 'KeyS' || code === 'ArrowDown') p1.keys.backward = false;
-      if (code === 'KeyA' || code === 'ArrowLeft') p1.keys.left = false;
-      if (code === 'KeyD' || code === 'ArrowRight') p1.keys.right = false;
-      if (code === 'ShiftLeft' || code === 'ShiftRight') p1.keys.boost = false;
-      if (code === 'Space') p1.keys.brake = false;
-    });
   }
 
   // =========================================================
@@ -425,7 +351,7 @@ class MarsRoverMission {
 
   handleRemoteCapturePhoto(playerNum) {
     const p = this.players[playerNum];
-    if (!p || !p.inViewfinder || p.isCapturing) return;
+    if (this.stage !== 'EXPLORING' || this.isPaused || !p || !p.inViewfinder || p.isCapturing) return;
 
     p.isCapturing = true;
     AudioInstance.playCameraShutter();
@@ -452,8 +378,6 @@ class MarsRoverMission {
     };
 
     p.photosCaptured.push(photoData);
-    p.score += 2000;
-    this.updateRankings();
 
     if (this.onPhotoCaptured) this.onPhotoCaptured(photoData, playerNum);
 
@@ -471,7 +395,7 @@ class MarsRoverMission {
 
   handleRemoteCollectSample(playerNum) {
     const p = this.players[playerNum];
-    if (!p || !p.inSamplingMode || p.isCapturing) return;
+    if (this.stage !== 'EXPLORING' || this.isPaused || !p || !p.inSamplingMode || p.isCapturing) return;
 
     // Find nearby sample zone
     const nearbyZone = this.sampleZones.find(z => {
@@ -503,6 +427,7 @@ class MarsRoverMission {
     }
 
     MarsRoverSceneInstance.animateTestTubeScoop(playerNum, soilColor, () => {
+      if (p !== this.players[playerNum] || this.stage !== 'EXPLORING') return;
       const sampleData = {
         id: `SAMPLE_P${playerNum}_0${p.samplesCollected.length + 1}`,
         type: sampleType,
@@ -513,8 +438,6 @@ class MarsRoverMission {
       };
 
       p.samplesCollected.push(sampleData);
-      p.score += 2500;
-      this.updateRankings();
 
       AudioInstance.playScienceBeep();
       if (this.onSampleCollected) this.onSampleCollected(sampleData, playerNum);
@@ -573,6 +496,7 @@ class MarsRoverMission {
     const activeCount = this.isSplitScreen ? 2 : 1;
     for (let i = 1; i <= activeCount; i++) {
       this.updatePlayerRover(i, delta);
+      if (this.stage !== "EXPLORING") return;
     }
 
     // Environmental Wind
@@ -681,6 +605,8 @@ class MarsRoverMission {
     }
 
     this.updatePlayerRegion(playerNum);
+    this.checkPlayerObjectiveProgress(playerNum);
+    if (this.stage !== 'EXPLORING') return;
     this.checkPlayerDiscoveries(playerNum);
 
     // Battery simulation
@@ -723,12 +649,10 @@ class MarsRoverMission {
 
       if (dist <= dz.radius) {
         dz.foundBy.add(playerNum);
-        p.score += 3000;
-        this.updateRankings();
         AudioInstance.playDiscoveryFanfare();
 
         if (this.onDiscovery) {
-          this.onDiscovery(dz, playerNum);
+          this.onDiscovery({ ...dz, region: p.currentRegion }, playerNum);
         }
         if (this.onNotification) {
           this.onNotification(`P${playerNum} DISCOVERY: ${dz.title.toUpperCase()}`, "success");
@@ -739,53 +663,41 @@ class MarsRoverMission {
   }
 
   checkPlayerObjectiveProgress(playerNum) {
+    if (this.stage !== 'EXPLORING' || this.isPaused || this.winnerPlayerNumber) return;
     const p = this.players[playerNum];
-    const skyDone = p.skyPhotoCaptured;
-    const regolithDone = p.regolithSoilCollected;
-    const waterPhotosDone = p.groundPhotosCount >= 2;
-    const hydratedSoilDone = p.hydratedSoilCollected;
-
-    if (skyDone && regolithDone && waterPhotosDone && hydratedSoilDone && !p.completed) {
-      p.completed = true;
-      p.speed = 0;
-
-      if (!this.winnerPlayerNumber) {
-        // First player to finish WINS!
-        this.winnerPlayerNumber = playerNum;
-        p.won = true;
-        AudioInstance.playLevelComplete();
-
-        // If 2-player race, mark other player as lost
-        const otherP = this.players[playerNum === 1 ? 2 : 1];
-        if (otherP) otherP.won = false;
-      }
-
-      if (this.onMissionComplete) {
-        this.onMissionComplete(playerNum, this.winnerPlayerNumber);
-      }
+    const zone = visitCheckpoint(p, this.sampleZones);
+    if (zone) {
+      this.updateRankings();
+      this.onCheckpoint?.(playerNum, zone.id, p.score);
+      this.onNotification?.('P' + playerNum + ' · ' + zone.region + ' +5,000', 'success');
     }
+    if (!canFinish(p)) return;
+    this.winnerPlayerNumber = playerNum;
+    this.stage = 'COMPLETE';
+    this.completionTriggered = true;
+    p.completed = true;
+    p.won = true;
+    for (const driver of Object.values(this.players)) {
+      driver.speed = 0;
+      driver.rank = driver === p ? 1 : 2;
+      driver.inViewfinder = driver.inSamplingMode = false;
+    }
+    this.onMissionComplete?.(playerNum, playerNum);
   }
 
   getPlayerProgress(num) {
     const p = this.players[num];
-    if (!p) return 0;
-    let done = 0;
-    if (p.skyPhotoCaptured) done += 25;
-    if (p.regolithSoilCollected) done += 25;
-    if (p.groundPhotosCount >= 2) done += 25;
-    else done += (p.groundPhotosCount / 2) * 25;
-    if (p.hydratedSoilCollected) done += 25;
-    return Math.min(100, Math.floor(done));
+    return p ? Math.round(p.score / 150) : 0;
   }
 
   getPlayerObjective(num) {
     const p = this.players[num];
-    if (!p) return "";
-    if (!p.skyPhotoCaptured) return `Sand Dunes: Open Sky Camera [A] & capture photo [C]`;
-    if (!p.regolithSoilCollected) return `Rocky Plain: Deploy Arm [B] & collect regolith [C]`;
-    if (p.groundPhotosCount < 2) return `Water Search: Open Ground Camera [A] & take 2 water photos (${p.groundPhotosCount}/2)`;
-    if (!p.hydratedSoilCollected) return `Crater Zone: Deploy Arm [B] & scoop hydrated clay [C]`;
-    return `Scientific objectives complete! Returning to outpost...`;
+    if (!p) return '';
+    if (p.completed) return 'Finished · 15,000 points';
+    const target = this.sampleZones.filter(z => !p.visited.has(z.id))
+      .sort((a,b) => distanceTo(p,a) - distanceTo(p,b))[0] || HUT;
+    const distance = Math.ceil(Math.max(0,distanceTo(p,target)-target.radius));
+    return p.visited.size + '/3 · ' + target.region + ' · ' + distance + ' m';
   }
 
   // Backwards-compatible Player 1 telemetry getters

@@ -20,16 +20,13 @@ class SolarSystem {
   }
 
   init(scene) {
+    this.group = new THREE.Group();
+    this.orbits = [];
     // 1. Create starfield and nebulae
     this.createStarfield();
     this.createNebulae();
 
-    // 2. Clear any previous groups to avoid duplication
-    while (this.group.children.length > 2) {
-      this.group.remove(this.group.children[2]);
-    }
-
-    // 3. Add the Solar System GLB model
+    // Add the Solar System GLB model
     const solarSystemModel = AssetInstance.getSolarSystemModel();
     solarSystemModel.name = "solar_system_model";
     
@@ -49,9 +46,24 @@ class SolarSystem {
     const animations = AssetInstance.getSolarSystemAnimations();
     if (animations && animations.length > 0) {
       this.mixer = new THREE.AnimationMixer(solarSystemModel);
-      const action = this.mixer.clipAction(animations[0]);
-      action.play();
-      this.mixer.timeScale = 0.5; // slow down orbits slightly for cinematic feel
+      // Preserve the model's local orbital axes. The GLB pads short
+      // revolutions with still frames, so advance each pivot independently.
+      const clip = animations[0].clone();
+      clip.tracks = clip.tracks.filter(track => {
+        if (!/BezierCircle.*\.quaternion$/.test(track.name) || /^moon/i.test(track.name)) return true;
+        const pivot = solarSystemModel.getObjectByName(track.name.split('.')[0]);
+        if (!pivot) return true;
+        const initial = new THREE.Quaternion().fromArray(track.values);
+        const next = new THREE.Quaternion().fromArray(track.values, 4);
+        const step = initial.clone().invert().multiply(next);
+        const axis = new THREE.Vector3(step.x,step.y,step.z);
+        if (axis.lengthSq() < 1e-16) return true;
+        const rate = 2 * Math.atan2(axis.length(),step.w) / (track.times[1]-track.times[0]);
+        this.orbits.push({ pivot, initial, axis:axis.normalize(), rate:Math.max(.016, rate*.5), angle:0 });
+        return false;
+      });
+      this.mixer.clipAction(clip).play();
+      this.mixer.timeScale = .5;
     }
 
     // 5. Build Suitably Big Glowing 3D Sun & Corona Atmosphere Halo
@@ -226,6 +238,10 @@ class SolarSystem {
   update(delta, time) {
     if (this.mixer) {
       this.mixer.update(delta);
+      for (const orbit of this.orbits) {
+        orbit.angle = (orbit.angle + delta * orbit.rate) % (Math.PI * 2);
+        orbit.pivot.quaternion.setFromAxisAngle(orbit.axis, orbit.angle).premultiply(orbit.initial);
+      }
     }
 
     // 1. Animated Sun Pulse, Granulation Spin & Corona Glow
@@ -255,7 +271,7 @@ class SolarSystem {
     // 2. Animate subtle moving energy glow on orbital axes lines
     this.orbitLines.forEach((ring) => {
       if (ring.material) {
-        ring.material.dashOffset -= delta * 0.4;
+        ring.rotation.y += delta * 0.012;
       }
     });
   }

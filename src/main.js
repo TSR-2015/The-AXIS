@@ -4,6 +4,7 @@ import './ui/lobby.css';
 import './ui/missions.css';
 import './ui/profile.css';
 import './ui/axis-theme.css';
+import './ui/flight.css';
 import { EngineInstance } from './core/Engine.js';
 import { CameraInstance } from './camera/CameraManager.js';
 import { UIInstance } from './ui/UIManager.js';
@@ -68,3 +69,4 @@ if (document.readyState === 'loading') {
 } else {
   bootstrap();
 }
+import './ui/navigation.css';

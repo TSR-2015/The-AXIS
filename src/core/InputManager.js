@@ -2,7 +2,7 @@
  * =========================================================
  * THE AXIS // UNIFIED INPUT ABSTRACTION & DEVICE DETECTION
  * Supports:
- * - Desktop Keyboards (WASD, Arrows, Space, Shift, P, E, C, Enter, Esc)
+ * - Desktop Keyboards (W/A/D, Arrows, Space, Shift, P, S, C, Enter, Esc)
  * - Mobile Touchscreens (Integrated Virtual Joystick & Tactile Action Buttons)
  * - Hardware Auto-Detection with Manual Override
  * =========================================================
@@ -119,7 +119,7 @@ class InputManager {
     if (descEl) {
       descEl.textContent = isTouch
         ? 'INPUT: VIRTUAL JOYSTICK + TOUCH ACTION BUTTONS'
-        : 'INPUT: WASD / ARROWS + SHIFT / SPACE';
+        : 'INPUT: W/A/D / ARROWS + SHIFT / SPACE';
     }
     if (toggleBtn) {
       toggleBtn.textContent = isTouch ? 'SWITCH TO KEYBOARD MODE' : 'SWITCH TO TOUCH CONTROLS';
@@ -138,7 +138,7 @@ class InputManager {
         if (!this.moveState.forward) moveChanged = true;
         this.moveState.forward = true;
       }
-      if (code === 'KeyS' || code === 'ArrowDown') {
+      if (code === 'ArrowDown') {
         if (!this.moveState.backward) moveChanged = true;
         this.moveState.backward = true;
       }
@@ -170,10 +170,11 @@ class InputManager {
         this.broadcastMove();
       }
 
+      if (e.repeat) return;
       // Discrete Action Triggers
       if (code === 'KeyP') this.broadcastAction('photo_mode');
-      if (code === 'KeyE') this.broadcastAction('sample_mode');
-      if (code === 'KeyC') this.broadcastAction('collect_sample');
+      if (code === 'KeyS') this.broadcastAction('sample_mode');
+      if (code === 'KeyC') this.broadcastAction('capture_or_collect');
       if (code === 'Enter') this.broadcastAction('capture_or_collect');
       if (code === 'Escape') this.broadcastAction('toggle_pause');
       if (code === 'KeyM') this.broadcastAction('toggle_data_modal');
@@ -189,7 +190,7 @@ class InputManager {
         this.moveState.forward = false;
         moveChanged = true;
       }
-      if (code === 'KeyS' || code === 'ArrowDown') {
+      if (code === 'ArrowDown') {
         this.moveState.backward = false;
         moveChanged = true;
       }
@@ -252,6 +253,7 @@ class InputManager {
       this.joystickBaseEl.setPointerCapture(e.pointerId);
 
       const rect = this.joystickBaseEl.getBoundingClientRect();
+      this.joystickMaxRadius = Math.max(12, (rect.width - this.joystickKnobEl.getBoundingClientRect().width) / 2);
       this.joystickOrigin = {
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2
@@ -294,6 +296,20 @@ class InputManager {
 
     this.joystickBaseEl.addEventListener('pointerup', endJoystick);
     this.joystickBaseEl.addEventListener('pointercancel', endJoystick);
+    this.joystickBaseEl.addEventListener('lostpointercapture', endJoystick);
+    this.releaseLocalInput = () => {
+      endJoystick();
+      Object.assign(this.moveState, {
+        x: 0, y: 0, forward: false, backward: false,
+        left: false, right: false, boost: false, brake: false
+      });
+      this.broadcastMove();
+    };
+    window.addEventListener('blur', this.releaseLocalInput);
+    window.addEventListener('orientationchange', this.releaseLocalInput);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.releaseLocalInput();
+    });
 
     // Bind Tactile Touch Action Buttons
     this.bindTouchButton('btn-touch-boost', (pressed) => {
@@ -410,6 +426,7 @@ class InputManager {
   }
 
   hideTouchControls() {
+    if (this.joystickActive) this.releaseLocalInput?.();
     if (!this.touchControlsEl) {
       this.touchControlsEl = document.getElementById('mobile-touch-controls');
     }
@@ -456,7 +473,7 @@ class InputManager {
     const blocker = document.getElementById('orientation-blocker');
     if (!blocker) return;
 
-    if (isGameplay && isMobileDevice && isPortrait) {
+    if (isGameplay && state !== 'MARS_ROVER' && isMobileDevice && isPortrait) {
       blocker.classList.remove('hidden');
       blocker.setAttribute('aria-hidden', 'false');
 

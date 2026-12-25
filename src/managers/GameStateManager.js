@@ -1,3 +1,4 @@
+import { MultiplayerInstance } from '../network/MultiplayerManager.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { EngineInstance } from '../core/Engine.js';
@@ -39,25 +40,45 @@ class GameStateManager {
 
   init() {
     EngineInstance.registerUpdateCallback(this.update.bind(this));
-    this.changeState('LOADING');
-
-    AssetInstance.loadAssets(
-      (pct, status) => {
-        document.getElementById('loading-progress-bar').style.width = `${pct}%`;
-        document.getElementById('loading-percent').textContent = `${pct}%`;
-        document.getElementById('loading-status').textContent = status;
-      },
-      () => {
-        this.changeState('LANDING');
-      }
-    );
+    this.changeState('LANDING');
   }
 
   changeState(newState) {
+    // Fetch just the models used by the selected flight. Browsing the library
+    // or starting the rover does not require any spacecraft downloads.
+    const satellite = ['parker_solar_probe', 'satellite', 'solar_orbiter'][this.selectedSatelliteIndex];
+    const required = newState === 'ORBIT' ? ['solar_system', satellite]
+      : ['MISSION6','EARTH_TO_MOON'].includes(newState) ? ['satellite']
+      : newState === 'MENU' ? ['solar_system','parker_solar_probe'] : [];
+    if (required.some(key => key && !AssetInstance.models[key])) {
+      this.changeState('LOADING');
+      const request = this.pendingFlight = Symbol();
+      const progress = (pct, status) => {
+        if (request !== this.pendingFlight) return;
+        document.getElementById('loading-progress-bar').style.width = pct + '%';
+        document.getElementById('loading-percent').textContent = pct + '%';
+        document.getElementById('loading-status').textContent = status;
+      };
+      progress(0, 'Loading spacecraft');
+      AssetInstance.loadAssets(required, progress, () => {
+        if (request === this.pendingFlight) this.changeState(newState);
+      });
+      return;
+    }
+    this.pendingFlight = null;
     if (this.currentState && this.currentState !== 'LOADING') {
       AudioInstance.playTransition();
     }
     this.currentState = newState;
+    EngineInstance.menuCovered = false;
+    // Only reveal the shared WebGL canvas after the next scene has rendered.
+    const viewport = document.getElementById('canvas-container');
+    viewport.style.visibility = 'hidden';
+    if (['LANDING','MENU','ORBIT','MARS_ROVER','EARTH_TO_MOON','COMPLETE'].includes(newState)) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (this.currentState === newState) viewport.style.visibility = 'visible';
+      }));
+    }
     console.log(`[State Transition]: ${newState}`);
     console.trace(`[State Transition Trace]: ${newState}`);
 
@@ -87,6 +108,8 @@ class GameStateManager {
     InputManagerInstance.syncTouchControlsVisibility(newState);
 
     this.cleanupStateScene();
+    const particles = EngineInstance.scene.getObjectByName('particles_system');
+    if (particles) particles.visible = newState !== 'LANDING';
 
     const audioBtn = document.getElementById('audio-toggle');
     if (audioBtn) {
@@ -125,7 +148,7 @@ class GameStateManager {
         LandingEarthInstance.init(EngineInstance.scene);
         CameraInstance.setMode('custom');
         CameraInstance.cameraPosition.set(0, 0, 50);
-        CameraInstance.cameraTarget.set(0, -6, 0);
+        CameraInstance.cameraTarget.set(0, 0, 0);
         CameraInstance.activeCamera.position.copy(CameraInstance.cameraPosition);
         CameraInstance.controls.target.copy(CameraInstance.cameraTarget);
         CameraInstance.activeCamera.lookAt(CameraInstance.cameraTarget);
@@ -134,10 +157,14 @@ class GameStateManager {
         break;
 
       case 'LOBBY':
+        GameStateInstance.isMultiplayer = true;
+        window.__screenSelectionMode ||= InputManagerInstance.activeMode === 'touch' ? 'this_device' : 'pc_screen';
+        MultiplayerInstance.setControllersView('LOBBY');
+        MultiplayerInstance.updateLobbyUI();
         const lobbyScreen = document.getElementById('lobby-screen');
         if (lobbyScreen) lobbyScreen.classList.add('active');
         AudioInstance.startAmbientHum();
-        this.setupMenuScene();
+
         break;
 
       case 'MENU':
@@ -147,19 +174,20 @@ class GameStateManager {
         break;
 
       case 'PROGRESS':
+        this.isMultiplayer = false;
         document.getElementById('mission-progress-screen').classList.add('active');
-        this.setupMenuScene(); // background orbit scene
+
         break;
 
       case 'MISSION_BRIEF':
         const briefScreen = document.getElementById('mission-briefing-screen');
         if (briefScreen) briefScreen.classList.add('active');
-        this.setupMenuScene(); // background orbit scene
+
         break;
 
       case 'SELECT':
         document.getElementById('satellite-selection').classList.add('active');
-        this.setupMenuScene(); // Keep background scene running
+
         break;
 
       case 'ORBIT':
@@ -203,6 +231,7 @@ class GameStateManager {
         break;
     }
 
+    document.querySelector('.ui-screen.active')?.scrollTo(0, 0);
     if (this.onStateChange) {
       this.onStateChange(newState);
     }
@@ -423,6 +452,12 @@ class GameStateManager {
   setupMarsRoverScene() {
     this.lastCompletedMission = 3;
     CameraInstance.setMode('custom');
+    const mission = MarsRoverMissionInstance;
+    mission.setMultiplayerPlayers(this.isMultiplayer ? MultiplayerInstance.drivers : []);
+    mission.onCheckpoint = this.isMultiplayer ? (playerNumber,zoneId,score) => {
+      MultiplayerInstance.send({type:'ROVER_CHECKPOINT',roomId:MultiplayerInstance.roomId,
+        payload:{playerNumber,zoneId,score}});
+    } : null;
     MarsRoverSceneInstance.init(EngineInstance.scene);
     MarsRoverMissionInstance.startMission();
 
@@ -441,38 +476,27 @@ class GameStateManager {
       if (p2Hud) p2Hud.classList.add('hidden');
     }
 
-    MarsRoverMissionInstance.onMissionComplete = (finishedPlayerNum, winnerNum) => {
-      if (MarsRoverMissionInstance.isSplitScreen) {
-        const p1Won = winnerNum === 1;
-        const p2Won = winnerNum === 2;
-        UIInstance.showMarsSplitOutcome(1, p1Won, MarsRoverMissionInstance.players[1].score);
-        UIInstance.showMarsSplitOutcome(2, p2Won, MarsRoverMissionInstance.players[2].score);
-      } else {
-        const minutes = Math.floor(MarsRoverMissionInstance.elapsedTime / 60);
-        const seconds = Math.floor(MarsRoverMissionInstance.elapsedTime % 60);
-        const ms = Math.floor((MarsRoverMissionInstance.elapsedTime % 1) * 100);
-        const doubleDigit = (v) => v < 10 ? `0${v}` : v;
-        const timerVal = `${doubleDigit(minutes)}:${doubleDigit(seconds)}.${doubleDigit(ms)}`;
-
-        ProgressInstance.completeMission('mission_3', MarsRoverMissionInstance.score, 3, timerVal);
-
-        this.lastCompletedMission = 3;
-
-        // Show the mission complete summary screen first
-        document.getElementById('summary-time').textContent = timerVal;
-        document.getElementById('summary-score').textContent = MarsRoverMissionInstance.score;
-        const summaryImagesEl = document.getElementById('summary-images');
-        if (summaryImagesEl) summaryImagesEl.textContent = `${MarsRoverMissionInstance.photos.length} / 3`;
-
-        document.querySelector('#mission-complete-screen h1').textContent = "SURFACE MISSION COMPLETE";
-        document.querySelector('#mission-complete-screen .tagline').textContent = "MARS ROVER EXPEDITION SUCCESSFULLY CONCLUDED";
-
-        this.changeState('COMPLETE');
-      }
+    mission.onMissionComplete = (_, winnerNum) => {
+      const winner = mission.players[winnerNum];
+      const seconds = mission.elapsedTime;
+      const time = [Math.floor(seconds / 60),Math.floor(seconds % 60)].map(v => String(v).padStart(2,'0')).join(':');
+      if (this.isMultiplayer) MultiplayerInstance.broadcastMissionComplete(winnerNum, winnerNum);
+      else ProgressInstance.completeMission('mission_3', winner.score, 3, time);
+      document.getElementById('summary-time').textContent = time;
+      document.getElementById('summary-score').textContent = winner.score.toLocaleString('en-US');
+      document.getElementById('summary-images').textContent = winner.photosCaptured.length;
+      document.querySelector('#mission-complete-screen h1').textContent =
+        this.isMultiplayer ? winner.name + ' wins!' : 'Mars expedition complete';
+      document.querySelector('#mission-complete-screen .tagline').textContent = this.isMultiplayer
+        ? [mission.players[1],mission.players[2]].map(p=>p.name + ' · ' + p.score.toLocaleString('en-US')).join(' / ')
+        : 'All three regions visited. You reached the hut.';
+      this.changeState('COMPLETE');
     };
   }
 
   setupCompleteScene() {
+    document.getElementById('btn-complete-missions').textContent =
+      this.lastCompletedMission === 3 && this.isMultiplayer ? 'Back to lobby' : 'Back to missions';
     const completeGroup = new THREE.Group();
     completeGroup.name = "orbit_elements";
 
@@ -497,8 +521,8 @@ class GameStateManager {
 
   update(delta, time) {
     if (this.currentState === 'LANDING') {
-      LandingEarthInstance.update();
-    } else if (this.currentState === 'MENU' || this.currentState === 'SELECT' || this.currentState === 'PROGRESS' || this.currentState === 'LOBBY' || this.currentState === 'MISSION_BRIEF') {
+      LandingEarthInstance.update(delta);
+    } else if (this.currentState === 'MENU') {
       SolarSystemInstance.update(delta, time);
       
       if (this.menuSatRef) {
