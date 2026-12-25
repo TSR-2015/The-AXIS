@@ -58,109 +58,146 @@ html, body.controller-body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  max-width: 520px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  border-left: 1px solid var(--ctrl-border);
-  border-right: 1px solid var(--ctrl-border);
-  background: 
-    radial-gradient(ellipse at 50% 0%, #0d1538 0%, #050817 75%),
-    linear-gradient(180deg, #090e24 0%, #030510 100%);
+  background: #03050a;
+  position: relative;
+  overflow: hidden;
 }
 
 /* =========================================================
-   TOP PERSISTENT STATUS STRIP
+   TOP PERSISTENT STATUS STRIP / SCI-FI COCKPIT HUD
    ========================================================= */
 .ctrl-top-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--ctrl-surface);
-  border-bottom: 1px solid var(--ctrl-border);
-  padding: 10px 14px;
-  min-height: 56px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  background: rgba(4, 7, 14, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+  padding: 10px 18px;
+  min-height: 58px;
   z-index: 100;
+  position: relative;
 }
 
-.ctrl-strip-left {
-  display: flex;
+/* In active mission, top strip floats cleanly over the space background */
+.ctrl-view-container:has(#view-mission.active) ~ .ctrl-top-strip,
+body:has(#view-mission.active) .ctrl-top-strip {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+body:has(#view-mission.active) .ctrl-top-strip > * {
+  pointer-events: auto;
+}
+
+/* Top-Left: Chamfered Pilot Pod */
+.ctrl-pilot-pod {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  background: rgba(7, 12, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(0, 240, 255, 0.35);
+  border-radius: 12px;
+  padding: 6px 18px 6px 10px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), inset 0 0 14px rgba(0, 240, 255, 0.08);
+  pointer-events: auto;
 }
 
 .ctrl-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(0, 240, 255, 0.3);
   color: #38bdf8;
-  padding: 5px 8px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .ctrl-back-btn:hover {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: #38bdf8;
+  background: rgba(0, 240, 255, 0.2);
+  border-color: #00f0ff;
+  color: #ffffff;
 }
 
 .ctrl-back-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.92);
 }
 
 .ctrl-back-btn.hidden {
   display: none !important;
 }
 
+/* Cyan Glowing Pilot Avatar */
 .ctrl-avatar {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--player-color, #00f0ff) 0%, #0b1230 100%);
-  border: 2px solid var(--player-color, #00f0ff);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+  background: radial-gradient(circle at 35% 30%, #083446 0%, #031018 100%);
+  border: 2.5px solid #00f0ff;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.85), inset 0 0 10px rgba(0, 240, 255, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 900;
-  font-size: 1rem;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
   color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  transition: all 0.25s ease;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.9);
+  flex-shrink: 0;
 }
 
-.ctrl-meta {
+.ctrl-pilot-meta {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
-.ctrl-player-line {
+.ctrl-pilot-top-line {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-#player-name-display {
-  font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.5px;
-  color: #ffffff;
+  gap: 8px;
 }
 
 .ctrl-host-badge {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: rgba(255, 200, 87, 0.15);
-  border: 1px solid #ffc857;
-  color: #ffc857;
-  font-size: 0.65rem;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1.5px solid #f59e0b;
+  color: #f59e0b;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
   font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+.ctrl-host-badge.hidden {
+  display: none !important;
 }
 
 .ctrl-spectator-badge {
@@ -173,60 +210,188 @@ html, body.controller-body {
   border-radius: 4px;
 }
 
-.ctrl-slot-text {
-  font-size: 0.72rem;
-  color: var(--ctrl-text-dim);
+.ctrl-spectator-badge.hidden {
+  display: none !important;
 }
 
-.ctrl-strip-right {
+.ctrl-pilot-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.ctrl-pilot-status-line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  font-size: 0.74rem;
+  letter-spacing: 1.5px;
+  color: #94a3b8;
+  white-space: nowrap;
 }
 
-.ctrl-net-badge {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(0, 0, 0, 0.4);
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.7rem;
-}
-
-.ctrl-led {
+.ctrl-status-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: var(--led-amber);
-  box-shadow: 0 0 6px var(--led-amber);
-  transition: all 0.25s ease;
+  background: #35d07f;
+  box-shadow: 0 0 8px #35d07f;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Right Diagonal Accent Slash */
+.ctrl-pod-accent-slash {
+  position: absolute;
+  right: 3px;
+  bottom: 6px;
+  width: 4px;
+  height: 18px;
+  background: #ff9900;
+  transform: skewX(-24deg);
+  box-shadow: 0 0 8px #ff9900;
+  border-radius: 1px;
+}
+
+/* Top-Right: Cockpit Telemetry & Room Pills */
+.ctrl-hud-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.ctrl-room-pill-block {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .ctrl-room-pill {
-  font-size: 0.72rem;
-  background: rgba(255, 200, 87, 0.1);
-  border: 1px solid rgba(255, 200, 87, 0.3);
-  padding: 4px 8px;
-  border-radius: 4px;
-  color: var(--ctrl-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(7, 12, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(0, 240, 255, 0.35);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.ctrl-room-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #35d07f;
+  box-shadow: 0 0 8px #35d07f;
+  transition: all 0.25s ease;
+}
+
+.ctrl-room-label {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.ctrl-room-val {
+  color: #ffc857;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 8px rgba(255, 200, 87, 0.5);
 }
 
 .ctrl-pause-btn {
-  background: #1a2233;
-  border: 1px solid #2d3748;
-  color: #ffffff;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(14, 22, 38, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
+
+.ctrl-pause-btn:hover {
+  border-color: #00f0ff;
+  color: #00f0ff;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+}
+
 .ctrl-pause-btn:active {
-  background: #ffc857;
-  color: #050817;
+  transform: scale(0.92);
+}
+
+.ctrl-pause-btn.hidden {
+  display: none !important;
+}
+
+.ctrl-telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(7, 12, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(0, 240, 255, 0.35);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 0.74rem;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.ctrl-telem-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.telem-icon-pwr {
+  color: #35d07f;
+}
+
+.telem-icon-sig {
+  color: #00f0ff;
+}
+
+.telem-label {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.telem-val-green {
+  color: #35d07f;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(53, 208, 127, 0.6);
+}
+
+.telem-val-cyan {
+  color: #00f0ff;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+}
+
+.telem-val-gold {
+  color: #ffc857;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(255, 200, 87, 0.6);
+}
+
+.telem-val-red {
+  color: #ef4444;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
 }
 
 /* =========================================================
@@ -272,18 +437,25 @@ html, body.controller-body {
    VIEW 1: JOIN VIEW
    ========================================================= */
 .ctrl-join-card {
-  width: 100%;
-  max-width: 400px;
+  width: 92%;
+  max-width: 680px;
+  max-height: 85vh;
   background: var(--ctrl-surface);
   border: 1px solid var(--ctrl-border);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 14px;
+  padding: 16px 24px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+  overflow-y: auto;
 }
 
 .ctrl-join-header {
-  text-align: center;
-  margin-bottom: 20px;
+  flex: 1;
+  text-align: left;
+  margin-bottom: 0;
 }
 
 .ctrl-badge-brand {
@@ -309,9 +481,10 @@ html, body.controller-body {
 }
 
 .ctrl-join-form {
+  flex: 1.25;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .ctrl-field {
@@ -389,17 +562,20 @@ html, body.controller-body {
    VIEW 2: LOBBY / READY VIEW
    ========================================================= */
 .ctrl-lobby-card {
-  width: 100%;
-  max-width: 420px;
+  width: 92%;
+  max-width: 680px;
+  max-height: 85vh;
   background: var(--ctrl-surface);
   border: 1px solid var(--ctrl-border);
   border-radius: 14px;
-  padding: 28px 20px;
+  padding: 20px 28px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 24px;
+  justify-content: space-around;
+  gap: 28px;
+  overflow-y: auto;
 }
 
 .ctrl-lobby-user-pod {
@@ -512,448 +688,716 @@ html, body.controller-body {
 }
 
 /* =========================================================
-   VIEW 3: MISSION CONTROL VIEW (True Handheld Vertical Console)
+   VIEW 3: MISSION CONTROL VIEW (True Sci-Fi Cockpit Console - Reference Image 2)
    ========================================================= */
 #view-mission {
   padding: 0;
-  justify-content: center;
-  align-items: center;
-}
-
-.controls-deck {
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px 16px 14px;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   position: relative;
-  background: 
-    radial-gradient(ellipse at 50% 10%, #0d162d 0%, #060a14 70%),
-    linear-gradient(180deg, #090e1f 0%, #04060c 100%);
-  border-radius: 24px;
   overflow: hidden;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #03050a;
 }
 
-/* Molded Chassis Hardware Screws in Corners */
-.chassis-screw {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  font-family: monospace;
-  font-size: 11px;
-  line-height: 14px;
-  text-align: center;
-  color: #334155;
-  background: #090e1a;
-  border-radius: 50%;
-  border: 1px solid #1c2638;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-  z-index: 10;
+#view-mission.active {
+  display: flex;
 }
-.screw-tl { top: 8px; left: 10px; }
-.screw-tr { top: 8px; right: 10px; }
-.screw-bl { bottom: 8px; left: 10px; }
-.screw-br { bottom: 8px; right: 10px; }
 
-/* Ergonomic Textured Side Grips */
-.chassis-grip {
-  position: absolute;
-  top: 30%;
-  bottom: 25%;
-  width: 5px;
-  background: repeating-linear-gradient(
-    180deg,
-    #1e293b 0px,
-    #1e293b 4px,
-    #090d16 4px,
-    #090d16 8px
-  );
-  border-radius: 3px;
-  opacity: 0.6;
-  pointer-events: none;
+.cockpit-console-deck {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
 }
-.grip-left { left: 4px; }
-.grip-right { right: 4px; }
 
 /* =========================================================
-   1. TOP CONSOLE SECTION: Molded CRT / LCD Telemetry Display
+   CINEMATIC SPACE HORIZON BACKGROUND LAYER
    ========================================================= */
-.console-screen-housing {
-  width: 100%;
-  max-width: 400px;
-  margin-top: 4px;
-  z-index: 5;
-}
-
-.lcd-bezel {
-  position: relative;
-  background: #03060c;
-  border: 2px solid #1b263b;
-  border-radius: 12px;
-  padding: 8px 12px;
-  box-shadow: 
-    inset 0 3px 8px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 16px rgba(0, 240, 255, 0.06);
-  overflow: hidden;
-}
-
-.lcd-scanlines {
+.cockpit-horizon-bg {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 2px,
-    rgba(0, 240, 255, 0.035) 2px,
-    rgba(0, 240, 255, 0.035) 4px
-  );
+  z-index: 1;
   pointer-events: none;
-  z-index: 2;
-}
-
-.lcd-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-  position: relative;
-  z-index: 3;
-}
-
-.lcd-title {
-  font-size: 0.62rem;
-  letter-spacing: 1px;
-  color: #38bdf8;
-  font-weight: 700;
-}
-
-.controller-mode-pill {
-  font-size: 0.68rem;
-  font-weight: 900;
-  padding: 3px 10px;
-  border-radius: 4px;
-  letter-spacing: 1px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-}
-.mode-drive { background: rgba(53, 208, 127, 0.2); border: 1px solid var(--ctrl-success); color: var(--ctrl-success); }
-.mode-photo { background: rgba(225, 29, 72, 0.25); border: 1px solid var(--btn-a-red); color: var(--btn-a-red-light); }
-.mode-sample { background: rgba(2, 132, 199, 0.25); border: 1px solid var(--btn-b-blue); color: var(--btn-b-blue-light); }
-
-.ctrl-lcd-msg {
-  font-size: 0.74rem;
-  color: #93c5fd;
-  text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
-  margin-bottom: 6px;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-  position: relative;
-  z-index: 3;
+  background: 
+    radial-gradient(ellipse at 50% 30%, #060c1c 0%, #03050a 80%);
 }
 
-.lcd-sub-telemetry {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px dashed rgba(56, 189, 248, 0.25);
-  padding-top: 4px;
-  font-size: 0.62rem;
-  color: #64748b;
-  position: relative;
-  z-index: 3;
+/* Starfield with depth */
+.horizon-stars {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(1px 1px at 15% 20%, #ffffff 100%, transparent),
+    radial-gradient(1.5px 1.5px at 28% 45%, #a5f3fc 100%, transparent),
+    radial-gradient(1px 1px at 42% 15%, #ffffff 100%, transparent),
+    radial-gradient(2px 2px at 58% 30%, #38bdf8 100%, transparent),
+    radial-gradient(1px 1px at 70% 12%, #ffffff 100%, transparent),
+    radial-gradient(1.5px 1.5px at 85% 25%, #ffffff 100%, transparent),
+    radial-gradient(1px 1px at 92% 50%, #bae6fd 100%, transparent),
+    radial-gradient(1px 1px at 10% 70%, #ffffff 100%, transparent),
+    radial-gradient(2px 2px at 35% 80%, #ffffff 100%, transparent),
+    radial-gradient(1px 1px at 65% 75%, #ffffff 100%, transparent);
+  background-size: 550px 550px;
+  opacity: 0.85;
 }
 
-.lcd-telem-chip strong.text-green { color: #4ade80; text-shadow: 0 0 6px rgba(74, 222, 128, 0.4); }
-.lcd-telem-chip strong.text-cyan { color: #38bdf8; text-shadow: 0 0 6px rgba(56, 189, 248, 0.4); }
-.lcd-telem-chip strong.text-gold { color: #fbbf24; text-shadow: 0 0 6px rgba(251, 191, 36, 0.4); }
+/* Upper-Left Dreadnought Silhouette (Reference Image 2) */
+.horizon-dreadnought {
+  position: absolute;
+  top: 15%;
+  left: 2%;
+  width: 260px;
+  height: 85px;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.25));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dreadnought-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Shooting Star / Comet Streak (Reference Image 2) */
+.horizon-shooting-star {
+  position: absolute;
+  top: 28%;
+  left: 33%;
+  width: 110px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(0, 240, 255, 0.95) 75%, #ffffff 100%);
+  transform: rotate(26deg);
+  filter: drop-shadow(0 0 5px #00f0ff);
+  opacity: 0.85;
+  animation: meteorGlance 5s infinite ease-in-out;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@keyframes meteorGlance {
+  0%, 75% { opacity: 0; transform: translate(-30px, -20px) rotate(26deg); }
+  82% { opacity: 1; transform: translate(0px, 0px) rotate(26deg); }
+  90%, 100% { opacity: 0; transform: translate(60px, 40px) rotate(26deg); }
+}
+
+/* Giant Curved Planet with Glowing Cyan Atmosphere (Reference Image 2: arches from bottom-center to top-right) */
+.horizon-planet-arc {
+  position: absolute;
+  left: 38%;
+  top: -15%;
+  width: 780px;
+  height: 780px;
+  border-radius: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.planet-cyan-atmosphere {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border-left: 3.5px solid #67e8f9;
+  border-top: 2px solid #38bdf8;
+  border-right: none;
+  border-bottom: none;
+  box-shadow: 
+    -14px 0 35px rgba(0, 240, 255, 0.95),
+    -28px 0 70px rgba(2, 132, 199, 0.5),
+    inset 16px 0 40px rgba(0, 240, 255, 0.4);
+  filter: drop-shadow(-8px 0 16px #00f0ff);
+}
+
+.planet-dark-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 75% 50%, #030611 0%, #010206 90%);
+  box-shadow: inset 20px 0 60px rgba(0, 0, 0, 0.95);
+}
+
+/* Lower-Left Horizon Warm Atmospheric Glow */
+.horizon-warm-glow {
+  position: absolute;
+  bottom: 6%;
+  left: 0;
+  width: 45%;
+  height: 35%;
+  background: radial-gradient(ellipse at 10% 100%, rgba(255, 120, 20, 0.45) 0%, rgba(255, 70, 0, 0.15) 50%, transparent 75%);
+  filter: blur(28px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Rocky Martian Crater Horizon at bottom */
+.horizon-terrain-crust {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 38%;
+  background: linear-gradient(180deg, transparent 0%, rgba(4, 7, 12, 0.45) 20%, rgba(3, 5, 10, 0.92) 80%, #020307 100%);
+  z-index: 3;
+}
 
 /* =========================================================
-   2. MIDDLE CONSOLE SECTION: Centered Molded Tactile D-Pad Well
+   LEFT CONTROLS: DIRECTIONAL D-PAD WITH GIMBAL RADAR
    ========================================================= */
-.console-dpad-housing {
+.cockpit-left-deck {
+  position: absolute;
+  left: 7%;
+  bottom: 11%;
+  width: 220px;
+  height: 220px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  margin: 6px 0;
-  z-index: 5;
+  z-index: 10;
 }
 
-.dpad-housing-label {
-  font-size: 0.55rem;
-  letter-spacing: 2px;
-  color: #475569;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-}
-
-.dpad-well {
-  width: 196px;
-  height: 196px;
-  background: radial-gradient(circle at 45% 40%, #0c121e 0%, #030509 100%);
+/* Subtle Sci-Fi Gimbal Radar Ring */
+.dpad-gimbal-radar {
+  position: absolute;
+  inset: -12px;
   border-radius: 50%;
-  box-shadow: 
-    inset 0 6px 16px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.08),
-    0 4px 14px rgba(0, 0, 0, 0.7);
-  border: 2px solid #1a2538;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+  pointer-events: none;
 }
 
-.dpad-cross {
-  width: 148px;
-  height: 148px;
+.gimbal-outer-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 240, 255, 0.18);
+}
+
+.gimbal-inner-ring {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.gimbal-crosshair-h {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.25), transparent);
+}
+
+.gimbal-crosshair-v {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  bottom: -8px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(0, 240, 255, 0.25), transparent);
+}
+
+.gimbal-tick {
+  position: absolute;
+  width: 6px;
+  height: 2px;
+  background: rgba(0, 240, 255, 0.4);
+}
+.tick-0 { top: 2px; left: calc(50% - 3px); }
+.tick-90 { right: 2px; top: calc(50% - 1px); }
+.tick-180 { bottom: 2px; left: calc(50% - 3px); }
+.tick-270 { left: 2px; top: calc(50% - 1px); }
+
+/* The 4-Way Tactile D-Pad Matrix */
+.dpad-matrix {
+  width: 190px;
+  height: 190px;
   position: relative;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.dpad-btn {
+.dpad-tile {
   position: absolute;
-  background: linear-gradient(180deg, #1f293d 0%, #111726 100%);
-  border: 1px solid #2b3952;
-  color: #94a3b8;
+  width: 62px;
+  height: 62px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1d2537 0%, #0e1420 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 
+    0 8px 24px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: none;
-  transition: all 0.06s ease;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.dpad-btn.up {
-  top: 0;
-  left: 49px;
-  width: 50px;
-  height: 50px;
-  border-radius: 10px 10px 0 0;
-}
-
-.dpad-btn.down {
-  bottom: 0;
-  left: 49px;
-  width: 50px;
-  height: 50px;
-  border-radius: 0 0 10px 10px;
-}
-
-.dpad-btn.left {
-  top: 49px;
-  left: 0;
-  width: 50px;
-  height: 50px;
-  border-radius: 10px 0 0 10px;
-}
-
-.dpad-btn.right {
-  top: 49px;
-  right: 0;
-  width: 50px;
-  height: 50px;
-  border-radius: 0 10px 10px 0;
-}
-
-.dpad-center {
-  position: absolute;
-  top: 49px;
-  left: 49px;
-  width: 50px;
-  height: 50px;
-  background: radial-gradient(circle, #090e18 40%, #151d2c 100%);
-  border: 1px solid #1f2a3e;
-  border-radius: 50%;
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.8);
-}
-
-.dpad-btn.pressed, .dpad-btn:active {
-  background: var(--ctrl-accent) !important;
-  color: #050817 !important;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 0 14px rgba(255, 200, 87, 0.6);
-  transform: scale(0.95);
-}
-
-/* =========================================================
-   3. LOWER CONSOLE SECTION: Ergonomic Action Button Deck
-   ========================================================= */
-.console-action-housing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin-top: auto;
+  transition: transform 0.06s ease, background 0.08s ease;
+  overflow: hidden;
   z-index: 5;
 }
 
-.action-housing-label {
-  font-size: 0.55rem;
-  letter-spacing: 2px;
-  color: #475569;
-  margin-bottom: 6px;
-  text-transform: uppercase;
+/* Directional Placements */
+.dpad-up {
+  top: 0;
+  left: 64px;
 }
 
-.action-cluster-vertical {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-  width: 100%;
-  max-width: 380px;
-  padding: 4px 0 8px 0;
+.dpad-down {
+  bottom: 0;
+  left: 64px;
 }
 
-.button-well {
-  position: relative;
-  width: 70px;
-  height: 70px;
+.dpad-left {
+  top: 64px;
+  left: 0;
+}
+
+.dpad-right {
+  top: 64px;
+  right: 0;
+}
+
+/* Distinctive Glowing Orange Accent Edges (Reference Image 2) */
+.dpad-orange-accent-top {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 3.5px;
+  background: #ff9900;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 12px #ff9900, 0 0 4px #ffaa00;
+}
+
+.dpad-orange-accent-left {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3.5px;
+  background: #ff9900;
+  border-radius: 4px 0 0 4px;
+  box-shadow: 0 0 12px #ff9900, 0 0 4px #ffaa00;
+}
+
+.dpad-orange-accent-right {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  right: 0;
+  width: 3.5px;
+  background: #ff9900;
+  border-radius: 0 4px 4px 0;
+  box-shadow: 0 0 12px #ff9900, 0 0 4px #ffaa00;
+}
+
+.dpad-orange-accent-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 3.5px;
+  background: #ff9900;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 0 12px #ff9900, 0 0 4px #ffaa00;
+}
+
+/* White Arrow Glyphs */
+.dpad-arrow-icon {
+  fill: #cbd5e1;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.4));
+  pointer-events: none;
+  transition: transform 0.08s ease, fill 0.08s ease;
+}
+
+/* Dark Circular Center Inset Hub */
+.dpad-center-hub {
+  position: absolute;
+  top: 64px;
+  left: 64px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, #0e1626 0%, #04060b 100%);
-  box-shadow: 
-    inset 0 4px 10px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.08),
-    0 3px 8px rgba(0, 0, 0, 0.6);
-  padding: 4px;
-  border: 2px solid #1c273c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: radial-gradient(circle at 45% 45%, #070a12 0%, #03050a 100%);
+  border: 1.5px solid #161e30;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+  z-index: 2;
 }
 
-.action-cap {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  font-weight: 900;
-  transition: transform 0.08s ease, filter 0.08s ease;
-  touch-action: none;
+/* Active / Pressed States */
+.dpad-tile.pressed,
+.dpad-tile:active {
+  background: linear-gradient(145deg, #ffaa00 0%, #e67e00 100%) !important;
+  transform: scale(0.94);
+  box-shadow: 0 0 24px rgba(255, 153, 0, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.6) !important;
 }
 
-.btn-a .action-cap {
-  background: radial-gradient(circle at 35% 30%, var(--btn-a-red-light) 0%, var(--btn-a-red) 70%, #4c0519 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.4);
-}
-
-.btn-b .action-cap {
-  background: radial-gradient(circle at 35% 30%, var(--btn-b-blue-light) 0%, var(--btn-b-blue) 70%, #082f49 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.4);
-}
-
-.btn-c .action-cap {
-  background: radial-gradient(circle at 35% 30%, var(--btn-c-green-light) 0%, var(--btn-c-green) 70%, #022c22 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.4);
-}
-
-.action-label-letter {
-  font-size: 0.95rem;
-  line-height: 1;
-}
-
-.action-sub-label {
-  font-size: 0.56rem;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-}
-
-.action-cap.pressed, .action-cap:active {
-  transform: scale(0.92);
-  filter: brightness(1.2);
-}
-
-/* Console Bottom Speaker & Model Stencil */
-.console-chassis-bottom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.chassis-speaker-vents {
-  display: flex;
-  gap: 5px;
-}
-.chassis-speaker-vents span {
-  display: block;
-  width: 14px;
-  height: 3px;
-  background: #141c2c;
-  border-radius: 2px;
-  box-shadow: inset 0 1px 1px #000;
-}
-
-.chassis-model-tag {
-  font-size: 0.54rem;
-  letter-spacing: 2px;
-  color: #334155;
+.dpad-tile.pressed .dpad-arrow-icon,
+.dpad-tile:active .dpad-arrow-icon {
+  fill: #060911 !important;
+  filter: none;
 }
 
 /* =========================================================
-   LANDSCAPE FALLBACK ADAPTABILITY
+   CENTER DECK: SUBTLE TELEMETRY READOUT & MODE PILL
    ========================================================= */
-@media (orientation: landscape) and (max-height: 520px) {
-  .controls-deck {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding: 10px 24px;
+.cockpit-center-deck {
+  display: none !important;
+}
+
+/* =========================================================
+   RIGHT CONTROLS: INVERTED-TRIANGLE ACTION CLUSTER (A, B, C)
+   ========================================================= */
+.cockpit-right-deck {
+  position: absolute;
+  right: 6%;
+  bottom: 8%;
+  width: 260px;
+  height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.action-triangle-chassis {
+  position: relative;
+  width: 250px;
+  height: 220px;
+  background: rgba(10, 16, 28, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  clip-path: polygon(16% 0%, 84% 0%, 100% 28%, 100% 55%, 68% 100%, 32% 100%, 0% 55%, 0% 28%);
+  box-shadow: 
+    0 12px 36px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 20px rgba(0, 0, 0, 0.85);
+}
+
+/* Glowing Orange Corner Tabs */
+.triangle-tab {
+  position: absolute;
+  background: #ff9900;
+  box-shadow: 0 0 10px #ff9900;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.tab-left { left: -3px; top: 40%; width: 4px; height: 16px; }
+.tab-right { right: -3px; top: 40%; width: 4px; height: 16px; }
+.tab-top { top: -3px; right: 28%; width: 16px; height: 4px; }
+.tab-bottom { bottom: -3px; left: 45%; width: 22px; height: 4px; }
+
+/* The 3 Circular Arcade Buttons (A, B, C) */
+.arcade-action-btn {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, filter 0.08s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Button A: RED (Top-Left) */
+.btn-arcade-a {
+  top: 12px;
+  left: 16px;
+}
+
+.btn-arcade-a .arcade-inner-cap {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3.5px solid #e11d48;
+  background: radial-gradient(circle at 45% 35%, #380814 0%, #120206 100%);
+  box-shadow: 
+    0 0 18px rgba(225, 29, 72, 0.85),
+    inset 0 0 12px rgba(225, 29, 72, 0.5),
+    inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-arcade-a .arcade-letter {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #ff2b5e;
+  line-height: 1;
+  text-shadow: 0 0 14px #ff2b5e, 0 0 28px rgba(225, 29, 72, 0.6);
+}
+
+.btn-arcade-a .arcade-sub {
+  display: none !important;
+}
+
+/* Button B: BLUE (Top-Right) */
+.btn-arcade-b {
+  top: 12px;
+  right: 16px;
+}
+
+.btn-arcade-b .arcade-inner-cap {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3.5px solid #0284c7;
+  background: radial-gradient(circle at 45% 35%, #082444 0%, #030d1b 100%);
+  box-shadow: 
+    0 0 18px rgba(2, 132, 199, 0.85),
+    inset 0 0 12px rgba(2, 132, 199, 0.5),
+    inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-arcade-b .arcade-letter {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #38bdf8;
+  line-height: 1;
+  text-shadow: 0 0 14px #38bdf8, 0 0 28px rgba(2, 132, 199, 0.6);
+}
+
+.btn-arcade-b .arcade-sub {
+  display: none !important;
+}
+
+/* Button C: GREEN (Bottom-Center) */
+.btn-arcade-c {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.btn-arcade-c .arcade-inner-cap {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3.5px solid #10b981;
+  background: radial-gradient(circle at 45% 35%, #08331e 0%, #02120a 100%);
+  box-shadow: 
+    0 0 18px rgba(16, 185, 129, 0.85),
+    inset 0 0 12px rgba(16, 185, 129, 0.5),
+    inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-arcade-c .arcade-letter {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #34d399;
+  line-height: 1;
+  text-shadow: 0 0 14px #34d399, 0 0 28px rgba(16, 185, 129, 0.6);
+}
+
+.btn-arcade-c .arcade-sub {
+  display: none !important;
+}
+
+/* Button Pressed Animation */
+.arcade-action-btn.pressed,
+.arcade-action-btn:active {
+  transform: scale(0.92);
+  filter: brightness(1.25);
+}
+
+.btn-arcade-c.pressed,
+.btn-arcade-c:active {
+  transform: translateX(-50%) scale(0.92);
+  filter: brightness(1.25);
+}
+
+/* =========================================================
+   BOTTOM COCKPIT VISOR BEZEL (Hazard Stripes & Brackets)
+   ========================================================= */
+.cockpit-bottom-bezel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Glowing Orange Hazard Stripes in Center */
+.bezel-hazard-stripes {
+  display: flex;
+  gap: 5px;
+  background: rgba(10, 16, 28, 0.85);
+  border: 1px solid rgba(255, 153, 0, 0.4);
+  border-radius: 4px;
+  padding: 3px 10px;
+}
+
+.bezel-hazard-stripes span {
+  display: block;
+  width: 14px;
+  height: 5px;
+  background: #ff9900;
+  transform: skewX(-30deg);
+  box-shadow: 0 0 8px #ff9900;
+}
+
+/* Left & Right Corner Brackets */
+.bezel-bracket-left,
+.bezel-bracket-right {
+  position: absolute;
+  bottom: 8px;
+  width: 28px;
+  height: 18px;
+  border-bottom: 2.5px solid #ff9900;
+  box-shadow: 0 0 10px rgba(255, 153, 0, 0.7);
+}
+
+.bezel-bracket-left {
+  left: 14px;
+  border-left: 2.5px solid #ff9900;
+  border-bottom-left-radius: 6px;
+}
+
+.bezel-bracket-right {
+  right: 14px;
+  border-right: 2.5px solid #ff9900;
+  border-bottom-right-radius: 6px;
+}
+
+/* =========================================================
+   STRICT HORIZONTAL COCKPIT CONTROLLER & ROTATION SYSTEM
+   ========================================================= */
+
+/* The cockpit deck is ALWAYS strictly horizontal (Reference Image 2) */
+.cockpit-console-deck {
+  display: flex !important;
+  flex-direction: row !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.cockpit-left-deck {
+  position: absolute !important;
+  left: 6% !important;
+  bottom: 8% !important;
+  top: auto !important;
+  margin: 0 !important;
+}
+
+.cockpit-right-deck {
+  position: absolute !important;
+  right: 6% !important;
+  bottom: 8% !important;
+  top: auto !important;
+  margin: 0 !important;
+}
+
+/* Orientation Prompt: Only visible on mobile portrait */
+.orientation-rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(3, 5, 10, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.orientation-rotate-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 340px;
+}
+
+.orientation-icon-pulse {
+  animation: phoneSpinPrompt 3s ease-in-out infinite;
+}
+
+@keyframes phoneSpinPrompt {
+  0%, 20% { transform: rotate(0deg); }
+  50%, 70% { transform: rotate(-90deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+
+.orientation-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #00f0ff;
+  letter-spacing: 2px;
+}
+
+.orientation-sub {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+/* In portrait: show the rotate prompt */
+@media screen and (orientation: portrait) {
+  .orientation-rotate-overlay {
+    display: flex;
   }
-  .console-dpad-housing {
-    order: 1;
-    width: auto;
+}
+
+/* In landscape: hide rotate prompt completely */
+@media screen and (orientation: landscape) {
+  .orientation-rotate-overlay {
+    display: none !important;
   }
-  .console-screen-housing {
-    order: 2;
-    max-width: 240px;
-    margin-bottom: 8px;
-  }
-  .console-action-housing {
-    order: 3;
-    width: auto;
-  }
-  .action-cluster-vertical {
-    gap: 12px;
-  }
-  .dpad-well {
-    width: 160px;
-    height: 160px;
-  }
-  .dpad-cross {
-    width: 124px;
-    height: 124px;
-  }
-  .dpad-btn {
-    width: 42px;
-    height: 42px;
-  }
-  .dpad-btn.up, .dpad-btn.down { left: 41px; }
-  .dpad-btn.left, .dpad-btn.right { top: 41px; }
-  .dpad-center { top: 41px; left: 41px; width: 42px; height: 42px; }
-  .button-well {
-    width: 58px;
-    height: 58px;
-  }
+}
+
+/* Force Horizontal Mode (via button click or when orientation is locked) */
+body.force-horizontal .orientation-rotate-overlay {
+  display: none !important;
+}
+
+body.force-horizontal {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  transform-origin: center center !important;
+  overflow: hidden !important;
 }
 
 /* Spectator Deck */
@@ -1113,6 +1557,242 @@ html, body.controller-body {
   color: var(--ctrl-accent);
 }
 
+/* =========================================================
+   CONTROLLER ASTRONAUT AVATARS & PROFILE SETTINGS MODAL
+   ========================================================= */
+.ctrl-avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.ctrl-lobby-avatar-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #00f0ff;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+  margin: 0 auto 10px;
+  background: #0b1230;
+  position: relative;
+}
+
+.ctrl-lobby-avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ctrl-profile-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 18px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  border-radius: 6px;
+  color: #00f0ff;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ctrl-profile-settings-btn:hover,
+.ctrl-profile-settings-btn:active {
+  background: rgba(0, 240, 255, 0.25);
+  border-color: #00f0ff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+}
+
+.ctrl-avatars-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.4) transparent;
+}
+
+.ctrl-avatar-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: rgba(11, 18, 48, 0.9);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctrl-avatar-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.ctrl-avatar-card:hover {
+  border-color: rgba(0, 240, 255, 0.6);
+  transform: scale(1.05);
+}
+
+.ctrl-avatar-card.selected {
+  border-color: #00f0ff;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+  transform: scale(1.06);
+}
+
+.ctrl-avatar-card.selected::after {
+  content: 'OK';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  background: #00f0ff;
+  color: #030712;
+  font-size: 11px;
+  font-weight: 900;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 6px #00f0ff;
+}
+
+/* Controller Profile Modal Sheet */
+.ctrl-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ctrl-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.ctrl-modal-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  max-height: 92vh;
+  background: #090e1f;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 240, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.ctrl-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ctrl-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+}
+
+.ctrl-cyan-bullet {
+  color: #00f0ff;
+  font-size: 0.8rem;
+}
+
+.ctrl-modal-close-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #94a3b8;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+
+.ctrl-modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: #00f0ff;
+}
+
+.ctrl-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ctrl-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ctrl-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .hidden {
   display: none !important;
 }
+
+/* THE AXIS controller skin: tactile, high contrast, and deliberately separate
+   from the big-screen composition. Existing controller IDs remain unchanged. */
+:root {
+  --axis-controller-bg: #101315;
+  --axis-controller-panel: #1b1f21;
+  --axis-controller-amber: #d19a4b;
+  --axis-controller-paper: #f1eee6;
+  --axis-controller-ice: #9eb4bd;
+}
+
+body { background: radial-gradient(circle at 50% 0%, #252a2c 0, var(--axis-controller-bg) 52%, #08090a 100%) !important; color: var(--axis-controller-paper) !important; }
+.controller-shell, .ctrl-shell, .ctrl-device { background: linear-gradient(145deg, #252a2b, #111416 64%, #0a0b0c) !important; border-color: rgba(241,238,230,.2) !important; box-shadow: inset 0 1px rgba(255,255,255,.08), 0 22px 45px rgba(0,0,0,.5) !important; }
+.ctrl-badge-brand, .ctrl-screen-brand, .ctrl-status-label { color: var(--axis-controller-amber) !important; }
+.ctrl-status-pill, .ctrl-badge, .ctrl-lobby-card, .ctrl-modal-box { background: rgba(22,26,28,.94) !important; border-color: rgba(241,238,230,.18) !important; box-shadow: 0 14px 30px rgba(0,0,0,.35) !important; }
+.dpad-btn, .ctrl-dpad-btn { background: linear-gradient(145deg, #343a3b, #171a1b) !important; border-color: rgba(241,238,230,.18) !important; box-shadow: inset 0 1px rgba(255,255,255,.09), 0 5px 0 #08090a !important; }
+.dpad-btn:active, .ctrl-dpad-btn:active { transform: translateY(3px) !important; box-shadow: inset 0 2px 5px rgba(0,0,0,.5), 0 2px 0 #08090a !important; }
+.action-btn, .ctrl-action-btn { background: radial-gradient(circle at 32% 24%, #f0ce91, var(--axis-controller-amber) 47%, #80521d 100%) !important; border-color: #f4d79f !important; color: #17130d !important; box-shadow: inset 0 2px rgba(255,255,255,.35), 0 5px 0 #513515 !important; }
+.action-btn:active, .ctrl-action-btn:active { transform: translateY(3px) !important; box-shadow: inset 0 3px 6px rgba(0,0,0,.25), 0 2px 0 #513515 !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

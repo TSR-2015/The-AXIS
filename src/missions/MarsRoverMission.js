@@ -1,5 +1,6 @@
 import { AudioInstance } from '../managers/AudioManager.js';
 import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
+import { InputManagerInstance } from '../core/InputManager.js';
 
 class MarsRoverMission {
   constructor() {
@@ -161,6 +162,7 @@ class MarsRoverMission {
       const target = this.players[p.playerNumber];
       if (target) {
         target.name = p.name;
+        target.avatarUrl = p.avatarUrl;
         target.score = p.score || target.score;
         target.rank = p.rank || target.rank;
       }
@@ -180,10 +182,19 @@ class MarsRoverMission {
     this.completionTriggered = false;
     this.winnerPlayerNumber = null;
 
-    // Reset player 1
+    // Reset player 1 preserving identity
+    const p1Name = this.players[1]?.name;
+    const p1Avatar = this.players[1]?.avatarUrl;
     this.players[1] = this.createPlayerState(1, 0, 0);
-    // Reset player 2
+    if (p1Name) this.players[1].name = p1Name;
+    if (p1Avatar) this.players[1].avatarUrl = p1Avatar;
+
+    // Reset player 2 preserving identity
+    const p2Name = this.players[2]?.name;
+    const p2Avatar = this.players[2]?.avatarUrl;
     this.players[2] = this.createPlayerState(2, 8, -6);
+    if (p2Name) this.players[2].name = p2Name;
+    if (p2Avatar) this.players[2].avatarUrl = p2Avatar;
 
     // Reset sample zones
     this.sampleZones.forEach(z => z.collectedBy = new Set());
@@ -195,6 +206,47 @@ class MarsRoverMission {
   setupKeyListeners() {
     if (this._keyHandlerBound) return;
     this._keyHandlerBound = true;
+
+    // Connect shared InputManager (handles keyboard + on-screen virtual joystick / touch actions)
+    InputManagerInstance.init();
+
+    InputManagerInstance.onMove((state) => {
+      if (this.stage !== 'EXPLORING') return;
+      this.handleRemoteMoveState(1, state);
+    });
+
+    InputManagerInstance.onAction((action) => {
+      if (this.stage !== 'EXPLORING') return;
+      const p1 = this.players[1];
+      if (!p1) return;
+
+      if (action === 'photo_mode') this.handleRemotePhotoMode(1);
+      if (action === 'sample_mode') this.handleRemoteSampleMode(1);
+      if (action === 'collect_sample') {
+        if (!p1.inSamplingMode) {
+          this.handleRemoteSampleMode(1);
+        } else {
+          this.handleRemoteCollectSample(1);
+        }
+      }
+      if (action === 'capture_or_collect') {
+        if (p1.inViewfinder) {
+          this.handleRemoteCapturePhoto(1);
+        } else if (p1.inSamplingMode) {
+          this.handleRemoteCollectSample(1);
+        }
+      }
+      if (action === 'toggle_pause') {
+        if (p1.inViewfinder || p1.inSamplingMode) {
+          this.handleRemoteExitModes(1);
+        } else if (this.onTogglePause) {
+          this.onTogglePause();
+        }
+      }
+      if (action === 'toggle_data_modal') {
+        if (this.onToggleDataModal) this.onToggleDataModal();
+      }
+    });
 
     // Desktop keyboard acts as controller for Player 1 fallback
     window.addEventListener('keydown', (e) => {

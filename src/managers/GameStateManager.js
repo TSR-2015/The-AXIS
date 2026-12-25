@@ -21,6 +21,8 @@ import { PlanetaryDefenseUIInstance } from '../ui/PlanetaryDefenseUI.js';
 import { MercurySceneInstance } from '../mission6/MercuryScene.js';
 import { Mission6UIInstance } from '../mission6/Mission6UI.js';
 import { Mission6StateInstance } from '../mission6/Mission6State.js';
+import { LandingEarthInstance } from '../scene/LandingEarthScene.js';
+import { InputManagerInstance } from '../core/InputManager.js';
 
 class GameStateManager {
   constructor() {
@@ -57,6 +59,7 @@ class GameStateManager {
     }
     this.currentState = newState;
     console.log(`[State Transition]: ${newState}`);
+    console.trace(`[State Transition Trace]: ${newState}`);
 
     const screens = document.querySelectorAll('.ui-screen');
     screens.forEach(screen => screen.classList.remove('active'));
@@ -80,7 +83,19 @@ class GameStateManager {
       }
     }
 
+    // Synchronize Mobile Virtual Touch Controls
+    InputManagerInstance.syncTouchControlsVisibility(newState);
+
     this.cleanupStateScene();
+
+    const audioBtn = document.getElementById('audio-toggle');
+    if (audioBtn) {
+      if (['LANDING', 'LOBBY', 'PROGRESS', 'MISSION_BRIEF'].includes(newState)) {
+        audioBtn.classList.add('hidden');
+      } else {
+        audioBtn.classList.remove('hidden');
+      }
+    }
 
     switch (newState) {
       case 'LOADING':
@@ -90,8 +105,32 @@ class GameStateManager {
       case 'LANDING':
         const landingPage = document.getElementById('landing-page');
         if (landingPage) landingPage.classList.add('active');
+        const chassis = document.querySelector('.landing-viewport-chassis');
+        const canvasContainer = document.getElementById('canvas-container');
+        if (chassis && canvasContainer && !chassis.contains(canvasContainer)) {
+          chassis.prepend(canvasContainer);
+        }
+        try { EngineInstance.onWindowResize(); } catch (_) {}
+
+        // Enforce deep space background & clear fog
+        if (EngineInstance.scene) {
+          EngineInstance.scene.background = new THREE.Color(0x02040a);
+          EngineInstance.scene.fog = null;
+        }
+        if (EngineInstance.renderer) {
+          EngineInstance.renderer.setClearColor(0x02040a, 1);
+        }
+
         AudioInstance.startAmbientHum();
-        this.setupMenuScene();
+        LandingEarthInstance.init(EngineInstance.scene);
+        CameraInstance.setMode('custom');
+        CameraInstance.cameraPosition.set(0, 0, 50);
+        CameraInstance.cameraTarget.set(0, -6, 0);
+        CameraInstance.activeCamera.position.copy(CameraInstance.cameraPosition);
+        CameraInstance.controls.target.copy(CameraInstance.cameraTarget);
+        CameraInstance.activeCamera.lookAt(CameraInstance.cameraTarget);
+        CameraInstance.activeCamera.updateMatrixWorld(true);
+        LandingEarthInstance.show(CameraInstance.activeCamera);
         break;
 
       case 'LOBBY':
@@ -109,6 +148,12 @@ class GameStateManager {
 
       case 'PROGRESS':
         document.getElementById('mission-progress-screen').classList.add('active');
+        this.setupMenuScene(); // background orbit scene
+        break;
+
+      case 'MISSION_BRIEF':
+        const briefScreen = document.getElementById('mission-briefing-screen');
+        if (briefScreen) briefScreen.classList.add('active');
         this.setupMenuScene(); // background orbit scene
         break;
 
@@ -148,6 +193,7 @@ class GameStateManager {
         if (m6Screen) m6Screen.classList.add('active');
         MercurySceneInstance.init(document.getElementById('mission6-canvas-container'));
         Mission6UIInstance.init();
+        Mission6UIInstance.showElement('mission6-briefing');
         Mission6StateInstance.startMission();
         break;
 
@@ -163,7 +209,52 @@ class GameStateManager {
   }
 
   cleanupStateScene() {
-    MarsRoverSceneInstance.cleanup();
+    LandingEarthInstance.hide();
+    const canvasContainer = document.getElementById('canvas-container');
+    if (canvasContainer && canvasContainer.parentElement !== document.body) {
+      document.body.prepend(canvasContainer);
+      try { EngineInstance.onWindowResize(); } catch (_) {}
+    }
+    if (MarsRoverSceneInstance && typeof MarsRoverSceneInstance.cleanup === 'function') {
+      MarsRoverSceneInstance.cleanup();
+    }
+    if (EarthToMoonSceneInstance && typeof EarthToMoonSceneInstance.cleanup === 'function') {
+      EarthToMoonSceneInstance.cleanup();
+    }
+
+    // Dismiss any lingering mission modals
+    const modalIds = [
+      'earth-moon-quiz-modal',
+      'photo-viewer-modal',
+      'mars-data-modal',
+      'mars-pause-modal',
+      'mars-discovery-toast',
+      'telescope-complete-modal',
+      'pd-ending-modal',
+      'mission6-briefing',
+      'mission6-telemetry-modal',
+      'mission6-complete-modal',
+      'm6-photo-result-card',
+      'm6-scan-result-card'
+    ];
+    modalIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('active');
+        el.classList.add('hidden');
+        el.style.display = 'none';
+      }
+    });
+
+    // Reset scene background and fog back to pristine deep space
+    if (EngineInstance.scene) {
+      EngineInstance.scene.background = new THREE.Color(0x02040a);
+      EngineInstance.scene.fog = null;
+    }
+    if (EngineInstance.renderer) {
+      EngineInstance.renderer.setClearColor(0x02040a, 1);
+    }
+
     const removeList = [];
     EngineInstance.scene.traverse((obj) => {
       if (obj.name === "menu_elements" || obj.name === "orbit_elements") {
@@ -405,7 +496,9 @@ class GameStateManager {
   }
 
   update(delta, time) {
-    if (this.currentState === 'MENU' || this.currentState === 'SELECT' || this.currentState === 'PROGRESS' || this.currentState === 'LOBBY') {
+    if (this.currentState === 'LANDING') {
+      LandingEarthInstance.update();
+    } else if (this.currentState === 'MENU' || this.currentState === 'SELECT' || this.currentState === 'PROGRESS' || this.currentState === 'LOBBY' || this.currentState === 'MISSION_BRIEF') {
       SolarSystemInstance.update(delta, time);
       
       if (this.menuSatRef) {

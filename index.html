@@ -2,14 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>IN THE OUTER</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>THE AXIS | Space Exploration Game</title>
+    <meta name="description" content="IN THE OUTER is a cinematic space exploration game built around real missions, discovery, and play." />
     
-    <!-- Google Fonts: Inter for minimalist sans-serif typography, Share Tech Mono for telemetry -->
+    <!-- Typography: display, interface, and technical telemetry families -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800,900&display=swap" rel="stylesheet">
   </head>
   <body>
     <!-- Three.js Canvas Container -->
@@ -28,7 +30,7 @@
     <!-- LOADING SCREEN -->
     <section id="loading-screen" class="ui-screen active">
       <div class="loading-container">
-        <h1 class="minimal-title">IN THE OUTER</h1>
+        <h1 class="minimal-title">THE AXIS</h1>
         <p class="minimal-subtitle">SYSTEM BOOT SEQUENCE</p>
         <div class="progress-bar-container">
           <div id="loading-progress-bar" class="progress-bar" style="width: 0%"></div>
@@ -40,173 +42,871 @@
       </div>
     </section>
 
-    <!-- LANDING PAGE (MODE SELECTION: SINGLE PLAYER / MULTIPLAYER) -->
-    <section id="landing-page" class="ui-screen font-mono">
-      <!-- Cosmic Parallax Background Layers -->
-      <div class="landing-parallax-universe" id="landing-parallax-universe">
-        <div class="parallax-layer layer-deep-stars" data-speed="0.02"></div>
-        <div class="parallax-layer layer-mid-stars" data-speed="0.05"></div>
-        <div class="parallax-layer layer-nebula" data-speed="0.08"></div>
-        <div class="parallax-layer layer-cosmic-dust" data-speed="0.12"></div>
-      </div>
+    <!-- LANDING PAGE (GALACTIC PRIMARY VISUAL REFERENCE 1:1) -->
+    <section id="landing-page" class="ui-screen">
+      <div class="landing-viewport-chassis">
+        <!-- Subtle Dynamic Cosmic Canvas Overlay (Shooting Stars / Dust) -->
+        <canvas id="landing-cosmic-canvas" class="landing-cosmic-canvas"></canvas>
+        <div class="landing-vignette-overlay" aria-hidden="true"></div>
 
-      <div class="landing-content text-center">
-        <!-- System Status Pill -->
-        <div class="landing-status-badge">
-          <span class="status-pulse-dot"></span>
-          <span>AEROSPACE SIMULATION READY // FLIGHT DECK ACTIVE</span>
-        </div>
+        <!-- Floating Pill Navigation (Galactic Reference 1:1) -->
+        <header class="galactic-top-nav">
+          <div class="nav-pills-left">
+            <button id="nav-btn-explore" class="axis-pill">Explore <span class="pill-plus">+</span></button>
+            <button id="nav-btn-missions" class="axis-pill">Missions <span class="pill-plus">+</span></button>
+            <button id="nav-btn-multiplayer" class="axis-pill">Multiplayer <span class="pill-plus">+</span></button>
+            <button id="nav-btn-about" class="axis-pill">About <span class="pill-plus">+</span></button>
+          </div>
 
-        <h1 class="landing-title font-mono">IN THE OUTER</h1>
-        <p class="landing-tagline">EXPLORE &bull; DISCOVER &bull; LEARN</p>
-        
-        <div class="landing-mode-grid">
-          <button id="btn-mode-single" class="mode-select-btn glass-card single-player-card">
-            <div class="mode-glow-accent"></div>
-            <div class="mode-icon-well">
-              <span class="mode-icon-svg">
-                <svg class="ui-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
-                  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
-                  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
-                  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+          <div class="nav-brand-center">
+            <div class="axis-brand-lockup" id="brand-logo-home" title="THE AXIS">
+              <span class="brand-word">THE</span>
+              <img class="brand-emblem-img" src="/images/the-axis-emblem.png" alt="THE AXIS Orbital Emblem" />
+              <span class="brand-word">AXIS</span>
+            </div>
+          </div>
+
+          <div class="nav-actions-right">
+            <button id="nav-btn-sound" class="axis-pill axis-pill-audio" title="Toggle Sound">
+              <span class="audio-pulse-dot" aria-hidden="true"></span>
+              <svg class="sound-icon-on sound-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <svg class="sound-icon-off sound-svg hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+              <span id="landing-sound-text">SOUND: ON</span>
+            </button>
+            <button id="nav-btn-profile" class="axis-pill" title="Player Identity & Settings">
+              <span>Profile</span>
+              <span class="pill-plus">⚙</span>
+            </button>
+            <button id="nav-btn-play-cta" class="axis-pill-cta" title="Launch Expedition">
+              <span>Play Now</span>
+              <span class="cta-arrow-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M7 17L17 7M17 7H7M17 7V17"/>
                 </svg>
               </span>
+            </button>
+
+            <!-- Responsive Mobile Drawer Toggle -->
+            <button id="btn-mobile-nav-toggle" class="mobile-nav-toggle-btn" aria-label="Toggle Navigation Menu">
+              <span class="hamburger-line line-1"></span>
+              <span class="hamburger-line line-2"></span>
+              <span class="hamburger-line line-3"></span>
+            </button>
+          </div>
+        </header>
+
+        <div class="galactic-hero-stage">
+          <div class="galactic-hero-content">
+            <h1 class="galactic-hero-title">
+              <span class="title-break">EXPLORE</span>
+              <span class="title-main">THE UNKNOWN.</span>
+            </h1>
+
+            <!-- Technical pointer/pin indicator connecting to PLAY NOW button (1:1 with user photo) -->
+            <div class="hero-pin-connector" aria-hidden="true">
+              <div class="hero-pin-line"></div>
+              <div class="hero-pin-dot"></div>
             </div>
-            <div class="mode-meta">
-              <span class="mode-tag">CAMPAIGN MODE</span>
-              <div class="mode-title">SINGLE PLAYER</div>
-              <div class="mode-desc">Campaign Missions 01–06 & Solo Deep Space Exploration</div>
-              <div class="mode-action-link">
-                <span>LAUNCH MISSION</span>
-                <span class="mode-arrow">
-                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+
+            <div class="galactic-hero-actions">
+              <button id="btn-hero-play" class="galactic-btn-primary" title="Launch Expedition">
+                <span>PLAY NOW</span>
+                <span class="btn-arrow-badge">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M7 17L17 7M17 7H7M17 7V17"/>
+                  </svg>
                 </span>
-              </div>
+              </button>
             </div>
-          </button>
-          
-          <button id="btn-mode-multi" class="mode-select-btn glass-card multiplayer-card">
-            <div class="mode-glow-accent"></div>
-            <div class="mode-icon-well">
-              <span class="mode-icon-svg">
-                <svg class="ui-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="6" x2="10" y1="12" y2="12"/>
-                  <line x1="8" x2="8" y1="10" y2="14"/>
-                  <line x1="15" x2="15.01" y1="13" y2="13"/>
-                  <line x1="18" x2="18.01" y1="11" y2="11"/>
-                  <rect width="20" height="12" x="2" y="6" rx="6"/>
-                </svg>
-              </span>
-            </div>
-            <div class="mode-meta">
-              <span class="mode-tag">AIRCONSOLE PROTOCOL</span>
-              <div class="mode-title">MULTIPLAYER</div>
-              <div class="mode-desc">Live Mars Rover Race with Wireless Phone Controllers</div>
-              <div class="mode-action-link">
-                <span>OPEN LOBBY</span>
-                <span class="mode-arrow">
-                  <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </span>
-              </div>
-            </div>
-          </button>
+          </div>
         </div>
 
-        <div class="landing-footer-actions">
-          <button id="btn-howto" class="game-btn btn-secondary btn-sm">USER MANUAL</button>
-          <button id="btn-credits" class="game-btn btn-secondary btn-sm">CREDITS</button>
+        <!-- Editorial Telemetry Strip -->
+        <footer class="galactic-bottom-bar font-mono hidden" aria-hidden="true">
+          <div class="bottom-meta-item">
+            <span class="bottom-meta-dot"></span>
+            <span>SPACE / EDUCATION / EXPLORATION</span>
+          </div>
+          <div class="bottom-meta-item">
+            <span>REAL MISSIONS • REAL SCIENCE • YOUR JOURNEY</span>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Play Mode Selection Overlay (Gooey Liquid Split Morph) -->
+      <div id="play-mode-overlay" class="play-mode-overlay hidden" aria-hidden="true">
+        <button id="btn-playmode-back" class="playmode-back-btn font-mono" title="Back to Overview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M19 12H5"></path>
+            <path d="m12 19-7-7 7-7"></path>
+          </svg>
+          <span>BACK</span>
+        </button>
+
+        <div class="play-mode-container">
+          <div class="playmode-heading">
+            <div class="playmode-eyebrow font-mono">// SELECT FLIGHT REGIME</div>
+            <h2 class="playmode-title">CHOOSE EXPEDITION MODE</h2>
+          </div>
+
+          <!-- Liquid Gooey Morph Deck -->
+          <div class="liquid-morph-deck">
+            <!-- Morph Background Liquid Blobs (Filter-rendered) -->
+            <div class="gooey-liquid-blobs" aria-hidden="true">
+              <div class="gooey-blob blob-center"></div>
+              <div class="gooey-blob blob-left"></div>
+              <div class="gooey-blob blob-right"></div>
+            </div>
+
+            <!-- Single Player Expedition Choice -->
+            <div id="btn-select-single" class="playmode-choice choice-single" role="button" tabindex="0">
+              <div class="choice-badge font-mono">AEROSPACE ARCHIVE // 01</div>
+              <div class="choice-icon-wrap">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="m4.93 4.93 4.24 4.24"></path>
+                  <path d="m14.83 9.17 4.24-4.24"></path>
+                  <path d="m14.83 14.83 4.24 4.24"></path>
+                  <path d="m9.17 14.83-4.24 4.24"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </div>
+              <h3 class="choice-title">SINGLE PLAYER</h3>
+              <p class="choice-desc">Solo Deep Space Campaign. Navigate Solar Orbiter, Parker Solar Probe, and master Keplerian orbital insertions.</p>
+              <div class="choice-specs font-mono">
+                <span>6 SCIENTIFIC MISSIONS</span>
+                <span class="choice-status text-cyan">ACTIVE ARCHIVE</span>
+              </div>
+              <div class="choice-cta">
+                <span>ENTER CAMPAIGN</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </div>
+            </div>
+
+            <!-- Multiplayer Expedition Choice -->
+            <div id="btn-select-multi" class="playmode-choice choice-multi" role="button" tabindex="0">
+              <div class="choice-badge font-mono">AIRCONSOLE PROTOCOL // 02</div>
+              <div class="choice-icon-wrap">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <path d="M6 12h4"></path>
+                  <path d="M8 10v4"></path>
+                  <circle cx="17" cy="10" r="1" fill="#f59e0b"></circle>
+                  <circle cx="15" cy="14" r="1" fill="#f59e0b"></circle>
+                </svg>
+              </div>
+              <h3 class="choice-title">MULTIPLAYER</h3>
+              <p class="choice-desc">AirConsole Mars Rover Rally. Scan the QR code with your phone to use it as a wireless tactile controller in real time.</p>
+              <div class="choice-specs font-mono">
+                <span>SMARTPHONE QR LINK</span>
+                <span class="choice-status text-gold">&lt; 15MS LATENCY</span>
+              </div>
+              <div class="choice-cta btn-accent-gold">
+                <span>LAUNCH LOBBY</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="menu-footer">
-        <span>AEROSPACE RESEARCH &bull; PLANETARY ROVER TELEMETRY &bull; DEEP SPACE ORBIT</span>
+      <!-- Mobile Top Navigation Drawer -->
+      <div id="mobile-nav-drawer" class="mobile-nav-drawer hidden" aria-hidden="true">
+        <div class="drawer-backdrop" id="mobile-drawer-backdrop"></div>
+        <div class="drawer-sheet font-mono">
+          <div class="drawer-header">
+            <span class="drawer-tag">// EXPEDITION NAVIGATION</span>
+            <button id="btn-mobile-drawer-close" class="drawer-close-btn" aria-label="Close Menu">✕</button>
+          </div>
+          <div class="drawer-links">
+            <button id="mob-btn-explore" class="drawer-link-btn">
+              <span>EXPLORE</span>
+              <span class="pill-plus">+</span>
+            </button>
+            <button id="mob-btn-missions" class="drawer-link-btn">
+              <span>MISSIONS</span>
+              <span class="pill-plus">+</span>
+            </button>
+            <button id="mob-btn-multiplayer" class="drawer-link-btn">
+              <span>MULTIPLAYER</span>
+              <span class="pill-plus">+</span>
+            </button>
+            <button id="mob-btn-about" class="drawer-link-btn">
+              <span>ABOUT ARCHIVE</span>
+              <span class="pill-plus">+</span>
+            </button>
+            <button id="mob-btn-profile" class="drawer-link-btn">
+              <span>PILOT PROFILE</span>
+              <span class="pill-plus">⚙</span>
+            </button>
+          </div>
+          <div class="drawer-footer">
+            <button id="mob-btn-sound" class="axis-pill axis-pill-audio w-full justify-center">
+              <span class="audio-pulse-dot" aria-hidden="true"></span>
+              <span id="mob-sound-text">SOUND: ON</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- AIRCONSOLE MULTIPLAYER LOBBY SCREEN -->
-    <section id="lobby-screen" class="ui-screen font-mono">
-      <div class="lobby-panel minimal-panel">
-        <div class="lobby-header text-center">
-          <div class="lobby-proto-tag">AIRCONSOLE MULTIPLAYER LINK</div>
-          <h1 class="lobby-title">JOIN GAME</h1>
-          <p class="lobby-subtitle">IN THE OUTER // PLANETARY ROVER RACE</p>
+    <!-- MULTIPLAYER SCREEN SELECTION (PC AS SCREEN vs THIS DEVICE) -->
+    <div id="multiplayer-screen-select" class="multiplayer-screen-select-modal hidden" aria-hidden="true">
+      <div class="screen-select-backdrop"></div>
+      <button id="btn-screen-select-back" class="screen-select-back-btn font-mono" title="Back to Game Modes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M19 12H5"></path>
+          <path d="m12 19-7-7 7-7"></path>
+        </svg>
+        <span>BACK</span>
+      </button>
+
+      <div class="screen-select-container">
+        <div class="screen-select-header">
+          <div class="screen-select-badge font-mono">
+            <span class="status-pulse-dot"></span>
+            <span>MULTIPLAYER TOPOLOGY // DISPLAY SELECTION</span>
+          </div>
+          <h2 class="screen-select-title">CHOOSE MULTIPLAYER SCREEN</h2>
+          <p class="screen-select-sub">SELECT HOW YOU WANT TO DISPLAY AND CONTROL THE SIMULATION</p>
         </div>
 
-        <div class="lobby-code-box text-center">
-          <div class="lobby-code-label">ROOM CODE</div>
-          <div id="lobby-room-code" class="lobby-room-code">----</div>
-          
-          <!-- Dynamic Neumorphic QR Code Chassis with Scanner Animation -->
-          <div class="lobby-qr-container">
-            <div class="lobby-qr-neumorphic-plate">
-              <div class="lobby-qr-inset-well">
-                <!-- Laser Scanning Beam -->
-                <div class="qr-laser-line"></div>
-                <!-- Optical Reticle Corners -->
-                <div class="qr-reticle corner-tl"></div>
-                <div class="qr-reticle corner-tr"></div>
-                <div class="qr-reticle corner-bl"></div>
-                <div class="qr-reticle corner-br"></div>
-                <!-- Dynamic QR Canvas -->
-                <canvas id="lobby-qr-canvas" width="180" height="180"></canvas>
+        <div class="screen-select-grid">
+          <!-- OPTION 1: PC AS SCREEN -->
+          <div id="btn-choice-pc-screen" class="screen-choice-card choice-pc-screen" role="button" tabindex="0">
+            <div class="screen-choice-pill font-mono">BIG SCREEN EXPERIENCE</div>
+            <div class="screen-choice-illustration">
+              <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+                <rect x="15" y="8" width="6" height="11" rx="1" fill="#030712" stroke="#38bdf8" stroke-width="1.4"></rect>
+                <line x1="17" y1="16" x2="19" y2="16"></line>
+              </svg>
+            </div>
+            <h3 class="screen-choice-name">PC AS SCREEN</h3>
+            <p class="screen-choice-desc">The PC acts as the central display. Players scan the room QR code with mobile phones to use them as wireless tactile controllers.</p>
+            <div class="screen-choice-features font-mono">
+              <div class="feature-item">
+                <span class="feat-dot dot-cyan"></span>
+                <span>DISPLAY: PC MONITOR / TV</span>
+              </div>
+              <div class="feature-item">
+                <span class="feat-dot dot-cyan"></span>
+                <span>CONTROLLERS: SMARTPHONES (QR)</span>
+              </div>
+              <div class="feature-item">
+                <span class="feat-dot dot-cyan"></span>
+                <span>PLAYERS: 1–4 PILOTS LOCAL & CO-OP</span>
+              </div>
+            </div>
+            <div class="screen-choice-cta btn-cyan-glow">
+              <span>HOST ON PC SCREEN</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </div>
+
+          <!-- OPTION 2: THIS DEVICE -->
+          <div id="btn-choice-this-device" class="screen-choice-card choice-this-device" role="button" tabindex="0">
+            <div class="screen-choice-pill font-mono pill-gold">DIRECT PLAY</div>
+            <div class="screen-choice-illustration">
+              <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="12" rx="2"></rect>
+                <path d="M2 19h20"></path>
+                <circle cx="8" cy="10" r="1.5" fill="#f59e0b"></circle>
+                <circle cx="16" cy="10" r="1.5" fill="#f59e0b"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="10" y1="10" x2="14" y2="10"></line>
+              </svg>
+            </div>
+            <h3 class="screen-choice-name">THIS DEVICE</h3>
+            <p class="screen-choice-desc">Play directly on this screen without requiring a second phone. Automatically configures controls for PC keyboard or mobile touchscreen.</p>
+            
+            <!-- Auto-Detection Status Capsule -->
+            <div class="device-detect-capsule font-mono">
+              <div class="detect-line">
+                <span class="detect-label">HARDWARE DETECTED:</span>
+                <strong id="detect-hardware-val" class="detect-val-highlight">PC (KEYBOARD & MOUSE)</strong>
+              </div>
+              <button id="btn-toggle-device-override" class="detect-override-btn" type="button" title="Switch control mode">
+                <span>SWITCH TO TOUCH CONTROLS</span>
+              </button>
+            </div>
+
+            <div class="screen-choice-features font-mono">
+              <div class="feature-item">
+                <span class="feat-dot dot-gold"></span>
+                <span id="feat-input-desc">INPUT: WASD / ARROW KEYS + ACTIONS</span>
+              </div>
+              <div class="feature-item">
+                <span class="feat-dot dot-gold"></span>
+                <span>DISPLAY: INTEGRATED VIEWPORT</span>
+              </div>
+              <div class="feature-item">
+                <span class="feat-dot dot-gold"></span>
+                <span>JOIN LOBBY: AUTOMATIC LOCAL PILOT</span>
+              </div>
+            </div>
+            <div class="screen-choice-cta btn-gold-glow">
+              <span>PLAY ON THIS DEVICE</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE 3D RESEARCH PAPER MODAL (ABOUT THE AXIS) -->
+    <section id="about-paper-modal" class="about-paper-modal" aria-hidden="true">
+      <div class="about-paper-backdrop"></div>
+      
+      <!-- Top Bar with Document Header and Close Button -->
+      <div class="about-paper-bar">
+        <div class="about-doc-tag font-mono">
+          <span class="doc-pulse-dot"></span>
+          <span>AEROSPACE ARCHIVE &bull; DOCUMENT A-142 // MISSION PHILOSOPHY & STORY</span>
+        </div>
+        <button id="btn-about-close" class="about-close-btn font-mono" title="Close Document">
+          <span>CLOSE [ESC]</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3D Three.js Paper Canvas Container -->
+      <div id="about-paper-scene-container" class="about-paper-scene-container">
+        <canvas class="about-paper-canvas"></canvas>
+      </div>
+
+      <!-- Scroll / Interaction Hint -->
+      <div class="about-scroll-hint font-mono">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="2" width="14" height="20" rx="7"></rect>
+          <line x1="12" y1="6" x2="12" y2="10"></line>
+        </svg>
+        <span>SCROLL TO READ FULL STORY &bull; DRAG MOUSE TO INSPECT IN 3D</span>
+      </div>
+    </section>
+
+    <!-- AIRCONSOLE MULTIPLAYER LOBBY SCREEN (STRICT REFERENCE FIDELITY) -->
+    <section id="lobby-screen" class="ui-screen lobby-screen-redesign">
+      <!-- Ambient Mars Landscape Plate -->
+      <div class="lobby-bg-overlay" aria-hidden="true"></div>
+
+      <!-- Main Lobby Stage -->
+      <div class="lobby-stage-container">
+        <!-- Top Navigation Bar -->
+        <header class="lobby-top-nav">
+          <div class="axis-brand-lockup" title="THE AXIS">
+            <span class="brand-word">THE</span>
+            <img class="brand-emblem-img" src="/images/the-axis-emblem.png" alt="THE AXIS Orbital Emblem" />
+            <span class="brand-word">AXIS</span>
+          </div>
+          <div class="lobby-nav-center font-mono">
+            <span class="lobby-tab-text">MULTIPLAYER</span>
+            <div class="lobby-tab-indicator"></div>
+          </div>
+          <div class="lobby-nav-actions font-mono">
+            <button id="btn-lobby-back-nav" class="lobby-ghost-link" title="Back to menu">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+              <span>BACK</span>
+            </button>
+            <button id="btn-lobby-settings-nav" class="lobby-ghost-link" title="Game Settings">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>SETTINGS</span>
+            </button>
+            <button id="btn-lobby-exit-nav" class="lobby-ghost-link" title="Exit to title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              <span>EXIT</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Two Column Main Grid -->
+        <div class="lobby-main-grid">
+          <!-- Left Column: Mission Information (Transparent over Mars environment) -->
+          <div class="lobby-info-col">
+            <div class="lobby-eyebrow font-mono">THE AXIS / PLANETARY ROVER</div>
+            <h1 class="lobby-headline">MULTIPLAYER<br>MISSION LOBBY</h1>
+
+            <div class="lobby-mission-meta">
+              <div class="meta-category font-mono">
+                <span class="cyan-dash"></span> MULTIPLAYER MISSION
+              </div>
+              <h2 class="meta-title">PLANETARY ROVER RACE</h2>
+              <div class="meta-sub font-mono">COOPERATIVE EXPLORATION // 2 PLAYERS</div>
+              <p class="meta-desc">
+                Work together, navigate the terrain, collect samples and reach the target before time runs out.
+              </p>
+              
+              <div class="meta-pills-row font-mono">
+                <div class="meta-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8">
+                    <rect x="3" y="10" width="18" height="8" rx="2"/>
+                    <circle cx="7" cy="18" r="3"/>
+                    <circle cx="17" cy="18" r="3"/>
+                    <path d="M7 10V6h10v4"/>
+                  </svg>
+                  <span>MARS REGION</span>
+                </div>
+                <div class="meta-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  <span>REAL-TIME</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="lobby-instructions">
-            Scan the QR code with your phone camera<br>
-            or navigate to controller URL:<br>
-            <a id="lobby-join-url" class="lobby-url-link" href="#" target="_blank">CONNECTING...</a>
+          <!-- Right Column: Room Code & QR HUD Chassis (Horizontal Layout) -->
+          <div class="lobby-hud-col">
+            <div class="lobby-hud-chassis">
+              <!-- Corner Brackets -->
+              <div class="hud-bracket bracket-tl"></div>
+              <div class="hud-bracket bracket-tr"></div>
+              <div class="hud-bracket bracket-bl"></div>
+              <div class="hud-bracket bracket-br"></div>
+
+              <!-- Top Row: Left = Room Code, Right = QR Code -->
+              <div class="hud-top-split">
+                <!-- Left: Room Code -->
+                <div class="hud-code-side">
+                  <div class="hud-code-label font-mono"><span class="bullet-arrow">▸</span> ROOM CODE</div>
+                  <div id="lobby-room-code" class="hud-room-code font-mono">----</div>
+                </div>
+
+                <!-- Right: QR Code Well with Corner Brackets -->
+                <div class="hud-qr-side">
+                  <div class="qr-bracket-box">
+                    <div class="qr-corner qtl"></div>
+                    <div class="qr-corner qtr"></div>
+                    <div class="qr-corner qbl"></div>
+                    <div class="qr-corner qbr"></div>
+                    <div class="qr-laser-line"></div>
+                    <canvas id="lobby-qr-canvas" width="130" height="130"></canvas>
+                  </div>
+                  <div class="qr-sub-text font-mono">
+                    <span>SCAN TO JOIN</span>
+                    <span class="sub-cyan">WITH YOUR PHONE CONTROLLER</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Horizontal Divider Line -->
+              <div class="hud-h-divider"></div>
+
+              <!-- Bottom Row: Controller URL with Copy Button -->
+              <div class="hud-url-section">
+                <div class="url-header-label font-mono">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  <span>CONTROLLER URL</span>
+                </div>
+                <div class="url-input-strip">
+                  <svg class="url-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  <a id="lobby-join-url" class="hud-join-link font-mono" href="#" target="_blank">CONNECTING...</a>
+                  <button id="btn-lobby-copy" class="hud-copy-btn" title="Copy Controller URL">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    <span id="lobby-copy-text" class="sr-only">COPY</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Live Player Roster -->
-        <div class="lobby-waiting-box text-center">
-          <div id="lobby-waiting-status" class="lobby-waiting-text">WAITING FOR PLAYERS...</div>
+        <!-- Horizontal Player Status Strip -->
+        <div class="lobby-players-strip">
+          <div class="players-strip-header font-mono">
+            <span class="bullet-arrow">▸</span> PLAYERS
+          </div>
+
+          <div class="players-unified-bar">
+            <!-- Player 1 / Host Block -->
+            <div id="lobby-card-p1" class="player-hud-slot p1-slot active">
+              <div class="player-avatar-wrap">
+                <div class="avatar-circle p1-circle">
+                  <img id="lobby-p1-avatar-img" class="avatar-helmet-img" src="/avatars/astronaut_01.png" alt="P1 Avatar" />
+                </div>
+                <span class="avatar-dot online"></span>
+              </div>
+              <div class="player-slot-meta font-mono">
+                <div class="slot-role-row">
+                  <span class="slot-label">PLAYER 1</span>
+                  <span class="badge-pill cyan">HOST</span>
+                </div>
+                <div id="lobby-p1-name" class="slot-name">YOU</div>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="slot-divider"></div>
+
+            <!-- Player 2 Block (Gold/Amber) -->
+            <div id="lobby-card-p2" class="player-hud-slot p2-slot waiting">
+              <div class="player-avatar-wrap">
+                <div class="avatar-circle p2-circle">
+                  <img id="lobby-p2-avatar-img" class="avatar-helmet-img" src="/avatars/commander_02.png" alt="P2 Avatar" />
+                </div>
+                <span id="lobby-p2-dot" class="avatar-dot waiting"></span>
+              </div>
+              <div class="player-slot-meta font-mono">
+                <div class="slot-role-row">
+                  <span class="slot-label">PLAYER 2</span>
+                  <span id="lobby-p2-badge" class="badge-pill gray">WAITING</span>
+                </div>
+                <div id="lobby-p2-name" class="slot-name">PLAYER 02</div>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="slot-divider"></div>
+
+            <!-- Player 3 Block (Violet) -->
+            <div id="lobby-card-p3" class="player-hud-slot p3-slot waiting">
+              <div class="player-avatar-wrap">
+                <div class="avatar-circle p3-circle">
+                  <img id="lobby-p3-avatar-img" class="avatar-helmet-img" src="/avatars/scientist_03.png" alt="P3 Avatar" />
+                </div>
+                <span id="lobby-p3-dot" class="avatar-dot waiting"></span>
+              </div>
+              <div class="player-slot-meta font-mono">
+                <div class="slot-role-row">
+                  <span class="slot-label">PLAYER 3</span>
+                  <span id="lobby-p3-badge" class="badge-pill gray">WAITING</span>
+                </div>
+                <div id="lobby-p3-name" class="slot-name">PLAYER 03</div>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="slot-divider"></div>
+
+            <!-- Player 4 Block (Emerald) -->
+            <div id="lobby-card-p4" class="player-hud-slot p4-slot waiting">
+              <div class="player-avatar-wrap">
+                <div class="avatar-circle p4-circle">
+                  <img id="lobby-p4-avatar-img" class="avatar-helmet-img" src="/avatars/rover_operator_04.png" alt="P4 Avatar" />
+                </div>
+                <span id="lobby-p4-dot" class="avatar-dot waiting"></span>
+              </div>
+              <div class="player-slot-meta font-mono">
+                <div class="slot-role-row">
+                  <span class="slot-label">PLAYER 4</span>
+                  <span id="lobby-p4-badge" class="badge-pill gray">WAITING</span>
+                </div>
+                <div id="lobby-p4-name" class="slot-name">PLAYER 04</div>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="slot-divider"></div>
+
+            <!-- Spectators Block -->
+            <div class="player-hud-slot spec-slot">
+              <div class="player-avatar-wrap">
+                <div class="avatar-circle spec-circle">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#64748b" stroke-width="1.8">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="player-slot-meta font-mono">
+                <div class="slot-label">SPECTATORS</div>
+                <div id="lobby-spectators-count" class="slot-name">0</div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div id="lobby-players-list" class="lobby-players-grid">
-          <!-- Populated dynamically via MultiplayerManager -->
-        </div>
+        <!-- Hidden container for any legacy roster queries -->
+        <div id="lobby-players-list" class="hidden" aria-hidden="true"></div>
+        <div id="lobby-waiting-status" class="hidden" aria-hidden="true"></div>
 
-        <div class="lobby-actions" style="display: flex; gap: 16px; justify-content: center; margin-top: 24px;">
-          <button id="btn-lobby-back" class="game-btn btn-secondary btn-lg">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-            RETURN TO TITLE
+        <!-- Bottom Action Bar -->
+        <footer class="lobby-bottom-bar">
+          <button id="btn-lobby-back" class="btn-lobby-back-pill font-mono">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>RETURN TO TITLE</span>
           </button>
-          <button id="btn-lobby-start" class="game-btn btn-primary btn-lg">
-            <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-            START ROVER MISSION
+
+          <button id="btn-lobby-start" class="btn-lobby-start-hex font-mono">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>START ROVER MISSION</span>
           </button>
+        </footer>
+      </div>
+
+      <!-- ENLARGED QR CODE OVERLAY (SECTION 28) -->
+      <div id="qr-enlarged-modal" class="qr-enlarged-modal" aria-hidden="true">
+        <div class="qr-enlarged-panel">
+          <button id="btn-qr-enlarged-close" class="qr-enlarged-close-btn font-mono" title="Close QR overlay" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+          <h3 class="qr-enlarged-title">ROOM QR CODE</h3>
+          <p class="qr-enlarged-sub font-mono">Scan this QR code to join with your phone controller</p>
+          <div class="qr-enlarged-canvas-wrap">
+            <canvas id="qr-enlarged-canvas" width="220" height="220"></canvas>
+          </div>
+          <div class="qr-enlarged-room-display font-mono">
+            ROOM: <span id="qr-enlarged-room-code">----</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- MISSION PROGRESS SCREEN -->
-    <section id="mission-progress-screen" class="ui-screen">
-      <div class="progress-screen-container minimal-panel">
-        <h2 class="panel-header text-center">MISSION PROGRESS / CONTROL</h2>
-        
-        <div class="overall-progress-section font-mono">
-          <div class="overall-labels">
-            <span>CAMPAIGN PROGRESS:</span>
-            <span id="overall-progress-text">0%</span>
+    <!-- MISSION PROGRESS SCREEN (EXPEDITION HUB - STRICT REFERENCE FIDELITY) -->
+    <section id="mission-progress-screen" class="ui-screen missions-hub-redesign">
+      <!-- Deep Space & Earth Orbit Background Plate -->
+      <div class="missions-bg-overlay" aria-hidden="true"></div>
+
+      <!-- Hub Content Stage -->
+      <div class="missions-stage-container">
+        <!-- Top Navigation Bar -->
+        <header class="missions-top-nav">
+          <div class="axis-brand-lockup" title="THE AXIS">
+            <span class="brand-word">THE</span>
+            <img class="brand-emblem-img" src="/images/the-axis-emblem.png" alt="THE AXIS Orbital Emblem" />
+            <span class="brand-word">AXIS</span>
           </div>
-          <div class="progress-bar-container">
-            <div id="overall-progress-fill" class="progress-bar" style="width: 0%"></div>
+
+          <nav class="missions-nav-links font-mono">
+            <div class="nav-tab-wrap">
+              <a href="#missions" class="missions-nav-link active">MISSIONS</a>
+              <div class="tab-indicator-bar"></div>
+            </div>
+            <button id="btn-missions-to-multiplayer" class="missions-nav-link">MULTIPLAYER</button>
+            <button id="btn-missions-to-about" class="missions-nav-link">ABOUT</button>
+          </nav>
+
+          <div class="missions-nav-controls">
+            <button id="btn-missions-audio" class="missions-icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path class="audio-wave-path" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path class="audio-wave-path" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <span id="missions-audio-text" class="hidden">SOUND: ON</span>
+            </button>
+            <button id="btn-missions-settings" class="missions-icon-btn" title="Settings" aria-label="Settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
           </div>
-          <div class="completed-missions-count">
-            Completed: <span id="completed-missions-val">0 / 5</span>
+        </header>
+
+        <!-- Hero Section -->
+        <div class="missions-hero-section">
+          <div class="missions-hero-left">
+            <div class="missions-eyebrow font-mono">// MISSIONS</div>
+            <h1 class="missions-hero-title">
+              <span>REAL MISSIONS.</span>
+              <span class="title-cyan-glow">REAL DISCOVERIES.</span>
+            </h1>
+            <p class="missions-hero-desc">
+              Step into iconic space missions and explore the universe through interactive challenges, real science and discovery.
+            </p>
+          </div>
+
+          <div class="missions-hero-right font-mono">
+            <div class="vertical-tag-list">
+              <span class="v-tag">EXPLORE</span>
+              <span class="v-tag">LEARN</span>
+              <span class="v-tag">DISCOVER</span>
+            </div>
           </div>
         </div>
 
-        <div id="mission-cards-list" class="mission-cards-list">
-          <!-- Populated dynamically via UIManager -->
+        <!-- Horizontal Mission Cards Rail -->
+        <div class="missions-rail-wrapper">
+          <button id="btn-missions-prev" class="rail-nav-arrow prev" title="Previous Mission" aria-label="Previous Mission">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+          </button>
+
+          <div id="missions-carousel-track" class="missions-rail-track">
+            <!-- Dynamic 6 Slender Cards populated via UIManager with progress persistence -->
+          </div>
+
+          <button id="btn-missions-next" class="rail-nav-arrow next" title="Next Mission" aria-label="Next Mission">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </button>
         </div>
 
-        <div class="progress-footer">
-          <button id="btn-progress-back" class="brief-btn back">MAIN MENU</button>
+        <!-- Hidden progress tags for existing state bindings -->
+        <div class="hidden" aria-hidden="true">
+          <div id="overall-progress-text">0%</div>
+          <div id="overall-progress-fill" style="width: 0%"></div>
+          <div id="completed-missions-val">0 / 6</div>
+          <div id="mission-cards-list"></div>
+          <button id="btn-progress-back"></button>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <footer class="missions-bottom-bar">
+          <button id="btn-missions-back-home" class="btn-missions-back-chamfer font-mono">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>BACK TO HOME</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- MISSION EXPLANATION & EXPEDITION BRIEFING SCREEN (REFERENCE FIDELITY) -->
+    <section id="mission-briefing-screen" class="ui-screen">
+      <div class="briefing-stage-container">
+        <!-- Top Navigation Bar -->
+        <header class="briefing-top-nav">
+          <button id="btn-briefing-back" class="briefing-back-link font-mono">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>BACK TO MISSIONS</span>
+          </button>
+
+          <div class="axis-brand-lockup" title="THE AXIS">
+            <span class="brand-word">THE</span>
+            <img class="brand-emblem-img" src="/images/the-axis-emblem.png" alt="THE AXIS Orbital Emblem" />
+            <span class="brand-word">AXIS</span>
+          </div>
+
+          <div class="briefing-nav-actions">
+            <button id="btn-briefing-profile" class="axis-pill font-mono">
+              <span id="briefing-pilot-name">PILOT</span>
+              <span class="pill-dot"></span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main 2-Column Dossier Grid -->
+        <div class="briefing-main-grid">
+          <!-- Left Column: Visual Stage & Angle Selectors -->
+          <div class="briefing-visual-col">
+            <div class="briefing-hero-frame">
+              <img id="briefing-hero-img" class="briefing-hero-img" src="/images/missions/solar_orbiter_brief.jpg" alt="Mission Exploration Target" />
+            </div>
+
+            <!-- 4-Thumbnail Camera & Telemetry Switcher Strip -->
+            <div id="briefing-thumbs-strip" class="briefing-thumbs-strip">
+              <button class="briefing-thumb-btn active" data-index="0" title="Primary Optical Sensor">
+                <img id="briefing-thumb-0" src="/images/missions/solar_orbiter_brief.jpg" alt="Primary View" />
+              </button>
+              <button class="briefing-thumb-btn" data-index="1" title="Orbital Spacecraft View">
+                <img id="briefing-thumb-1" src="/images/missions/mission_01_solar.jpg" alt="Spacecraft View" />
+              </button>
+              <button class="briefing-thumb-btn" data-index="2" title="Corona & Flare Instrument">
+                <img id="briefing-thumb-2" src="/images/missions/solar_orbiter_brief.jpg" alt="Solar Corona" />
+              </button>
+              <button class="briefing-thumb-btn" data-index="3" title="Telemetry Corridor">
+                <img id="briefing-thumb-3" src="/images/missions/mission_01_solar.jpg" alt="Trajectory" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Mission Dossier -->
+          <div class="briefing-dossier-col">
+            <div class="briefing-header-block">
+              <div id="briefing-num" class="briefing-num font-mono">01</div>
+              <h1 id="briefing-title" class="briefing-title">SOLAR ORBITER</h1>
+              <div id="briefing-subtitle" class="briefing-subtitle">Sun Exploration</div>
+            </div>
+
+            <!-- Badges -->
+            <div class="briefing-badges-row font-mono">
+              <span id="briefing-badge-type" class="badge-tag">Observation</span>
+              <span id="briefing-badge-agency" class="badge-tag">ESA</span>
+              <span class="badge-tag accent-gold">Real Mission</span>
+            </div>
+
+            <!-- Description -->
+            <p id="briefing-desc" class="briefing-desc">
+              Study the Sun's outer atmosphere and magnetic fields; understand how our star influences the solar system.
+            </p>
+
+            <!-- Mission Info 3-Box Grid -->
+            <div class="briefing-info-grid">
+              <div class="info-item">
+                <span class="info-label font-mono">Destination</span>
+                <span id="briefing-info-dest" class="info-val">Sun</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label font-mono">Duration</span>
+                <span id="briefing-info-dur" class="info-val font-mono">~ 30 mins</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label font-mono">Difficulty</span>
+                <span id="briefing-info-diff" class="info-val">Medium</span>
+              </div>
+            </div>
+
+            <!-- Objectives Checklist -->
+            <div class="briefing-section">
+              <div class="briefing-sec-title font-mono">Objectives</div>
+              <ul id="briefing-objectives-list" class="objectives-list">
+                <li class="obj-item"><span class="obj-bullet"></span><span>Collect solar images</span></li>
+                <li class="obj-item"><span class="obj-bullet"></span><span>Analyze solar temperature</span></li>
+                <li class="obj-item"><span class="obj-bullet"></span><span>Gather scientific data</span></li>
+              </ul>
+            </div>
+
+            <!-- What You'll Discover -->
+            <div class="briefing-section">
+              <div class="briefing-sec-title font-mono">What You'll Discover</div>
+              <p id="briefing-discover" class="briefing-desc">
+                Solar wind, magnetic fields, solar temperature and more.
+              </p>
+            </div>
+
+            <!-- Controls HUD -->
+            <div class="briefing-section">
+              <div class="briefing-sec-title font-mono">Controls</div>
+              <div class="controls-hud-row">
+                <div class="ctrl-item font-mono">
+                  <span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span class="key-badge">D</span>
+                  <span>Movement</span>
+                </div>
+                <div class="ctrl-item font-mono">
+                  <span class="key-badge">Mouse</span>
+                  <span>Look</span>
+                </div>
+                <div class="ctrl-item font-mono">
+                  <span class="key-badge">E</span>
+                  <span>Interact</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Launch CTA Button -->
+            <div class="briefing-launch-row">
+              <button id="btn-briefing-start" class="briefing-launch-btn">
+                <span>START MISSION</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -291,7 +991,7 @@
         <!-- Center Section: HUD overlays & Primary Capture Buttons -->
         <main class="dashboard-center">
           <header class="dashboard-header minimal-panel">
-            <div class="header-logo">IN THE OUTER // CTRL</div>
+            <div class="header-logo">THE AXIS / CTRL</div>
             <div class="header-stats">
               <div class="mission-timer-box">
                 <span>TIME:</span>
@@ -459,11 +1159,216 @@
       <div class="modal-content minimal-panel">
         <h2 class="panel-header">CREDITS</h2>
         <div class="modal-body text-center">
-          <p><strong>IN THE OUTER REDESIGN</strong></p>
+          <p><strong>THE AXIS</strong></p>
           <p>A minimalist black-and-white heliophysics command simulation.</p>
           <p>Built using Three.js, GSAP path animations, and Web Audio synthesizers.</p>
         </div>
         <button id="btn-credits-close" class="brief-btn back">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- COMPREHENSIVE PLAYER PROFILE & SYSTEM MODAL -->
+    <div id="player-profile-modal" class="modal-system-overlay" aria-hidden="true">
+      <div class="profile-modal-chassis">
+        <header class="profile-modal-header">
+          <div class="profile-modal-tabs font-mono">
+            <button class="profile-tab-btn active" data-tab="tab-profile-record">EXPEDITION RECORD</button>
+            <button class="profile-tab-btn" data-tab="tab-achievements">ACHIEVEMENTS</button>
+            <button class="profile-tab-btn" data-tab="tab-friends">FRIENDS</button>
+            <button class="profile-tab-btn" data-tab="tab-settings">SETTINGS</button>
+          </div>
+          <button id="btn-profile-modal-close" class="profile-modal-close-btn" aria-label="Close Profile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </header>
+
+        <div class="profile-modal-body">
+          <!-- TAB 1: Profile & Expedition Record -->
+          <div id="tab-profile-record" class="profile-tab-pane active">
+            <div class="profile-hero-strip">
+              <img id="profile-strip-avatar" class="profile-avatar-large" src="/avatars/astronaut_01.png" alt="Avatar" />
+              <div class="profile-details-col">
+                <div class="profile-name-row">
+                  <span id="profile-strip-name" class="profile-display-name">EXPLORER</span>
+                  <span id="profile-strip-id" class="profile-id-badge font-mono">AXIS-8421</span>
+                </div>
+                <div class="profile-level-line">
+                  <span>LEVEL 03 // SENIOR EXPLORER</span>
+                  <div class="xp-bar-container">
+                    <div class="xp-bar-fill" style="width: 68%;"></div>
+                  </div>
+                  <span>850 / 1200 XP</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="profile-stats-grid">
+              <div class="profile-stat-card">
+                <span class="stat-card-label font-mono">Missions Completed</span>
+                <span id="profile-stat-missions" class="stat-card-value font-mono">2 / 6</span>
+              </div>
+              <div class="profile-stat-card">
+                <span class="stat-card-label font-mono">Total Playtime</span>
+                <span class="stat-card-value font-mono">48 MIN</span>
+              </div>
+              <div class="profile-stat-card">
+                <span class="stat-card-label font-mono">Rover Matches</span>
+                <span class="stat-card-value font-mono">5 PLAYED</span>
+              </div>
+              <div class="profile-stat-card">
+                <span class="stat-card-label font-mono">Rover Victories</span>
+                <span class="stat-card-value font-mono text-gold">4 WINS</span>
+              </div>
+            </div>
+
+            <!-- Edit Identity Section -->
+            <div class="form-field-group">
+              <label class="form-label font-mono">CALLSIGN / USERNAME</label>
+              <div style="display: flex; gap: 10px;">
+                <input id="input-profile-username" class="input-cyber" type="text" maxlength="16" placeholder="ENTER CALLSIGN" style="flex: 1;" />
+                <button id="btn-save-profile-name" class="axis-pill-cta">SAVE</button>
+              </div>
+            </div>
+
+            <div class="form-field-group">
+              <label class="form-label font-mono">SELECT ASTRONAUT AVATAR</label>
+              <div id="profile-avatars-grid" class="onboarding-avatars-grid">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Achievements Badges -->
+          <div id="tab-achievements" class="profile-tab-pane">
+            <div class="achievements-grid">
+              <div class="achievement-card unlocked">
+                <div class="badge-icon-box">★</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">FIRST EXPEDITION</span>
+                  <span class="badge-desc">Launch your first deep space exploration mission.</span>
+                </div>
+              </div>
+              <div class="achievement-card unlocked">
+                <div class="badge-icon-box">☼</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">SOLAR OBSERVER</span>
+                  <span class="badge-desc">Execute Parker Solar Probe heliospheric insertion.</span>
+                </div>
+              </div>
+              <div class="achievement-card unlocked">
+                <div class="badge-icon-box">☽</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">LUNAR TOUCHDOWN</span>
+                  <span class="badge-desc">Complete Earth-Moon orbital transfer and soft landing.</span>
+                </div>
+              </div>
+              <div class="achievement-card">
+                <div class="badge-icon-box">♂</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">JEZERO ROVER RACER</span>
+                  <span class="badge-desc">Complete Mars Jezero crater rock sample rally.</span>
+                </div>
+              </div>
+              <div class="achievement-card">
+                <div class="badge-icon-box">☄</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">ASTEROID DEFENDER</span>
+                  <span class="badge-desc">Successfully calculate and execute kinetic asteroid deflection.</span>
+                </div>
+              </div>
+              <div class="achievement-card">
+                <div class="badge-icon-box">🔭</div>
+                <div class="badge-info-col">
+                  <span class="badge-title">DEEP FIELD CARTOGRAPHER</span>
+                  <span class="badge-desc">Align cryogenic infrared mirror array at Lagrange Point 2.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Friends -->
+          <div id="tab-friends" class="profile-tab-pane">
+            <div class="friends-pane-container">
+              <div class="add-friend-bar">
+                <input id="input-friend-id" class="input-cyber" type="text" placeholder="ENTER PILOT ID OR CALLSIGN" style="flex: 1;" />
+                <button id="btn-add-friend" class="axis-pill-cta">ADD FRIEND</button>
+              </div>
+              <div class="friends-list">
+                <div class="friend-item">
+                  <div class="friend-user-meta">
+                    <img class="friend-avatar-sm" src="/avatars/commander_02.png" alt="Friend" />
+                    <div>
+                      <div class="friend-name">COMMANDER ARUN</div>
+                      <div class="friend-status font-mono">ONLINE // READY FOR ROVER CO-OP</div>
+                    </div>
+                  </div>
+                  <button class="axis-pill font-mono">INVITE</button>
+                </div>
+                <div class="friend-item">
+                  <div class="friend-user-meta">
+                    <img class="friend-avatar-sm" src="/avatars/scientist_03.png" alt="Friend" />
+                    <div>
+                      <div class="friend-name">DR. MAYA</div>
+                      <div class="friend-status font-mono offline">OFFLINE // LAST SEEN 2H AGO</div>
+                    </div>
+                  </div>
+                  <span class="font-mono text-faint">STANDBY</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: Game Settings -->
+          <div id="tab-settings" class="profile-tab-pane">
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <div class="form-field-group">
+                <label class="form-label font-mono">GRAPHICS FIDELITY</label>
+                <div style="display: flex; gap: 10px;">
+                  <button class="axis-pill font-mono" id="btn-gfx-low">LOW</button>
+                  <button class="axis-pill font-mono" id="btn-gfx-med">BALANCED</button>
+                  <button class="axis-pill font-mono active" id="btn-gfx-high">HIGH (60 FPS)</button>
+                  <button class="axis-pill font-mono" id="btn-gfx-ultra">ULTRA</button>
+                </div>
+              </div>
+
+              <div class="form-field-group">
+                <label class="form-label font-mono">AUDIO VOLUMES</label>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.84rem;">
+                    <span>MASTER VOLUME</span>
+                    <span id="label-master-vol" class="font-mono">85%</span>
+                  </div>
+                  <input id="slider-prof-master-vol" type="range" min="0" max="100" value="85" style="accent-color: var(--axis-gold);" />
+                </div>
+              </div>
+
+              <div class="form-field-group">
+                <label class="form-label font-mono">CONTROLS REFERENCE</label>
+                <div style="font-size: 0.86rem; color: var(--axis-text-muted); line-height: 1.6;">
+                  <div>• <strong>WASD / Arrow Keys:</strong> Spacecraft & Rover navigation</div>
+                  <div>• <strong>Mouse Drag:</strong> Orbital camera pitch & yaw inspection</div>
+                  <div>• <strong>E Key:</strong> Sensor analysis and surface sampling</div>
+                  <div>• <strong>ESC Key:</strong> Toggle mission pause menu</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IN-GAME PAUSE MENU -->
+    <div id="game-pause-modal" class="game-pause-modal" aria-hidden="true">
+      <div class="pause-menu-panel">
+        <span class="pause-header-eyebrow font-mono">MISSION TELEMETRY SUSPENDED</span>
+        <h2 class="pause-title">MISSION PAUSED</h2>
+        <div class="pause-buttons-stack">
+          <button id="btn-pause-resume" class="pause-btn primary font-mono">RESUME EXPEDITION</button>
+          <button id="btn-pause-settings" class="pause-btn secondary font-mono">SETTINGS</button>
+          <button id="btn-pause-restart" class="pause-btn secondary font-mono">RESTART MISSION</button>
+          <button id="btn-pause-exit" class="pause-btn danger font-mono">ABORT & RETURN TO HUB</button>
+        </div>
       </div>
     </div>
 
@@ -1298,6 +2203,191 @@
         </div>
       </div>
     </section>
+
+    <!-- PC GAME SETTINGS MODAL (GRAPHICS, AUDIO, PLAYERS CAPACITY) -->
+    <div id="pc-game-settings-modal" class="pc-settings-modal hidden" aria-hidden="true">
+      <div class="pc-settings-backdrop"></div>
+      <div class="pc-settings-box font-mono">
+        <div class="pc-settings-header">
+          <div class="pc-settings-title-wrap">
+            <span class="pc-cyan-bullet" aria-hidden="true"></span>
+            <h3>SYSTEM SETTINGS // CONTROL STATION</h3>
+          </div>
+          <button id="btn-pc-settings-close" class="pc-settings-close-btn" title="Close" aria-label="Close">X</button>
+        </div>
+
+        <div class="pc-settings-body">
+          <!-- 1. Graphics Level Slider -->
+          <div class="pc-setting-item">
+            <div class="pc-setting-info">
+              <div class="pc-setting-label">GRAPHICS QUALITY</div>
+              <div id="pc-graphics-val" class="pc-setting-value">HIGH (60 FPS)</div>
+            </div>
+            <div class="pc-slider-container">
+              <input type="range" id="slider-graphics-level" min="1" max="4" step="1" value="3" class="pc-tech-slider" />
+              <div class="pc-slider-ticks">
+                <span>LOW</span>
+                <span>MEDIUM</span>
+                <span>HIGH</span>
+                <span>ULTRA</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Master Audio Volume Slider -->
+          <div class="pc-setting-item">
+            <div class="pc-setting-info">
+              <div class="pc-setting-label">MASTER AUDIO VOLUME</div>
+              <div id="pc-master-volume-val" class="pc-setting-value">85%</div>
+            </div>
+            <div class="pc-slider-container">
+              <input type="range" id="slider-master-volume" min="0" max="100" step="1" value="85" class="pc-tech-slider" />
+              <div class="pc-slider-ticks">
+                <span>0%</span>
+                <span>25%</span>
+                <span>50%</span>
+                <span>75%</span>
+                <span>100%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. SFX & Thruster Audio Volume Slider -->
+          <div class="pc-setting-item">
+            <div class="pc-setting-info">
+              <div class="pc-setting-label">SFX & THRUSTER VOLUME</div>
+              <div id="pc-sfx-volume-val" class="pc-setting-value">100%</div>
+            </div>
+            <div class="pc-slider-container">
+              <input type="range" id="slider-sfx-volume" min="0" max="100" step="1" value="100" class="pc-tech-slider" />
+              <div class="pc-slider-ticks">
+                <span>0%</span>
+                <span>25%</span>
+                <span>50%</span>
+                <span>75%</span>
+                <span>100%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Max Players Capacity Slider -->
+          <div class="pc-setting-item">
+            <div class="pc-setting-info">
+              <div class="pc-setting-label">LOBBY PLAYERS CAPACITY</div>
+              <div id="pc-players-capacity-val" class="pc-setting-value">2 PLAYERS (CO-OP ROVER)</div>
+            </div>
+            <div class="pc-slider-container">
+              <input type="range" id="slider-players-count" min="1" max="4" step="1" value="2" class="pc-tech-slider" />
+              <div class="pc-slider-ticks">
+                <span>1 SOLO</span>
+                <span>2 CO-OP</span>
+                <span>3 EXPEDITION</span>
+                <span>4 SQUAD</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pc-settings-footer">
+          <button id="btn-pc-settings-apply" class="btn-pc-settings-apply font-mono">
+            <span>APPLY & SAVE</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden compatibility containers (no intrusive PC onboarding) -->
+    <div id="profile-onboarding-modal" class="hidden" aria-hidden="true"></div>
+    <div id="profile-settings-modal" class="hidden" aria-hidden="true"></div>
+
+    <!-- ORIENTATION BLOCKER OVERLAY (GAMEPLAY ONLY ON MOBILE PORTRAIT) -->
+    <div id="orientation-blocker" class="orientation-blocker hidden" aria-hidden="true">
+      <div class="orientation-blocker-card">
+        <div class="orientation-icon-container">
+          <svg class="phone-rotate-anim" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="3"></rect>
+            <path d="M12 18h.01"></path>
+            <path class="rotate-arrow-cw" d="M19 12a7 7 0 0 0-7-7M5 12a7 7 0 0 0 7 7"></path>
+          </svg>
+        </div>
+        <div class="orientation-tag font-mono">// COCKPIT STABILIZATION</div>
+        <h2 class="orientation-title">ROTATE YOUR DEVICE</h2>
+        <p class="orientation-desc">
+          Hold your device horizontally (landscape) to engage flight telemetry and mission controls.
+        </p>
+        <div class="orientation-badge font-mono">
+          <span class="status-pulse-dot"></span>
+          <span>AWAITING LANDSCAPE ORIENTATION</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE TOUCH GAMEPLAY CONTROLS (MARS ROVER & MOBILE MULTIPLAYER HUD) -->
+    <div id="mobile-touch-controls" class="mobile-touch-controls hidden" aria-hidden="true">
+      <!-- Left Side: Analog Virtual Joystick Zone -->
+      <div id="virtual-joystick-zone" class="virtual-joystick-zone">
+        <div id="virtual-joystick-base" class="virtual-joystick-base">
+          <div class="joystick-ring-glow"></div>
+          <div class="joystick-direction-marks" aria-hidden="true">
+            <span class="dir-mark mark-n">▲</span>
+            <span class="dir-mark mark-s">▼</span>
+            <span class="dir-mark mark-w">◀</span>
+            <span class="dir-mark mark-e">▶</span>
+          </div>
+          <div id="virtual-joystick-knob" class="virtual-joystick-knob">
+            <div class="knob-inner-glass">
+              <div class="knob-center-dot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Dedicated Glassmorphism A / B / C Action Buttons Cluster -->
+      <div id="mobile-action-buttons" class="mobile-action-buttons">
+        <!-- Auxiliary Thumb Row (Boost & Brake) -->
+        <div class="aux-thumb-row">
+          <button id="btn-touch-boost" class="aux-touch-pill btn-touch-boost" type="button" aria-label="Thruster Boost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>BOOST</span>
+          </button>
+          <button id="btn-touch-brake" class="aux-touch-pill btn-touch-brake" type="button" aria-label="Emergency Brake">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span>BRAKE</span>
+          </button>
+        </div>
+
+        <!-- Primary 3-Button Glassmorphism Arcade Cluster: A (Red), B (Blue), C (Green) -->
+        <div class="arcade-action-cluster">
+          <!-- Button A: Red (Photo Capture) -->
+          <button id="btn-touch-action-a" class="glass-action-btn btn-action-red" type="button" aria-label="Button A Photo Capture">
+            <span class="action-letter">A</span>
+            <div class="action-meta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span class="action-sub font-mono">PHOTO</span>
+            </div>
+          </button>
+
+          <!-- Button B: Blue (Mineral Sample) -->
+          <button id="btn-touch-action-b" class="glass-action-btn btn-action-blue" type="button" aria-label="Button B Mineral Sample">
+            <span class="action-letter">B</span>
+            <div class="action-meta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span class="action-sub font-mono">SAMPLE</span>
+            </div>
+          </button>
+
+          <!-- Button C: Green (Confirm / Collect / Action) -->
+          <button id="btn-touch-action-c" class="glass-action-btn btn-action-green" type="button" aria-label="Button C Action Confirm">
+            <span class="action-letter">C</span>
+            <div class="action-meta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span class="action-sub font-mono">ACTION</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- JS main entry -->
     <script type="module" src="/src/main.js"></script>

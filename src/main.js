@@ -1,15 +1,27 @@
 import './style.css';
+import './ui/landing.css';
+import './ui/lobby.css';
+import './ui/missions.css';
+import './ui/profile.css';
+import './ui/axis-theme.css';
 import { EngineInstance } from './core/Engine.js';
 import { CameraInstance } from './camera/CameraManager.js';
 import { UIInstance } from './ui/UIManager.js';
+import { CosmicBackground } from './ui/CosmicBackground.js';
 import { GameStateInstance } from './managers/GameStateManager.js';
 import { MultiplayerInstance } from './network/MultiplayerManager.js';
+import { ProfileInstance } from './managers/ProfileManager.js';
+import { InputManagerInstance } from './core/InputManager.js';
 
 // Bootstrapping the IN THE OUTER application
 function bootstrap() {
   try {
     // 1. Initialize the Core Three.js Engine with the container mounting point
     EngineInstance.init('canvas-container');
+    window.__engine = EngineInstance;
+    window.__gameState = GameStateInstance;
+    window.__camera = CameraInstance;
+    window.UIInstance = UIInstance;
 
     // 2. Initialize the perspective camera and orbit controls
     CameraInstance.init(EngineInstance.renderer.domElement);
@@ -25,15 +37,28 @@ function bootstrap() {
     // 5. Initialize UIManager listeners ( Procurement cards, tab actions, buttons clicks)
     UIInstance.init();
 
+    // 5b. Initialize Interactive Cosmic Background Canvas for Landing Page
+    new CosmicBackground('landing-cosmic-canvas');
+
+    // 5c. Initialize Player Profile System
+    ProfileInstance.init();
+    ProfileInstance.onProfileChange = (profile) => {
+      MultiplayerInstance.updateLocalProfile(profile);
+    };
+
+    // 5d. Initialize Unified Device & Input Manager (Keyboard + Virtual Touchscreen Joystick)
+    InputManagerInstance.init();
+    window.InputManager = InputManagerInstance;
+
     // 6. Initialize Game State lifecycle machine (triggers Loading progress bar)
     GameStateInstance.init();
 
     // 7. Initialize Multiplayer AirConsole Network Manager
     MultiplayerInstance.init();
 
-    console.log("IN THE OUTER // CORE INITIALIZED SUCCESSFULLY");
+    console.log("THE AXIS // CORE INITIALIZED SUCCESSFULLY");
   } catch (error) {
-    console.error("Critical error during IN THE OUTER bootstrapping:", error);
+    console.error("Critical error during THE AXIS bootstrapping:", error);
   }
 }
 

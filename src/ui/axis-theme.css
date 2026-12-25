@@ -1,0 +1,332 @@
+/* =========================================================
+   THE AXIS // MASTER DESIGN SYSTEM & VISUAL TOKENS
+   Inspired by Galactic visual reference & aerospace simulation:
+   - Deep dark space environment & subtle atmospheric borders
+   - Solar-gold primary accent (Official Orbital Emblem)
+   - Atmospheric Ice Blue celestial telemetry & rim glow
+   - Wide-tracked geometric display typography & clean monospace telemetry
+   - Tactile pill controls & high-contrast game actions
+   ========================================================= */
+
+:root {
+  /* Cosmic Void & Surface Palette */
+  --axis-space: #020408;
+  --axis-space-deep: #010204;
+  --axis-chassis: #050811;
+  --axis-panel: rgba(10, 15, 26, 0.78);
+  --axis-panel-solid: #0a0f1a;
+  --axis-panel-hover: rgba(16, 24, 40, 0.88);
+  
+  /* Borders & Hairlines */
+  --axis-border-subtle: rgba(255, 255, 255, 0.08);
+  --axis-border-medium: rgba(255, 255, 255, 0.14);
+  --axis-border-glow: rgba(56, 189, 248, 0.28);
+  --axis-border-gold: rgba(245, 158, 11, 0.38);
+  
+  /* Typography Colors */
+  --axis-text-pure: #ffffff;
+  --axis-text-bright: #f8fafc;
+  --axis-text-muted: #94a3b8;
+  --axis-text-faint: #64748b;
+  
+  /* Core Game Accents */
+  --axis-gold: #f59e0b;
+  --axis-gold-bright: #fbbf24;
+  --axis-gold-light: #fde68a;
+  --axis-gold-glow: rgba(245, 158, 11, 0.4);
+  
+  --axis-cyan: #38bdf8;
+  --axis-cyan-glow: rgba(56, 189, 248, 0.35);
+  --axis-cyan-deep: #0284c7;
+  
+  --axis-success: #10b981;
+  --axis-danger: #ef4444;
+
+  /* Typography Stacks */
+  --font-display: 'Space Grotesk', 'Cabinet Grotesk', -apple-system, sans-serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'DM Mono', 'Space Mono', monospace;
+
+  /* Radii & Motion */
+  --radius-pill: 9999px;
+  --radius-chassis: 28px;
+  --radius-panel: 14px;
+  --radius-card: 10px;
+  --radius-sm: 6px;
+
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Global Reset & Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--axis-space);
+  color: var(--axis-text-bright);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.font-mono {
+  font-family: var(--font-mono), monospace;
+}
+
+/* Focus Visible Accessiblity */
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--axis-gold-bright);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   OFFICIAL THE AXIS BRAND LOCKUP
+   ========================================================= */
+.axis-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.brand-word {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--axis-text-pure);
+  text-transform: uppercase;
+}
+
+.brand-emblem-img {
+  width: 28px;
+  height: auto;
+  display: inline-block;
+  vertical-align: middle;
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+  transition: transform 0.3s var(--ease-smooth), filter 0.3s ease;
+}
+
+.axis-brand-lockup:hover .brand-emblem-img {
+  transform: rotate(15deg) scale(1.08);
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8));
+}
+
+/* =========================================================
+   GALACTIC REFINED PILL BUTTONS & CONTROLS
+   ========================================================= */
+.axis-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 14, 26, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(248, 250, 252, 0.88);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition: all 0.24s var(--ease-smooth);
+}
+
+.axis-pill:hover {
+  background: rgba(18, 28, 48, 0.72);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.18);
+}
+
+.axis-pill:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.axis-pill .pill-plus, .axis-pill .pill-dot {
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.45);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.axis-pill:hover .pill-plus, .axis-pill:hover .pill-dot {
+  color: var(--axis-cyan);
+  transform: scale(1.15);
+}
+
+.axis-pill-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 8px 0 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(10, 18, 32, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 16px rgba(56, 189, 248, 0.22);
+  transition: all 0.24s var(--ease-smooth);
+}
+
+.axis-pill-cta:hover {
+  background: rgba(18, 30, 54, 0.9);
+  border-color: rgba(56, 189, 248, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 24px rgba(56, 189, 248, 0.5);
+  transform: translateY(-1px);
+}
+
+.axis-pill-cta:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.axis-pill-cta .cta-arrow-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  color: #ffffff;
+  transition: transform 0.24s var(--ease-smooth);
+}
+
+.axis-pill-cta:hover .cta-arrow-badge {
+  transform: rotate(45deg);
+}
+
+/* =========================================================
+   GALACTIC HERO CTA BUTTONS
+   ========================================================= */
+.galactic-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 6px 8px 6px 26px;
+  border-radius: var(--radius-pill);
+  background: rgba(10, 16, 28, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.12);
+  transition: all 0.28s var(--ease-smooth);
+}
+
+.galactic-btn-primary .btn-arrow-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  transition: transform 0.26s var(--ease-smooth), box-shadow 0.26s var(--ease-smooth);
+}
+
+.galactic-btn-primary:hover {
+  background: rgba(18, 28, 48, 0.85);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.4);
+}
+
+.galactic-btn-primary:hover .btn-arrow-badge {
+  transform: rotate(45deg) scale(1.08);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.9);
+}
+
+.galactic-btn-primary:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+.galactic-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 14px 28px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--axis-border-subtle);
+  color: var(--axis-text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.24s var(--ease-smooth);
+}
+
+.galactic-btn-secondary:hover {
+  border-color: var(--axis-border-medium);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.04);
+  transform: translateY(-1px);
+}
+
+/* Solar Gold Launch CTA */
+.btn-gold-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 34px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 60%, #fbbf24 100%);
+  border: 1px solid #fde68a;
+  color: #120d04;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: all 0.25s var(--ease-smooth);
+}
+
+.btn-gold-launch:hover {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  box-shadow: 0 0 34px rgba(245, 158, 11, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.btn-gold-launch:active {
+  transform: translateY(1px) scale(0.98);
+}

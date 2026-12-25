@@ -68,6 +68,13 @@ class AudioManager {
     return this.muted;
   }
 
+  setMasterVolume(val) {
+    if (this.masterGain && this.ctx) {
+      const v = Math.max(0, Math.min(1, Number(val)));
+      this.masterGain.gain.setValueAtTime(v, this.ctx.currentTime);
+    }
+  }
+
   createNoiseBuffer() {
     if (!this.ctx) return;
     const bufferSize = this.ctx.sampleRate * 2; // 2 seconds of noise

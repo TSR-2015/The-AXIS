@@ -45,7 +45,8 @@ class Engine {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
-      powerPreference: "high-performance"
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true
     });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -82,8 +83,11 @@ class Engine {
     this.composer.addPass(renderPass);
     this.composer.addPass(this.bloomPass);
 
-    // 5. Resize Event Listeners
+    // 5. Resize & Orientation Event Listeners
     window.addEventListener('resize', this.onWindowResize.bind(this));
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.onWindowResize(), 150);
+    });
 
     // 6. Start Loop
     this.animate();
@@ -94,11 +98,17 @@ class Engine {
 
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
+    if (width === 0 || height === 0) return;
 
     this.renderer.setSize(width, height);
     this.labelRenderer.setSize(width, height);
     this.composer.setSize(width, height);
     
+    if (this.activeCamera) {
+      this.activeCamera.aspect = width / height;
+      this.activeCamera.updateProjectionMatrix();
+    }
+
     // Cameras will need to update their projection matrix
     this.scene.traverse((obj) => {
       if (obj.isCamera) {
@@ -128,6 +138,34 @@ class Engine {
 
   unregisterUpdateCallback(callback) {
     this.onUpdateCallbacks = this.onUpdateCallbacks.filter(cb => cb !== callback);
+  }
+
+  setQuality(level) {
+    if (!this.renderer) return;
+    const lvl = Number(level);
+    switch (lvl) {
+      case 1: // LOW
+        this.renderer.setPixelRatio(1);
+        this.renderer.shadowMap.enabled = false;
+        break;
+      case 2: // MEDIUM
+        this.renderer.setPixelRatio(1);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.BasicShadowMap;
+        break;
+      case 3: // HIGH
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFShadowMap;
+        break;
+      case 4: // ULTRA
+      default:
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        break;
+    }
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   animate() {

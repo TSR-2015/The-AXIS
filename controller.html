@@ -3,51 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>IN THE OUTER // Handheld Controller</title>
+  <title>THE AXIS | Handheld Controller</title>
   
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@500;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="/src/controller/controller.css">
 </head>
 <body class="controller-body">
-  <!-- TOP PERSISTENT STATUS STRIP (AirConsole: non-competing fixed status) -->
+  <!-- HORIZONTAL ORIENTATION ROTATE OVERLAY (Prompt when held in portrait) -->
+  <div id="orientation-rotate-overlay" class="orientation-rotate-overlay">
+    <div class="orientation-rotate-content">
+      <div class="orientation-icon-pulse">
+        <svg class="rotate-phone-svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="2" width="14" height="20" rx="3"/>
+          <path d="M12 18h.01"/>
+          <path d="M19 12a7 7 0 0 0-14 0" stroke="#ff9900" stroke-width="2"/>
+          <polyline points="2 12 5 15 8 12" stroke="#ff9900" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="orientation-title font-mono">ROTATE TO HORIZONTAL</div>
+      <div class="orientation-sub font-mono">PLEASE TURN YOUR PHONE SIDEWAYS FOR THE COCKPIT CONTROLS</div>
+      <button id="btn-force-horizontal" class="game-btn btn-secondary btn-sm font-mono" type="button">
+        FORCE HORIZONTAL MODE
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP PERSISTENT STATUS STRIP / SCI-FI COCKPIT HUD -->
   <header class="ctrl-top-strip">
-    <div class="ctrl-strip-left">
+    <!-- Top-Left: Chamfered Pilot Pod -->
+    <div class="ctrl-pilot-pod">
       <button id="btn-ctrl-back-to-lobby" class="ctrl-back-btn hidden" title="Back to Lobby" aria-label="Back to Lobby">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
-        <span class="font-mono" style="font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;">BACK</span>
       </button>
-      <div id="player-avatar" class="ctrl-avatar">--</div>
-      <div class="ctrl-meta">
-        <div class="ctrl-player-line">
-          <span id="player-name-display">PILOT LINK</span>
-          <span id="player-host-badge" class="ctrl-host-badge hidden">
+      <div id="player-avatar" class="ctrl-avatar">
+        <img id="player-avatar-img" class="ctrl-avatar-photo" src="/avatars/astronaut_01.png" alt="Pilot Avatar" />
+        <span id="player-avatar-initials" class="hidden">PL</span>
+      </div>
+        <div class="ctrl-pilot-top-line">
+          <span id="player-host-badge" class="ctrl-host-badge">
             <svg class="ui-icon star-gold" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             HOST
           </span>
+          <span id="player-name-display" class="ctrl-pilot-name">PILOT</span>
           <span id="player-spectator-badge" class="ctrl-spectator-badge hidden">SPECTATOR</span>
         </div>
-        <div id="player-slot-display" class="ctrl-slot-text">CONNECTING...</div>
+        <div class="ctrl-pilot-status-line font-mono">
+          <span class="ctrl-status-dot"></span>
+          <span id="player-slot-display">PLAYER 01 // ACTIVE</span>
+        </div>
       </div>
+      <div class="ctrl-pod-accent-slash"></div>
     </div>
 
-    <div class="ctrl-strip-right">
-      <div class="ctrl-net-badge">
-        <span id="connection-led" class="ctrl-led"></span>
-        <span id="connection-label" class="font-mono">LINKING</span>
+    <!-- Top-Right: Cockpit Telemetry & Room Pills -->
+    <div class="ctrl-hud-right">
+      <!-- Upper Pill: Room & Pause Button -->
+      <div class="ctrl-room-pill-block">
+        <div class="ctrl-room-pill font-mono">
+          <span id="connection-led" class="ctrl-room-led"></span>
+          <span class="ctrl-room-label">ROOM:</span>
+          <strong id="room-code-display" class="ctrl-room-val">----</strong>
+        </div>
+        <!-- Hardware pause button (Host toggles simulation) -->
+        <button id="btn-hardware-pause" class="ctrl-pause-btn hidden" title="Pause / Resume Game" aria-label="Pause Game">
+          <svg class="ui-icon pause-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="5" y="4" width="4" height="16" rx="1"/>
+            <rect x="15" y="4" width="4" height="16" rx="1"/>
+          </svg>
+        </button>
       </div>
-      <div class="ctrl-room-pill font-mono">ROOM: <strong id="room-code-display">----</strong></div>
-      <!-- Hardware pause button (only enabled during active mission) -->
-      <button id="btn-hardware-pause" class="ctrl-pause-btn hidden" title="Pause Game" aria-label="Pause Game">
-        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="6" y="4" width="4" height="16" rx="1"/>
-          <rect x="14" y="4" width="4" height="16" rx="1"/>
-        </svg>
-      </button>
+
+      <!-- Lower Pill: Live Battery & Signal Telemetry -->
+      <div class="ctrl-telemetry-pill font-mono">
+        <div class="ctrl-telem-item telem-pwr">
+          <svg class="ui-icon telem-icon-pwr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="16" height="10" rx="2" ry="2"/>
+            <line x1="22" y1="11" x2="22" y2="13"/>
+            <rect id="battery-level-fill" x="4" y="9" width="10" height="6" fill="#35d07f" stroke="none" rx="1"/>
+          </svg>
+          <span class="telem-label">PWR:</span>
+          <strong id="pwr-val" class="telem-val-green">98%</strong>
+        </div>
+        <div class="ctrl-telem-item telem-sig">
+          <svg class="ui-icon telem-icon-sig" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="4"/>
+            <line x1="12" y1="20" x2="12" y2="9"/>
+            <line x1="6" y1="20" x2="6" y2="15"/>
+          </svg>
+          <span class="telem-label">SIG:</span>
+          <strong id="sig-val" class="telem-val-cyan">LIVE</strong>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -58,7 +109,7 @@
     <section id="view-join" class="ctrl-view active">
       <div class="ctrl-join-card">
         <div class="ctrl-join-header">
-          <div class="ctrl-badge-brand">IN THE OUTER</div>
+          <div class="ctrl-badge-brand">THE AXIS</div>
           <h1 class="ctrl-join-title">HANDHELD CONTROLLER</h1>
           <p class="ctrl-join-sub">PAIR WITH BIG SCREEN TO PILOT MISSIONS</p>
         </div>
@@ -72,6 +123,14 @@
           <div class="ctrl-field">
             <label for="username-input" class="ctrl-label">PILOT CODENAME</label>
             <input type="text" id="username-input" class="ctrl-input" placeholder="e.g. JEEVAN" maxlength="12" autocomplete="off" required>
+          </div>
+
+          <!-- Avatar Photo Picker (10 authentic photographic portraits) -->
+          <div class="ctrl-field">
+            <label class="ctrl-label">CHOOSE ASTRONAUT AVATAR</label>
+            <div id="ctrl-join-avatars" class="ctrl-avatars-grid">
+              <!-- Rendered dynamically from 10 real photographic portraits -->
+            </div>
           </div>
 
           <!-- Color Swatch Picker -->
@@ -97,9 +156,16 @@
     <section id="view-lobby" class="ctrl-view">
       <div class="ctrl-lobby-card">
         <div class="ctrl-lobby-user-pod">
-          <div id="lobby-user-avatar" class="ctrl-lobby-avatar">PL</div>
+          <div class="ctrl-lobby-avatar-wrap">
+            <img id="lobby-user-avatar-img" class="ctrl-lobby-avatar-photo" src="/avatars/astronaut_01.png" alt="Pilot Avatar" />
+            <div id="lobby-user-avatar" class="hidden">PL</div>
+          </div>
           <h2 id="lobby-user-name" class="ctrl-lobby-name">PILOT</h2>
           <div id="lobby-user-status-text" class="ctrl-lobby-sub font-mono">CONNECTED TO ROOM</div>
+          <button id="btn-ctrl-profile-settings" class="ctrl-profile-settings-btn font-mono" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>PROFILE & AVATAR SETTINGS</span>
+          </button>
         </div>
 
         <div class="ctrl-lobby-actions">
@@ -137,94 +203,136 @@
 
     <!-- VIEW 3: MISSION CONTROL VIEW (Registered Per Mission: Mars Rover D-Pad + Actions) -->
     <section id="view-mission" class="ctrl-view">
-      <!-- Active Driver Gamepad Deck: True Handheld Console Form Factor -->
-      <div id="driver-gamepad-deck" class="controls-deck handheld-console">
-        <!-- Molded Hardware Screws & Side Grips -->
-        <div class="chassis-screw screw-tl">+</div>
-        <div class="chassis-screw screw-tr">+</div>
-        <div class="chassis-screw screw-bl">+</div>
-        <div class="chassis-screw screw-br">+</div>
-        <div class="chassis-grip grip-left"></div>
-        <div class="chassis-grip grip-right"></div>
+      <!-- Active Driver Gamepad Deck: True Sci-Fi Cockpit Console (Reference Image 2) -->
+      <div id="driver-gamepad-deck" class="cockpit-console-deck">
+        <!-- Cinematic Space Horizon Background Layer -->
+        <div class="cockpit-horizon-bg" aria-hidden="true">
+          <div class="horizon-stars"></div>
+          <div class="horizon-dreadnought">
+            <svg viewBox="0 0 280 100" fill="none" class="dreadnought-svg">
+              <path d="M10 50 L40 38 L90 35 L160 28 L240 22 L275 32 L260 48 L275 60 L240 70 L170 65 L90 62 L40 58 Z" fill="#060911" stroke="#162238" stroke-width="1.5"/>
+              <path d="M40 38 L120 42 L210 40 L250 48 L180 54 L60 52 Z" fill="#0b1120"/>
+              <circle cx="230" cy="38" r="1.5" fill="#ffaa00" />
+              <circle cx="190" cy="42" r="1.5" fill="#00f0ff" />
+              <circle cx="150" cy="40" r="1.5" fill="#00f0ff" />
+              <circle cx="90" cy="46" r="1.5" fill="#ff7700" />
+              <circle cx="50" cy="48" r="2" fill="#00f0ff" />
+              <!-- Sub-escort ships in distance -->
+              <path d="M0 68 L15 62 L25 66 L0 72 Z" fill="#04060c"/>
+              <path d="M18 80 L35 74 L45 78 L18 83 Z" fill="#04060c"/>
+            </svg>
+          </div>
+          <div class="horizon-shooting-star"></div>
+          <div class="horizon-planet-arc">
+            <div class="planet-cyan-atmosphere"></div>
+            <div class="planet-dark-body"></div>
+          </div>
+          <div class="horizon-warm-glow"></div>
+          <div class="horizon-terrain-crust"></div>
+        </div>
 
-        <!-- 1. TOP SECTION: Molded CRT / LCD Telemetry Display Screen -->
-        <div class="console-screen-housing">
-          <div class="lcd-bezel">
-            <div class="lcd-scanlines"></div>
-            <div class="lcd-header-bar">
-              <span class="lcd-title font-mono">[ TELEMETRY LINK // SOL-142 ]</span>
-              <div id="controller-mode-pill" class="controller-mode-pill mode-drive font-mono">DRIVE</div>
-            </div>
-            <div id="lcd-status-msg" class="ctrl-lcd-msg font-mono">WATCH BIG SCREEN FOR ROVER POSITION</div>
-            <div class="lcd-sub-telemetry font-mono">
-              <span class="lcd-telem-chip">PWR: <strong class="text-green">98%</strong></span>
-              <span class="lcd-telem-chip">SIG: <strong class="text-cyan">LIVE</strong></span>
-              <span class="lcd-telem-chip">COMMS: <strong class="text-gold">AIRCONSOLE</strong></span>
-            </div>
+        <!-- Left Controls: Directional Matrix (Tactile D-Pad with Gimbal Ring) -->
+        <div class="cockpit-left-deck">
+          <div class="dpad-gimbal-radar" aria-hidden="true">
+            <div class="gimbal-outer-ring"></div>
+            <div class="gimbal-inner-ring"></div>
+            <div class="gimbal-crosshair-h"></div>
+            <div class="gimbal-crosshair-v"></div>
+            <div class="gimbal-tick tick-0"></div>
+            <div class="gimbal-tick tick-90"></div>
+            <div class="gimbal-tick tick-180"></div>
+            <div class="gimbal-tick tick-270"></div>
+          </div>
+
+          <div class="dpad-matrix" id="dpad-cross">
+            <!-- UP TILE -->
+            <button class="dpad-tile dpad-up" id="dpad-up" data-dir="up" aria-label="Move Up">
+              <span class="dpad-orange-accent-top"></span>
+              <svg class="dpad-arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 4 4 18 20 18"/>
+              </svg>
+            </button>
+
+            <!-- LEFT TILE -->
+            <button class="dpad-tile dpad-left" id="dpad-left" data-dir="left" aria-label="Move Left">
+              <span class="dpad-orange-accent-left"></span>
+              <svg class="dpad-arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="4 12 18 4 18 20"/>
+              </svg>
+            </button>
+
+            <!-- RIGHT TILE -->
+            <button class="dpad-tile dpad-right" id="dpad-right" data-dir="right" aria-label="Move Right">
+              <span class="dpad-orange-accent-right"></span>
+              <svg class="dpad-arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="20 12 6 4 6 20"/>
+              </svg>
+            </button>
+
+            <!-- DOWN TILE -->
+            <button class="dpad-tile dpad-down" id="dpad-down" data-dir="down" aria-label="Move Down">
+              <span class="dpad-orange-accent-bottom"></span>
+              <svg class="dpad-arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 20 4 6 20 6"/>
+              </svg>
+            </button>
+
+            <!-- Dark Inset Center Hub -->
+            <div class="dpad-center-hub"></div>
           </div>
         </div>
 
-        <!-- 2. MIDDLE SECTION: Centered Tactile Molded D-Pad Well -->
-        <div class="console-dpad-housing">
-          <div class="dpad-housing-label font-mono">DIRECTIONAL MATRIX</div>
-          <div class="dpad-well">
-            <div class="dpad-cross" id="dpad-cross">
-              <button class="dpad-btn up" id="dpad-up" data-dir="up" aria-label="Up">
-                <svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-              </button>
-              <button class="dpad-btn down" id="dpad-down" data-dir="down" aria-label="Down">
-                <svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-              </button>
-              <button class="dpad-btn left" id="dpad-left" data-dir="left" aria-label="Left">
-                <svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-              </button>
-              <button class="dpad-btn right" id="dpad-right" data-dir="right" aria-label="Right">
-                <svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
-              <div class="dpad-center"></div>
-            </div>
+        <!-- Center Deck: Minimal HUD Status readout & Mode Pill -->
+        <div class="cockpit-center-deck">
+          <div id="controller-mode-pill" class="cockpit-mode-pill mode-drive font-mono">DRIVE</div>
+          <div id="lcd-status-msg" class="cockpit-status-msg font-mono">WATCH BIG SCREEN FOR ROVER POSITION</div>
+        </div>
+
+        <!-- Right Controls: Inverted-Triangle Action Chassis (A, B, C) -->
+        <div class="cockpit-right-deck">
+          <div class="action-triangle-chassis">
+            <!-- Sci-Fi Corner Brackets with Orange Tabs -->
+            <span class="triangle-tab tab-left"></span>
+            <span class="triangle-tab tab-top"></span>
+            <span class="triangle-tab tab-right"></span>
+            <span class="triangle-tab tab-bottom"></span>
+
+            <!-- Button A: RED (Photo) -->
+            <button class="arcade-action-btn btn-arcade-a" id="btn-action-a" data-action="photo" aria-label="Button A">
+              <span class="arcade-ring-glow"></span>
+              <span class="arcade-bezel-border"></span>
+              <span class="arcade-inner-cap">
+                <span class="arcade-letter">A</span>
+              </span>
+            </button>
+
+            <!-- Button B: BLUE (Sample) -->
+            <button class="arcade-action-btn btn-arcade-b" id="btn-action-b" data-action="sample" aria-label="Button B">
+              <span class="arcade-ring-glow"></span>
+              <span class="arcade-bezel-border"></span>
+              <span class="arcade-inner-cap">
+                <span class="arcade-letter">B</span>
+              </span>
+            </button>
+
+            <!-- Button C: GREEN (Action / Confirm / Collect) -->
+            <button class="arcade-action-btn btn-arcade-c" id="btn-action-c" data-action="confirm" aria-label="Button C">
+              <span class="arcade-ring-glow"></span>
+              <span class="arcade-bezel-border"></span>
+              <span class="arcade-inner-cap">
+                <span class="arcade-letter">C</span>
+              </span>
+            </button>
           </div>
         </div>
 
-        <!-- 3. LOWER SECTION: Ergonomic Action Button Deck (A, B, C) -->
-        <div class="console-action-housing">
-          <div class="action-housing-label font-mono">MISSION ACTIONS</div>
-          <div class="action-cluster-vertical">
-            <!-- Button A: Photo Mode -->
-            <div class="button-well btn-a" id="well-a">
-              <button class="action-cap" id="btn-action-a" data-action="photo" aria-label="Button A Photo">
-                <span class="action-label-letter">A</span>
-                <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                <span class="action-sub-label">PHOTO</span>
-              </button>
-            </div>
-
-            <!-- Button B: Sample Mode -->
-            <div class="button-well btn-b" id="well-b">
-              <button class="action-cap" id="btn-action-b" data-action="sample" aria-label="Button B Sample">
-                <span class="action-label-letter">B</span>
-                <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31L4.67 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.73-2.8L14 9.31V2"/><line x1="8.5" x2="15.5" y1="2" y2="2"/></svg>
-                <span class="action-sub-label">SAMPLE</span>
-              </button>
-            </div>
-
-            <!-- Button C: Enter / Confirm Action -->
-            <div class="button-well btn-c" id="well-c">
-              <button class="action-cap" id="btn-action-c" data-action="confirm" aria-label="Button C Action">
-                <span class="action-label-letter">C</span>
-                <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-                <span class="action-sub-label">ACTION</span>
-              </button>
-            </div>
+        <!-- Cockpit Bottom Visor Frame (Hazard Stripes and Corner Brackets) -->
+        <div class="cockpit-bottom-bezel" aria-hidden="true">
+          <div class="bezel-bracket-left"></div>
+          <div class="bezel-hazard-stripes">
+            <span></span><span></span><span></span>
           </div>
-
-          <!-- Bottom Speaker Slits & Regulatory Stencil -->
-          <div class="console-chassis-bottom">
-            <div class="chassis-speaker-vents">
-              <span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <div class="chassis-model-tag font-mono">ITO // RECON VEHICLE CONTROLLER</div>
-          </div>
+          <div class="bezel-bracket-right"></div>
         </div>
       </div>
 
@@ -299,6 +407,39 @@
         <button id="btn-result-return" class="game-btn btn-primary btn-lg ctrl-btn-block" style="margin-top: 24px;">RETURN TO LOBBY</button>
       </div>
     </section>
+
+    <!-- CONTROLLER PROFILE SETTINGS MODAL (FOR BOTH PLAYER 1 & PLAYER 2 IN LOBBY) -->
+    <div id="ctrl-profile-modal" class="ctrl-modal-overlay hidden" aria-hidden="true">
+      <div class="ctrl-modal-backdrop"></div>
+      <div class="ctrl-modal-sheet font-mono">
+        <div class="ctrl-modal-header">
+          <div class="ctrl-modal-title">
+            <span class="ctrl-cyan-bullet" aria-hidden="true"></span>
+            <span>PILOT PROFILE & AVATAR</span>
+          </div>
+          <button id="btn-ctrl-profile-close" class="ctrl-modal-close-btn" type="button" aria-label="Close">X</button>
+        </div>
+
+        <div class="ctrl-modal-body">
+          <div class="ctrl-modal-field">
+            <label class="ctrl-label" for="input-ctrl-profile-name">PILOT CODENAME</label>
+            <input type="text" id="input-ctrl-profile-name" class="ctrl-input font-mono" maxlength="14" placeholder="CODENAME" autocomplete="off" />
+          </div>
+
+          <div class="ctrl-modal-field">
+            <label class="ctrl-label">CHOOSE ASTRONAUT AVATAR</label>
+            <div id="ctrl-profile-avatars-grid" class="ctrl-avatars-grid">
+              <!-- 10 real photographic portraits -->
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-modal-footer">
+          <button id="btn-ctrl-profile-cancel" class="game-btn btn-secondary btn-md font-mono" type="button">CANCEL</button>
+          <button id="btn-ctrl-profile-save" class="game-btn btn-primary btn-md font-mono" type="button">SAVE CHANGES</button>
+        </div>
+      </div>
+    </div>
 
   </main>
 

@@ -1281,6 +1281,32 @@ class EarthToMoonScene {
         break;
     }
   }
+
+  cleanup() {
+    if (this.group) {
+      if (this.group.parent) {
+        this.group.parent.remove(this.group);
+      }
+      this.group.traverse((child) => {
+        if (child.isMesh) {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+            else child.material.dispose();
+          }
+        }
+      });
+    }
+    this.station = null;
+    this.booster = null;
+    if (EngineInstance.scene) {
+      EngineInstance.scene.background = new THREE.Color(0x02040a);
+      EngineInstance.scene.fog = null;
+    }
+    if (EngineInstance.renderer) {
+      EngineInstance.renderer.setClearColor(0x02040a, 1);
+    }
+  }
 }
 
 export const EarthToMoonSceneInstance = new EarthToMoonScene();

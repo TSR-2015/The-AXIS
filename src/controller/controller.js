@@ -6,18 +6,37 @@
 
 import { Icons } from '../ui/Icons.js';
 
+export const ASTRONAUT_AVATARS = [
+  { id: 'astronaut_01', name: 'Astronaut EVA', img: '/avatars/astronaut_01.png' },
+  { id: 'commander_02', name: 'Mission Commander', img: '/avatars/commander_02.png' },
+  { id: 'scientist_03', name: 'Space Scientist', img: '/avatars/scientist_03.png' },
+  { id: 'rover_operator_04', name: 'Rover Operator', img: '/avatars/rover_operator_04.png' },
+  { id: 'satellite_engineer_05', name: 'Satellite Engineer', img: '/avatars/satellite_engineer_05.png' },
+  { id: 'planetary_explorer_06', name: 'Planetary Explorer', img: '/avatars/planetary_explorer_06.png' },
+  { id: 'mission_control_07', name: 'Flight Director', img: '/avatars/mission_control_07.png' },
+  { id: 'space_explorer_08', name: 'Deep Space EVA', img: '/avatars/space_explorer_08.png' },
+  { id: 'observatory_09', name: 'ISS Cosmonaut', img: '/avatars/observatory_09.png' },
+  { id: 'robotic_explorer_10', name: 'Shuttle Commander', img: '/avatars/robotic_explorer_10.png' }
+];
+
 class PhoneController {
   constructor() {
     this.ws = null;
-    this.roomId = null;
-    this.playerId = localStorage.getItem('in_the_outer_player_id') || null;
-    this.playerName = localStorage.getItem('in_the_outer_player_name') || null;
+    const urlParams = new URLSearchParams(window.location.search);
+    const pidParam = urlParams.get('pid');
+    this.playerId = pidParam || sessionStorage.getItem('in_the_outer_player_id') || null;
+    this.playerName = sessionStorage.getItem('in_the_outer_player_name') || localStorage.getItem('in_the_outer_player_name') || null;
+    this.avatarId = sessionStorage.getItem('in_the_outer_avatar_id') || localStorage.getItem('in_the_outer_avatar_id') || 'astronaut_01';
+    this.avatarUrl = `/avatars/${this.avatarId}.png`;
+    this.tempSelectedAvatarId = this.avatarId;
     this.playerNumber = 1;
 
     // Replicated Device State (AirConsole Custom Device State)
     this.state = {
       view: 'JOIN', // 'JOIN' | 'LOBBY' | 'MISSION_CONTROL' | 'PAUSED' | 'RESULTS'
       playerName: this.playerName || '',
+      avatarId: this.avatarId,
+      avatarUrl: this.avatarUrl,
       color: '#00f0ff',
       isReady: false,
       isHost: false,
@@ -37,6 +56,7 @@ class PhoneController {
     this.reconnectAttempts = 0;
     this.reconnectTimer = null;
     this.heartbeatTimer = null;
+    this.lastPingSent = 0;
 
     // DOM Elements Cache
     this.els = {};
@@ -46,14 +66,18 @@ class PhoneController {
 
   init() {
     this.cacheElements();
+    this.renderAvatarPickers();
     this.bindEvents();
+    this.initBattery();
     this.initFromUrlOrStorage();
   }
 
   cacheElements() {
-    // Top Strip
+    // Top Strip Cockpit HUD
     this.els.btnCtrlBack = document.getElementById('btn-ctrl-back-to-lobby');
     this.els.avatar = document.getElementById('player-avatar');
+    this.els.avatarImg = document.getElementById('player-avatar-img');
+    this.els.avatarInitials = document.getElementById('player-avatar-initials');
     this.els.playerNameDisplay = document.getElementById('player-name-display');
     this.els.playerHostBadge = document.getElementById('player-host-badge');
     this.els.playerSpectatorBadge = document.getElementById('player-spectator-badge');
@@ -62,6 +86,9 @@ class PhoneController {
     this.els.connectionLabel = document.getElementById('connection-label');
     this.els.roomCodeDisplay = document.getElementById('room-code-display');
     this.els.btnHardwarePause = document.getElementById('btn-hardware-pause');
+    this.els.pwrVal = document.getElementById('pwr-val');
+    this.els.sigVal = document.getElementById('sig-val');
+    this.els.batteryFill = document.getElementById('battery-level-fill');
 
     // Views
     this.views = {
@@ -77,13 +104,16 @@ class PhoneController {
     this.els.roomcodeInput = document.getElementById('roomcode-input');
     this.els.usernameInput = document.getElementById('username-input');
     this.els.colorSwatches = document.querySelectorAll('.ctrl-color-swatch');
+    this.els.joinAvatarsGrid = document.getElementById('ctrl-join-avatars');
     this.els.btnAuthJoin = document.getElementById('btn-auth-join');
     this.els.authErrorMsg = document.getElementById('auth-error-msg');
 
     // View 2: Lobby
     this.els.lobbyAvatar = document.getElementById('lobby-user-avatar');
+    this.els.lobbyAvatarImg = document.getElementById('lobby-user-avatar-img');
     this.els.lobbyName = document.getElementById('lobby-user-name');
     this.els.lobbyStatusText = document.getElementById('lobby-user-status-text');
+    this.els.btnCtrlProfileSettings = document.getElementById('btn-ctrl-profile-settings');
     this.els.btnToggleReady = document.getElementById('btn-toggle-ready');
     this.els.readyToggleIcon = document.getElementById('ready-toggle-icon');
     this.els.readyToggleText = document.getElementById('ready-toggle-text');
@@ -94,13 +124,21 @@ class PhoneController {
     this.els.btnHostNavMissions = document.getElementById('btn-host-nav-missions');
     this.els.btnHostNavHome = document.getElementById('btn-host-nav-home');
 
+    // Controller Profile Modal
+    this.els.ctrlProfileModal = document.getElementById('ctrl-profile-modal');
+    this.els.ctrlProfileNameInput = document.getElementById('input-ctrl-profile-name');
+    this.els.ctrlProfileCloseBtn = document.getElementById('btn-ctrl-profile-close');
+    this.els.ctrlProfileCancelBtn = document.getElementById('btn-ctrl-profile-cancel');
+    this.els.ctrlProfileSaveBtn = document.getElementById('btn-ctrl-profile-save');
+    this.els.profileAvatarsGrid = document.getElementById('ctrl-profile-avatars-grid');
+
     // View 3: Mission Control
     this.els.driverGamepadDeck = document.getElementById('driver-gamepad-deck');
     this.els.spectatorDeck = document.getElementById('spectator-deck');
     this.els.modePill = document.getElementById('controller-mode-pill');
     this.els.lcdStatusMsg = document.getElementById('lcd-status-msg');
     this.els.dpadCross = document.getElementById('dpad-cross');
-    this.els.dpadButtons = document.querySelectorAll('.dpad-btn');
+    this.els.dpadButtons = document.querySelectorAll('.dpad-tile, .dpad-btn');
     this.els.btnA = document.getElementById('btn-action-a');
     this.els.btnB = document.getElementById('btn-action-b');
     this.els.btnC = document.getElementById('btn-action-c');
@@ -116,6 +154,52 @@ class PhoneController {
     this.els.resultHeadline = document.getElementById('result-headline');
     this.els.resultScoreVal = document.getElementById('result-score-val');
     this.els.btnResultReturn = document.getElementById('btn-result-return');
+  }
+
+  renderAvatarPickers() {
+    // 1. Join View Grid
+    if (this.els.joinAvatarsGrid) {
+      this.els.joinAvatarsGrid.innerHTML = '';
+      ASTRONAUT_AVATARS.forEach(av => {
+        const card = document.createElement('div');
+        const isSelected = av.id === this.avatarId;
+        card.className = `ctrl-avatar-card ${isSelected ? 'selected' : ''}`;
+        card.dataset.id = av.id;
+        card.title = `${av.name}`;
+        card.innerHTML = `<img src="${av.img}" alt="${av.name}" />`;
+        card.addEventListener('click', () => {
+          this.avatarId = av.id;
+          this.avatarUrl = av.img;
+          this.state.avatarId = av.id;
+          this.state.avatarUrl = av.img;
+          try { localStorage.setItem('in_the_outer_avatar_id', av.id); } catch (_) {}
+          this.els.joinAvatarsGrid.querySelectorAll('.ctrl-avatar-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          this.vibrate(20);
+        });
+        this.els.joinAvatarsGrid.appendChild(card);
+      });
+    }
+
+    // 2. Profile Settings Modal Grid
+    if (this.els.profileAvatarsGrid) {
+      this.els.profileAvatarsGrid.innerHTML = '';
+      ASTRONAUT_AVATARS.forEach(av => {
+        const card = document.createElement('div');
+        const isSelected = av.id === (this.tempSelectedAvatarId || this.avatarId);
+        card.className = `ctrl-avatar-card ${isSelected ? 'selected' : ''}`;
+        card.dataset.id = av.id;
+        card.title = `${av.name}`;
+        card.innerHTML = `<img src="${av.img}" alt="${av.name}" />`;
+        card.addEventListener('click', () => {
+          this.tempSelectedAvatarId = av.id;
+          this.els.profileAvatarsGrid.querySelectorAll('.ctrl-avatar-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          this.vibrate(20);
+        });
+        this.els.profileAvatarsGrid.appendChild(card);
+      });
+    }
   }
 
   initFromUrlOrStorage() {
@@ -163,6 +247,11 @@ class PhoneController {
       }
     });
 
+    // Close profile settings modal if leaving lobby
+    if (viewName !== 'LOBBY' && this.els.ctrlProfileModal) {
+      this.els.ctrlProfileModal.classList.add('hidden');
+    }
+
     // Hardware pause button only available in active mission
     if (this.els.btnHardwarePause) {
       this.els.btnHardwarePause.classList.toggle('hidden', viewName !== 'MISSION_CONTROL');
@@ -180,7 +269,11 @@ class PhoneController {
 
     // 3. Top Strip Profile
     const initials = (s.playerName || 'PL').slice(0, 2).toUpperCase();
-    if (this.els.avatar) this.els.avatar.textContent = initials;
+    if (this.els.avatarImg) {
+      this.els.avatarImg.src = s.avatarUrl || `/avatars/${s.avatarId || 'astronaut_01'}.png`;
+    }
+    if (this.els.avatarInitials) this.els.avatarInitials.textContent = initials;
+    if (this.els.avatar && !this.els.avatarImg) this.els.avatar.textContent = initials;
     if (this.els.playerNameDisplay) this.els.playerNameDisplay.textContent = s.playerName || 'PILOT LINK';
 
     if (this.els.btnCtrlBack) {
@@ -206,6 +299,9 @@ class PhoneController {
     }
 
     // 4. View 2: Lobby Updates
+    if (this.els.lobbyAvatarImg) {
+      this.els.lobbyAvatarImg.src = s.avatarUrl || `/avatars/${s.avatarId || 'astronaut_01'}.png`;
+    }
     if (this.els.lobbyAvatar) this.els.lobbyAvatar.textContent = initials;
     if (this.els.lobbyName) this.els.lobbyName.textContent = s.playerName || 'PILOT';
     if (this.els.lobbyStatusText) {
@@ -294,6 +390,12 @@ class PhoneController {
   connectToRoom(roomId, playerName) {
     this.roomId = (roomId || '').toUpperCase().trim();
     this.playerName = (playerName || '').toUpperCase().trim();
+    this.state.playerName = this.playerName;
+    try {
+      if (this.playerName) {
+        localStorage.setItem('in_the_outer_player_name', this.playerName);
+      }
+    } catch (_) {}
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -326,6 +428,8 @@ class PhoneController {
         playerId: this.playerId,
         payload: {
           name: this.playerName,
+          avatarId: this.state.avatarId,
+          avatarUrl: this.state.avatarUrl,
           color: this.state.color
         }
       });
@@ -334,7 +438,22 @@ class PhoneController {
     this.ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
-        if (msg.type === 'PONG') return;
+        if (msg.type === 'PONG') {
+          if (this.lastPingSent > 0) {
+            const latency = Math.max(1, Math.round(performance.now() - this.lastPingSent));
+            if (this.els.sigVal) {
+              this.els.sigVal.textContent = `${latency}ms`;
+              if (latency < 80) {
+                this.els.sigVal.className = 'telem-val-cyan';
+              } else if (latency < 200) {
+                this.els.sigVal.className = 'telem-val-gold';
+              } else {
+                this.els.sigVal.className = 'telem-val-red';
+              }
+            }
+          }
+          return;
+        }
         this.handleMessage(msg);
       } catch (err) {
         console.error('[AirConsole Controller] Parse error:', err);
@@ -366,17 +485,50 @@ class PhoneController {
 
   startHeartbeat() {
     this.stopHeartbeat();
+    this.lastPingSent = 0;
+    // Send immediate ping
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.lastPingSent = performance.now();
+      this.send({ type: 'PING' });
+    }
     this.heartbeatTimer = setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.lastPingSent = performance.now();
         this.send({ type: 'PING' });
       }
-    }, 20000);
+    }, 4000);
   }
 
   stopHeartbeat() {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
+    }
+  }
+
+  initBattery() {
+    const updateBattery = (battery) => {
+      const level = Math.round(battery.level * 100);
+      const isCharging = battery.charging;
+      if (this.els.pwrVal) {
+        this.els.pwrVal.textContent = isCharging ? `${level}% CHG` : `${level}%`;
+      }
+      if (this.els.batteryFill) {
+        const barWidth = Math.max(2, Math.round(10 * (level / 100)));
+        this.els.batteryFill.setAttribute('width', `${barWidth}`);
+      }
+    };
+
+    if ('getBattery' in navigator) {
+      navigator.getBattery().then((battery) => {
+        updateBattery(battery);
+        battery.addEventListener('levelchange', () => updateBattery(battery));
+        battery.addEventListener('chargingchange', () => updateBattery(battery));
+      }).catch(() => {
+        if (this.els.pwrVal) this.els.pwrVal.textContent = '98%';
+      });
+    } else {
+      if (this.els.pwrVal) this.els.pwrVal.textContent = '98%';
     }
   }
 
@@ -396,8 +548,12 @@ class PhoneController {
         this.playerNumber = player.playerNumber;
 
         // Persist session credentials for 60s grace reconnects
-        localStorage.setItem('in_the_outer_player_id', this.playerId);
-        localStorage.setItem('in_the_outer_player_name', this.playerName);
+        try {
+          sessionStorage.setItem('in_the_outer_player_id', this.playerId);
+          sessionStorage.setItem('in_the_outer_player_name', this.playerName);
+          localStorage.setItem('in_the_outer_player_id', this.playerId);
+          localStorage.setItem('in_the_outer_player_name', this.playerName);
+        } catch (_) {}
 
         // Always restore resting view to 'LOBBY' on join/rejoin - never auto-reopens controller
         this.state = {
@@ -444,18 +600,10 @@ class PhoneController {
       case 'CONTROLLERS_VIEW_CHANGED': {
         console.log('[AirConsole Controller] View switched by Screen:', msg.view);
         if (msg.view === 'MISSION_CONTROL') {
-          if (this.state.isHost) {
-            // When mission starts: Host remains in Host role; Player 2 goes to mobile controller
-            this.state.view = 'LOBBY';
-            if (this.els.lobbyStatusText) {
-              this.els.lobbyStatusText.textContent = 'HOSTING ROVER MISSION';
-            }
-          } else {
-            this.state.view = 'MISSION_CONTROL';
-            try {
-              window.history.pushState({ view: 'MISSION_CONTROL' }, '');
-            } catch (_) {}
-          }
+          this.state.view = 'MISSION_CONTROL';
+          try {
+            window.history.pushState({ view: 'MISSION_CONTROL' }, '');
+          } catch (_) {}
         } else {
           this.state.view = msg.view || 'LOBBY';
         }
@@ -579,22 +727,36 @@ class PhoneController {
   }
 
   setConnectionIndicator(status) {
-    if (!this.els.connectionLed || !this.els.connectionLabel) return;
+    if (!this.els.connectionLed) return;
     if (status === 'ONLINE') {
       this.els.connectionLed.style.backgroundColor = '#35d07f';
       this.els.connectionLed.style.boxShadow = '0 0 8px rgba(53, 208, 127, 0.8)';
-      this.els.connectionLabel.textContent = 'ONLINE';
-      this.els.connectionLabel.style.color = '#35d07f';
+      if (this.els.connectionLabel) {
+        this.els.connectionLabel.textContent = 'ONLINE';
+        this.els.connectionLabel.style.color = '#35d07f';
+      }
+      if (this.els.sigVal && (this.els.sigVal.textContent === 'OFFLINE' || this.els.sigVal.textContent === '--')) {
+        this.els.sigVal.textContent = 'LIVE';
+        this.els.sigVal.className = 'telem-val-cyan';
+      }
     } else if (status === 'CONNECTING') {
       this.els.connectionLed.style.backgroundColor = '#ffc857';
       this.els.connectionLed.style.boxShadow = '0 0 8px rgba(255, 200, 87, 0.8)';
-      this.els.connectionLabel.textContent = 'LINKING';
-      this.els.connectionLabel.style.color = '#ffc857';
+      if (this.els.connectionLabel) {
+        this.els.connectionLabel.textContent = 'LINKING';
+        this.els.connectionLabel.style.color = '#ffc857';
+      }
     } else {
       this.els.connectionLed.style.backgroundColor = '#ef4444';
       this.els.connectionLed.style.boxShadow = '0 0 8px rgba(239, 68, 68, 0.8)';
-      this.els.connectionLabel.textContent = 'OFFLINE';
-      this.els.connectionLabel.style.color = '#ef4444';
+      if (this.els.connectionLabel) {
+        this.els.connectionLabel.textContent = 'OFFLINE';
+        this.els.connectionLabel.style.color = '#ef4444';
+      }
+      if (this.els.sigVal) {
+        this.els.sigVal.textContent = 'OFFLINE';
+        this.els.sigVal.className = 'telem-val-red';
+      }
     }
   }
 
@@ -626,7 +788,24 @@ class PhoneController {
           return;
         }
 
+        // Request landscape orientation lock on mobile
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (_) {}
+
         this.connectToRoom(room, name);
+      });
+    }
+
+    // Force Horizontal Toggle Button (for portrait orientation override)
+    const btnForceHoriz = document.getElementById('btn-force-horizontal');
+    if (btnForceHoriz) {
+      btnForceHoriz.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.body.classList.toggle('force-horizontal');
+        this.vibrate(25);
       });
     }
 
@@ -646,6 +825,87 @@ class PhoneController {
         e.preventDefault();
         this.vibrate(30);
         this.setState({ isReady: !this.state.isReady });
+      });
+    }
+
+    // Controller Profile Settings Modal (For both Player 1 and Player 2 in lobby)
+    if (this.els.btnCtrlProfileSettings) {
+      this.els.btnCtrlProfileSettings.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.tempSelectedAvatarId = this.state.avatarId || this.avatarId;
+        if (this.els.ctrlProfileNameInput) {
+          this.els.ctrlProfileNameInput.value = this.state.playerName || this.playerName || '';
+        }
+        this.renderAvatarPickers();
+        if (this.els.ctrlProfileModal) {
+          this.els.ctrlProfileModal.classList.remove('hidden');
+        }
+        this.vibrate(25);
+      });
+    }
+
+    const closeProfileModal = () => {
+      if (this.els.ctrlProfileModal) {
+        this.els.ctrlProfileModal.classList.add('hidden');
+      }
+    };
+
+    if (this.els.ctrlProfileCloseBtn) {
+      this.els.ctrlProfileCloseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeProfileModal();
+      });
+    }
+
+    if (this.els.ctrlProfileCancelBtn) {
+      this.els.ctrlProfileCancelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeProfileModal();
+      });
+    }
+
+    if (this.els.ctrlProfileSaveBtn) {
+      this.els.ctrlProfileSaveBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const newName = (this.els.ctrlProfileNameInput?.value || '').toUpperCase().trim();
+        if (newName) {
+          this.playerName = newName;
+          this.state.playerName = newName;
+          try { localStorage.setItem('in_the_outer_player_name', newName); } catch (_) {}
+        }
+        if (this.tempSelectedAvatarId) {
+          this.avatarId = this.tempSelectedAvatarId;
+          this.avatarUrl = `/avatars/${this.avatarId}.png`;
+          this.state.avatarId = this.avatarId;
+          this.state.avatarUrl = this.avatarUrl;
+          try { localStorage.setItem('in_the_outer_avatar_id', this.avatarId); } catch (_) {}
+        }
+
+        closeProfileModal();
+        this.renderFromState();
+        this.vibrate(40);
+
+        // Transmit updated profile to server & room
+        this.send({
+          type: 'PROFILE_UPDATE',
+          roomId: this.roomId,
+          userId: this.playerId,
+          profile: {
+            name: this.state.playerName,
+            avatarId: this.state.avatarId,
+            avatarUrl: this.state.avatarUrl
+          }
+        });
+        this.send({
+          type: 'SET_STATE',
+          roomId: this.roomId,
+          playerId: this.playerId,
+          state: {
+            playerName: this.state.playerName,
+            avatarId: this.state.avatarId,
+            avatarUrl: this.state.avatarUrl
+          }
+        });
       });
     }
 
@@ -762,7 +1022,7 @@ class PhoneController {
         this.vibrate(20);
         const dirs = this.calculateDirection(e.clientX, e.clientY);
         if (dirs.size === 0 && e.target) {
-          const btn = e.target.closest('.dpad-btn');
+          const btn = e.target.closest('.dpad-tile, .dpad-btn');
           if (btn && btn.dataset.dir) dirs.add(btn.dataset.dir);
         }
         this.updateActiveDirections(dirs);
@@ -966,8 +1226,11 @@ class PhoneController {
     this.activeDirections = new Set(newDirs);
 
     // Update D-Pad visual states
-    if (this.els.dpadButtons) {
-      this.els.dpadButtons.forEach(btn => {
+    const btns = (this.els.dpadButtons && this.els.dpadButtons.length > 0)
+      ? this.els.dpadButtons
+      : document.querySelectorAll('.dpad-tile, .dpad-btn');
+    if (btns) {
+      btns.forEach(btn => {
         const d = btn.dataset.dir;
         btn.classList.toggle('pressed', this.activeDirections.has(d));
       });
@@ -1005,8 +1268,11 @@ class PhoneController {
     this.dpadPointerId = null;
     if (this.activeDirections.size > 0) {
       this.activeDirections.clear();
-      if (this.els.dpadButtons) {
-        this.els.dpadButtons.forEach(btn => btn.classList.remove('pressed'));
+      const btns = (this.els.dpadButtons && this.els.dpadButtons.length > 0)
+        ? this.els.dpadButtons
+        : document.querySelectorAll('.dpad-tile, .dpad-btn');
+      if (btns) {
+        btns.forEach(btn => btn.classList.remove('pressed'));
       }
       this.sendRoverStop();
     }
@@ -1057,7 +1323,11 @@ class PhoneController {
   }
 }
 
-// Instantiate on DOM load
-window.addEventListener('DOMContentLoaded', () => {
-  new PhoneController();
-});
+// Instantiate on DOM load or immediately if document is already ready
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => {
+    window.ctrl = new PhoneController();
+  });
+} else {
+  window.ctrl = new PhoneController();
+}

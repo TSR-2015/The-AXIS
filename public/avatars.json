@@ -1,0 +1,92 @@
+[
+  {
+    "id": "astronaut_01",
+    "name": "Astronaut",
+    "role": "EVA Specialist",
+    "image": "/avatars/astronaut_01.png",
+    "description": "Primary EVA exploration specialist with gold solar-shielded pressure visor.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "commander_02",
+    "name": "Mission Commander",
+    "role": "Flight Lead",
+    "image": "/avatars/commander_02.png",
+    "description": "Tactical expedition flight director with high-orbit telemetry array.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "scientist_03",
+    "name": "Space Scientist",
+    "role": "Astrophysicist",
+    "image": "/avatars/scientist_03.png",
+    "description": "Heliospheric and coronal spectroscopic instrumentation specialist.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "rover_operator_04",
+    "name": "Rover Operator",
+    "role": "Surface Pilot",
+    "image": "/avatars/rover_operator_04.png",
+    "description": "Teleoperational surface rover navigator with polarized terrain HUD.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "satellite_engineer_05",
+    "name": "Satellite Engineer",
+    "role": "Orbital Systems",
+    "image": "/avatars/satellite_engineer_05.png",
+    "description": "Keplerian orbital dynamics and deep-space telemetry engineer.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "planetary_explorer_06",
+    "name": "Planetary Explorer",
+    "role": "Surface Geologist",
+    "image": "/avatars/planetary_explorer_06.png",
+    "description": "Jezero crater regolith sampling and mineralogy specialist.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "mission_control_07",
+    "name": "Mission Control",
+    "role": "CapCom Operator",
+    "image": "/avatars/mission_control_07.png",
+    "description": "Ground station communications director and trajectory monitor.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "space_explorer_08",
+    "name": "Space Suit Explorer",
+    "role": "Deep Space Pioneer",
+    "image": "/avatars/space_explorer_08.png",
+    "description": "Heavy planetary ingress suit pilot for extreme radiation environments.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "observatory_09",
+    "name": "Observatory Specialist",
+    "role": "Deep Sky Observer",
+    "image": "/avatars/observatory_09.png",
+    "description": "Cryogenic infrared sensor operator stationed at Lagrange Point 2.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  },
+  {
+    "id": "robotic_explorer_10",
+    "name": "Robotic Explorer",
+    "role": "Autonomous Drone AI",
+    "image": "/avatars/robotic_explorer_10.png",
+    "description": "Autonomous cybernetic recon platform with multi-band optical sensors.",
+    "source": "In The Outer Aerospace Asset System",
+    "license": "CC0 1.0 Universal / Public Domain Dedication"
+  }
+]

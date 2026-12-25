@@ -390,8 +390,10 @@ class Mission6UI {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.remove('hidden');
-    if (id.includes('modal') || id.includes('card')) {
+    if (id.includes('modal') || id.includes('card') || id.includes('briefing')) {
       el.style.display = 'flex';
+    } else {
+      el.style.display = '';
     }
   }
 

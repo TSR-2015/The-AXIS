@@ -10,6 +10,7 @@ import { MarsRoverMissionInstance } from '../missions/MarsRoverMission.js';
 import { AudioInstance } from '../managers/AudioManager.js';
 import { UIInstance } from '../ui/UIManager.js';
 import { Icons } from '../ui/Icons.js';
+import { ProfileInstance } from '../managers/ProfileManager.js';
 
 class MultiplayerManager {
   constructor() {
@@ -40,6 +41,90 @@ class MultiplayerManager {
 
   init() {
     this.connectWebSocket();
+    this.setupLobbyListeners();
+  }
+
+  setupLobbyListeners() {
+    // URL copy button
+    const copyBtn = document.getElementById('btn-lobby-copy');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        if (!this.controllerUrl) return;
+        try {
+          navigator.clipboard.writeText(this.controllerUrl);
+          const copyText = document.getElementById('lobby-copy-text');
+          if (copyText) {
+            copyText.textContent = 'COPIED!';
+            setTimeout(() => {
+              copyText.textContent = 'COPY';
+            }, 2000);
+          }
+          AudioInstance.playClick();
+        } catch (e) {
+          console.warn('[MultiplayerManager] Copy failed:', e);
+        }
+      });
+    }
+
+    // Top navigation buttons
+    const backNav = document.getElementById('btn-lobby-back-nav');
+    if (backNav) {
+      backNav.addEventListener('click', () => {
+        AudioInstance.playClick();
+        GameStateInstance.changeState('LANDING');
+      });
+    }
+
+    const exitNav = document.getElementById('btn-lobby-exit-nav');
+    if (exitNav) {
+      exitNav.addEventListener('click', () => {
+        AudioInstance.playClick();
+        GameStateInstance.changeState('LANDING');
+      });
+    }
+
+    // Enlarged QR modal trigger & inside [X] close button
+    const qrBox = document.querySelector('.qr-bracket-box');
+    const qrModal = document.getElementById('qr-enlarged-modal');
+    const qrCloseBtn = document.getElementById('btn-qr-enlarged-close');
+    const qrEnlargedCanvas = document.getElementById('qr-enlarged-canvas');
+    const qrEnlargedRoom = document.getElementById('qr-enlarged-room-code');
+
+    const openEnlargedQR = () => {
+      if (!qrModal) return;
+      if (qrEnlargedRoom) qrEnlargedRoom.textContent = this.roomId || '----';
+      if (qrEnlargedCanvas && this.controllerUrl) {
+        QRCode.toCanvas(qrEnlargedCanvas, this.controllerUrl, {
+          width: 240,
+          margin: 1,
+          color: { dark: '#030712', light: '#ffffff' }
+        }, (err) => {
+          if (err) console.warn('[MultiplayerManager] Enlarged QR rendering error:', err);
+        });
+      }
+      qrModal.classList.add('active');
+      qrModal.setAttribute('aria-hidden', 'false');
+      AudioInstance.playClick();
+    };
+
+    const closeEnlargedQR = () => {
+      if (!qrModal) return;
+      qrModal.classList.remove('active');
+      qrModal.setAttribute('aria-hidden', 'true');
+      AudioInstance.playClick();
+    };
+
+    if (qrBox) {
+      qrBox.style.cursor = 'pointer';
+      qrBox.setAttribute('title', 'Click to enlarge QR code');
+      qrBox.addEventListener('click', openEnlargedQR);
+    }
+    if (qrCloseBtn) qrCloseBtn.addEventListener('click', closeEnlargedQR);
+    if (qrModal) {
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) closeEnlargedQR();
+      });
+    }
   }
 
   getWebSocketUrl() {
@@ -208,6 +293,24 @@ class MultiplayerManager {
         break;
       }
 
+      case 'PLAYER_PROFILE_UPDATED': {
+        const { playerId, profile } = msg;
+        const pl = this.players.find(p => p.id === playerId);
+        if (pl && profile) {
+          pl.name = profile.name;
+          pl.avatarId = profile.avatarId;
+          pl.avatarUrl = profile.avatarUrl;
+          if (pl.state) {
+            pl.state.playerName = profile.name;
+            pl.state.avatarId = profile.avatarId;
+            pl.state.avatarUrl = profile.avatarUrl;
+          }
+        }
+        this.updateLobbyUI();
+        MarsRoverMissionInstance.setMultiplayerPlayers(this.players);
+        break;
+      }
+
       case 'PLAYER_LEFT': {
         console.log(`[MultiplayerManager] Player left:`, msg.playerId);
         this.updateRoomState(room);
@@ -223,6 +326,8 @@ class MultiplayerManager {
       }
 
       case 'MASTER_NAVIGATE': {
+        const action = msg.action || msg.payload?.action;
+        const target = msg.target || msg.payload?.target;
         console.log(`[MultiplayerManager] Executing Master navigation: ${action} -> ${target}`);
         this.executeMasterNavigation(action, target);
         break;
@@ -308,8 +413,12 @@ class MultiplayerManager {
     }
   }
 
+  get isMaster() {
+    return true; // The Big Screen has master launch authority
+  }
+
   updateLobbyUI() {
-    // 1. Room Code Banner
+    // 1. Room Code Banner & URL
     const codeEl = document.getElementById('lobby-room-code');
     if (codeEl) codeEl.textContent = this.roomId || '----';
 
@@ -331,7 +440,7 @@ class MultiplayerManager {
         width: 180,
         margin: 1,
         color: {
-          dark: '#050817',
+          dark: '#030712',
           light: '#ffffff'
         }
       }, (err) => {
@@ -339,66 +448,147 @@ class MultiplayerManager {
       });
     }
 
-    // 2. Players list in lobby rendered from Replicated State Mirror
-    const rosterEl = document.getElementById('lobby-players-list');
-    const waitingText = document.getElementById('lobby-waiting-status');
+    // 2. Map players into the 4-Player + Spectators Strip
+    const hostPlayer = this.players.find(p => p.id === this.masterPlayerId || p.isMaster) || this.players[0];
+    const nonHostPlayers = this.players.filter(p => p !== hostPlayer);
+    const player2 = nonHostPlayers[0];
+    const player3 = nonHostPlayers[1];
+    const player4 = nonHostPlayers[2];
 
-    if (rosterEl) {
-      rosterEl.innerHTML = '';
-      if (this.players.length === 0) {
-        rosterEl.innerHTML = `
-          <div class="lobby-empty-slot">
-            <span class="slot-icon">${Icons.timer(20)}</span>
-            <span>WAITING FOR PLAYERS TO CONNECT CONTROLLERS...</span>
-          </div>
-        `;
-      } else {
-        this.players.forEach(p => {
-          const pState = this.stateMirror.players[p.id] || p.state || {};
-          const pColor = pState.color || '#00f0ff';
-          const initials = (p.name || 'PL').slice(0, 2).toUpperCase();
-          const isHost = p.id === this.masterPlayerId || p.isMaster;
-          const isReady = !!pState.isReady;
-          const isSpectating = pState.role === 'spectator';
+    // Update Player 1 (Host) Card
+    const p1NameEl = document.getElementById('lobby-p1-name');
+    const p1StatusEl = document.getElementById('lobby-p1-status');
+    const p1AvatarImg = document.getElementById('lobby-p1-avatar-img');
+    const p1DotEl = document.getElementById('lobby-p1-dot');
 
-          const card = document.createElement('div');
-          card.className = `lobby-player-card ${isHost ? 'master' : ''}`;
-          card.innerHTML = `
-            <div class="lobby-avatar" style="background: radial-gradient(circle at 35% 30%, ${pColor} 0%, #070c20 100%); border-color: ${pColor};">
-              ${initials}
-            </div>
-            <div class="lobby-pinfo">
-              <div class="lobby-pname">
-                <span style="color: ${pColor}; font-weight: 800;">${p.name}</span>
-                ${isHost ? `<span class="badge-master">${Icons.star(12, 'star-gold')} HOST</span>` : ''}
-                ${isSpectating ? `<span class="badge-spectator">SPECTATOR</span>` : ''}
-              </div>
-              <div class="lobby-prole font-mono">
-                PLAYER 0${p.playerNumber} // ${isReady ? 'READY' : 'NOT READY'}
-              </div>
-            </div>
-            <div class="lobby-pstatus ${p.connected ? 'online' : 'offline'} font-mono">
-              ${p.connected
-                ? (isReady ? `${Icons.check(12)} READY` : `${Icons.circleDot(10)} CONNECTED`)
-                : `${Icons.circle(10)} RECONNECTING...`
-              }
-            </div>
-          `;
-          rosterEl.appendChild(card);
-        });
+    if (hostPlayer) {
+      const p1State = this.stateMirror.players[hostPlayer.id] || hostPlayer.state || {};
+      const isReady = !!p1State.isReady;
+      if (p1NameEl) p1NameEl.textContent = hostPlayer.name || 'PILOT 01';
+      if (p1AvatarImg) {
+        p1AvatarImg.src = hostPlayer.avatarUrl || '/avatars/astronaut_01.png';
+      }
+      if (p1StatusEl) {
+        p1StatusEl.textContent = hostPlayer.connected ? (isReady ? 'SYSTEM READY' : 'CONTROLLER CONNECTED') : 'RECONNECTING...';
+        p1StatusEl.style.color = hostPlayer.connected ? (isReady ? '#10b981' : '#38bdf8') : '#f59e0b';
+      }
+      if (p1DotEl) {
+        p1DotEl.className = `avatar-dot ${hostPlayer.connected ? (isReady ? 'online' : 'ready') : 'waiting'}`;
+      }
+    } else {
+      const localProfile = ProfileInstance.getProfile();
+      if (p1NameEl) p1NameEl.textContent = localProfile ? localProfile.name.toUpperCase() : 'HOST PILOT';
+      if (p1AvatarImg) {
+        p1AvatarImg.src = (localProfile && localProfile.avatarUrl) ? localProfile.avatarUrl : '/avatars/astronaut_01.png';
+      }
+      if (p1StatusEl) {
+        p1StatusEl.textContent = 'SCAN QR CODE OR CONNECT SECONDARY';
+        p1StatusEl.style.color = '#64748b';
+      }
+      if (p1DotEl) {
+        p1DotEl.className = 'avatar-dot ready';
       }
     }
 
-    if (waitingText) {
-      if (this.players.length === 0) {
-        waitingText.textContent = "WAITING FOR PLAYERS...";
+    // Helper for rendering non-host player slots (P2, P3, P4)
+    const updatePlayerSlot = (prefix, playerObj, defaultName, defaultAvatar, badgeClass) => {
+      const card = document.getElementById(`lobby-card-${prefix}`);
+      const nameEl = document.getElementById(`lobby-${prefix}-name`);
+      const badgeEl = document.getElementById(`lobby-${prefix}-badge`);
+      const statusEl = document.getElementById(`lobby-${prefix}-status`);
+      const dotEl = document.getElementById(`lobby-${prefix}-dot`);
+      const avatarImg = document.getElementById(`lobby-${prefix}-avatar-img`);
+
+      if (playerObj) {
+        const pState = this.stateMirror.players[playerObj.id] || playerObj.state || {};
+        const isReady = !!pState.isReady;
+
+        if (card) {
+          card.classList.remove('waiting');
+          card.classList.add('active');
+        }
+        if (nameEl) nameEl.textContent = playerObj.name || defaultName;
+        if (avatarImg) {
+          avatarImg.src = playerObj.avatarUrl || defaultAvatar;
+        }
+        if (badgeEl) {
+          badgeEl.textContent = isReady ? 'READY' : 'JOINED';
+          badgeEl.className = isReady ? `badge-pill ${badgeClass}` : 'badge-pill gray';
+        }
+        if (statusEl) {
+          statusEl.textContent = playerObj.connected ? (isReady ? 'READY / WAITING FOR HOST' : 'CONTROLLER CONNECTED') : 'RECONNECTING...';
+          statusEl.style.color = playerObj.connected ? (isReady ? '#10b981' : '#f59e0b') : '#ef4444';
+        }
+        if (dotEl) {
+          dotEl.className = `avatar-dot ${playerObj.connected ? (isReady ? 'online' : 'ready') : 'waiting'}`;
+        }
       } else {
-        const count = this.players.length;
-        const hostPlayer = this.players.find(p => p.id === this.masterPlayerId || p.isMaster);
-        const hostName = hostPlayer ? hostPlayer.name : 'HOST';
-        waitingText.textContent = `${count} CONTROLLER${count > 1 ? 'S' : ''} CONNECTED — WAITING FOR ${hostName} TO START`;
+        if (card) {
+          card.classList.add('waiting');
+          card.classList.remove('active');
+        }
+        if (nameEl) nameEl.textContent = defaultName;
+        if (avatarImg) {
+          avatarImg.src = defaultAvatar;
+        }
+        if (badgeEl) {
+          badgeEl.textContent = 'WAITING';
+          badgeEl.className = 'badge-pill gray';
+        }
+        if (statusEl) {
+          statusEl.textContent = 'READY / WAITING FOR HOST';
+          statusEl.style.color = '#64748b';
+        }
+        if (dotEl) {
+          dotEl.className = 'avatar-dot waiting';
+        }
+      }
+    };
+
+    // Update Player 2 (Amber/Gold)
+    updatePlayerSlot('p2', player2, 'PLAYER 02', '/avatars/commander_02.png', 'amber');
+
+    // Update Player 3 (Violet)
+    updatePlayerSlot('p3', player3, 'PLAYER 03', '/avatars/scientist_03.png', 'violet');
+
+    // Update Player 4 (Emerald)
+    updatePlayerSlot('p4', player4, 'PLAYER 04', '/avatars/rover_operator_04.png', 'emerald');
+
+    // Update Spectators Card
+    const specCountEl = document.getElementById('lobby-spectators-count');
+    if (specCountEl) {
+      const spectatorCount = Math.max(0, this.players.length - 4);
+      specCountEl.textContent = `${spectatorCount}`;
+    }
+
+    // Update Start Button state (Host launch authority rule)
+    const startBtn = document.getElementById('btn-lobby-start');
+    if (startBtn) {
+      if (this.players.length === 0) {
+        startBtn.style.opacity = '0.7';
+        startBtn.title = 'Waiting for players to connect';
+      } else {
+        startBtn.style.opacity = '1';
+        startBtn.title = 'Start Rover Mission';
       }
     }
+  }
+
+  updateLocalProfile(profile) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && profile) {
+      this.send({
+        type: 'PROFILE_UPDATE',
+        roomId: this.roomId,
+        userId: profile.id,
+        profile: {
+          name: profile.name,
+          avatarId: profile.avatarId,
+          avatarUrl: profile.avatarUrl,
+          interests: profile.interests
+        }
+      });
+    }
+    this.updateLobbyUI();
   }
 
   setActivePlayers(count) {

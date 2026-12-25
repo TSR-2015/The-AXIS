@@ -1,3 +1,5 @@
+import { ProfileInstance } from './ProfileManager.js';
+
 class ProgressManager {
   constructor() {
     this.storageKey = 'in_the_outer_mission_progress';
@@ -75,6 +77,19 @@ class ProgressManager {
 
       this.saveProgressData(data);
       this.progress = data;
+
+      // Event-based user history persistence to users.json
+      const titles = {
+        mission_1: 'Solar Orbiter',
+        mission_2: 'Moon Mission',
+        mission_3: 'Mars Rover',
+        mission_4: 'Hayabusa / Rosetta',
+        mission_5: 'Asteroid - Huygens',
+        mission_6: 'Telescope'
+      };
+      try {
+        ProfileInstance.recordMissionComplete(missionId, titles[missionId] || missionId, score);
+      } catch (e) {}
     }
   }
 

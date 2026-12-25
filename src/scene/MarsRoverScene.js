@@ -106,6 +106,36 @@ class MarsRoverScene {
 
   cleanup() {
     EngineInstance.setCustomRenderCallback(null);
+    if (EngineInstance.renderer) {
+      try {
+        EngineInstance.renderer.setScissorTest(false);
+        EngineInstance.renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+      } catch (_) {}
+    }
+    if (this.group) {
+      if (this.group.parent) {
+        this.group.parent.remove(this.group);
+      }
+      this.group.traverse((child) => {
+        if (child.isMesh) {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+            else child.material.dispose();
+          }
+        }
+      });
+    }
+    this.sampleBeacons = [];
+    this.greenSoilMeshes = [];
+    this.rovers = {};
+    if (EngineInstance.scene) {
+      EngineInstance.scene.background = new THREE.Color(0x02040a);
+      EngineInstance.scene.fog = null;
+    }
+    if (EngineInstance.renderer) {
+      EngineInstance.renderer.setClearColor(0x02040a, 1);
+    }
   }
 
   // PROCEDURAL MARS TERRAIN WITH 4 REGIONS & HEIGHTFIELD

@@ -11,6 +11,10 @@ import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
 import { TelescopeMissionInstance } from '../missions/TelescopeMission.js';
 import { TelescopeVisualsInstance } from '../scene/TelescopeVisuals.js';
 import { MultiplayerInstance } from '../network/MultiplayerManager.js';
+import { AboutPaperScene } from './AboutPaperScene.js';
+import { ProfileInstance } from '../managers/ProfileManager.js';
+import { InputManagerInstance } from '../core/InputManager.js';
+import gsap from 'gsap';
 import { Icons } from './Icons.js';
 
 class UIManager {
@@ -25,18 +29,32 @@ class UIManager {
     this.sliderSpeed = 50;
     this.targetZoneLeft = 35;
     this.targetZoneWidth = 25;
+    this.aboutPaperScene = null;
   }
 
   init() {
+    ProfileInstance.init();
+    ProfileInstance.onProfileChange = (prof) => {
+      MultiplayerInstance.updateLocalProfile(prof);
+    };
+
+    this.aboutPaperScene = new AboutPaperScene();
+    this.aboutPaperScene.init('about-paper-modal');
+
+    this.setupLandingListeners();
     this.setupMenuListeners();
     this.setupAudioListeners();
     this.setupSatelliteSelection();
     this.setupDashboardListeners();
     this.setupProgressScreenListeners();
+    this.setupPCSettingsListeners();
     if (typeof this.setupEarthMoonMissionListeners === 'function') {
       this.setupEarthMoonMissionListeners();
     }
     this.setupMarsMissionListeners();
+    this.setupMissionBriefingListeners();
+    this.setupProfileModalListeners();
+    this.setupPauseModalListeners();
 
     // Universal Hover Sound for interactive elements
     window.addEventListener('mouseover', (e) => {
@@ -75,13 +93,26 @@ class UIManager {
       GameStateInstance.changeState('PROGRESS');
     });
     bindBtn('btn-mode-multi', () => {
-      GameStateInstance.isMultiplayer = true;
-      GameStateInstance.changeState('LOBBY');
-      MultiplayerInstance.setControllersView('LOBBY');
+      ProfileInstance.requireProfile(() => {
+        GameStateInstance.isMultiplayer = true;
+        GameStateInstance.changeState('LOBBY');
+        MultiplayerInstance.setControllersView('LOBBY');
+      });
     });
     bindBtn('btn-lobby-back', () => {
       MultiplayerInstance.setControllersView('LOBBY');
       GameStateInstance.changeState('LANDING');
+    });
+    bindBtn('btn-lobby-back-nav', () => {
+      MultiplayerInstance.setControllersView('LOBBY');
+      GameStateInstance.changeState('LANDING');
+    });
+    bindBtn('btn-lobby-exit-nav', () => {
+      MultiplayerInstance.setControllersView('LOBBY');
+      GameStateInstance.changeState('LANDING');
+    });
+    bindBtn('btn-lobby-settings-nav', () => {
+      this.openPCSettingsModal();
     });
     bindBtn('btn-lobby-start', () => {
       MultiplayerInstance.setActivePlayers(2);
@@ -91,6 +122,8 @@ class UIManager {
     bindBtn('btn-start', () => GameStateInstance.changeState('PROGRESS'));
     bindBtn('btn-howto', () => this.toggleModal('howto-modal', true));
     bindBtn('btn-credits', () => this.toggleModal('credits-modal', true));
+    bindBtn('nav-btn-howto', () => this.toggleModal('howto-modal', true));
+    bindBtn('nav-btn-credits', () => this.toggleModal('credits-modal', true));
     
     // Selector Back
     bindBtn('btn-selection-back', () => GameStateInstance.changeState('PROGRESS'));
@@ -120,51 +153,453 @@ class UIManager {
     // Modal close hooks
     bindBtn('btn-howto-close', () => this.toggleModal('howto-modal', false));
     bindBtn('btn-credits-close', () => this.toggleModal('credits-modal', false));
+  }
 
-    // Cosmic parallax background tracking
+  setupPCSettingsListeners() {
+    const modal = document.getElementById('pc-game-settings-modal');
+    const sliderGraphics = document.getElementById('slider-graphics-level');
+    const valGraphics = document.getElementById('pc-graphics-val');
+    const sliderMaster = document.getElementById('slider-master-volume');
+    const valMaster = document.getElementById('pc-master-volume-val');
+    const sliderSfx = document.getElementById('slider-sfx-volume');
+    const valSfx = document.getElementById('pc-sfx-volume-val');
+    const sliderPlayers = document.getElementById('slider-players-count');
+    const valPlayers = document.getElementById('pc-players-capacity-val');
+    const btnClose = document.getElementById('btn-pc-settings-close');
+    const btnApply = document.getElementById('btn-pc-settings-apply');
+
+    let savedSettings = {
+      graphics: 3,
+      masterVolume: 85,
+      sfxVolume: 100,
+      playersCount: 2
+    };
+
+    try {
+      const stored = localStorage.getItem('ito_game_settings');
+      if (stored) savedSettings = { ...savedSettings, ...JSON.parse(stored) };
+    } catch (_) {}
+
+    const updateGraphicsLabel = (lvl) => {
+      const labels = {
+        1: 'LOW (PERFORMANCE)',
+        2: 'MEDIUM (BALANCED)',
+        3: 'HIGH (RECOMMENDED / 60 FPS)',
+        4: 'ULTRA (MAX FIDELITY)'
+      };
+      if (valGraphics) valGraphics.textContent = labels[lvl] || 'HIGH';
+    };
+
+    const updatePlayersLabel = (count) => {
+      const labels = {
+        1: '1 PLAYER (SOLO RECON)',
+        2: '2 PLAYERS (CO-OP ROVER)',
+        3: '3 PLAYERS (EXPEDITION)',
+        4: '4 PLAYERS (FULL SQUAD)'
+      };
+      if (valPlayers) valPlayers.textContent = labels[count] || `${count} PLAYERS`;
+    };
+
+    if (sliderGraphics) {
+      sliderGraphics.value = savedSettings.graphics;
+      updateGraphicsLabel(savedSettings.graphics);
+      sliderGraphics.addEventListener('input', (e) => {
+        const lvl = parseInt(e.target.value);
+        updateGraphicsLabel(lvl);
+        try { EngineInstance.setQuality(lvl); } catch (_) {}
+      });
+    }
+
+    if (sliderMaster) {
+      sliderMaster.value = savedSettings.masterVolume;
+      if (valMaster) valMaster.textContent = `${savedSettings.masterVolume}%`;
+      sliderMaster.addEventListener('input', (e) => {
+        const vol = parseInt(e.target.value);
+        if (valMaster) valMaster.textContent = `${vol}%`;
+        try { AudioInstance.setMasterVolume(vol / 100); } catch (_) {}
+      });
+    }
+
+    if (sliderSfx) {
+      sliderSfx.value = savedSettings.sfxVolume;
+      if (valSfx) valSfx.textContent = `${savedSettings.sfxVolume}%`;
+      sliderSfx.addEventListener('input', (e) => {
+        const vol = parseInt(e.target.value);
+        if (valSfx) valSfx.textContent = `${vol}%`;
+      });
+    }
+
+    if (sliderPlayers) {
+      sliderPlayers.value = savedSettings.playersCount;
+      updatePlayersLabel(savedSettings.playersCount);
+      sliderPlayers.addEventListener('input', (e) => {
+        const count = parseInt(e.target.value);
+        updatePlayersLabel(count);
+        try { MultiplayerInstance.setActivePlayers(count); } catch (_) {}
+      });
+    }
+
+    const openSettings = () => {
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+      }
+      try { AudioInstance.playClick(); } catch (_) {}
+    };
+
+    const closeSettings = () => {
+      if (modal) {
+        modal.classList.remove('active');
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      try { AudioInstance.playClick(); } catch (_) {}
+    };
+
+    const applySettings = () => {
+      const g = sliderGraphics ? parseInt(sliderGraphics.value) : 3;
+      const m = sliderMaster ? parseInt(sliderMaster.value) : 85;
+      const s = sliderSfx ? parseInt(sliderSfx.value) : 100;
+      const p = sliderPlayers ? parseInt(sliderPlayers.value) : 2;
+
+      const newSettings = { graphics: g, masterVolume: m, sfxVolume: s, playersCount: p };
+      try {
+        localStorage.setItem('ito_game_settings', JSON.stringify(newSettings));
+        EngineInstance.setQuality(g);
+        AudioInstance.setMasterVolume(m / 100);
+        MultiplayerInstance.setActivePlayers(p);
+      } catch (_) {}
+
+      closeSettings();
+    };
+
+    this.openPCSettingsModal = openSettings;
+    this.closePCSettingsModal = closeSettings;
+
+    if (btnClose) btnClose.addEventListener('click', closeSettings);
+    if (btnApply) btnApply.addEventListener('click', applySettings);
+
+    const backdrop = modal?.querySelector('.pc-settings-backdrop');
+    if (backdrop) backdrop.addEventListener('click', closeSettings);
+
+    // Apply initial settings
+    try {
+      EngineInstance.setQuality(savedSettings.graphics);
+      AudioInstance.setMasterVolume(savedSettings.masterVolume / 100);
+    } catch (_) {}
+  }
+
+  setupLandingListeners() {
+    const bindBtn = (id, callback) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          AudioInstance.playClick();
+          callback();
+        });
+      }
+    };
+
+    // 1. Top Navigation & Missions Navigation
+    bindBtn('nav-btn-explore', () => {
+      GameStateInstance.changeState('PROGRESS');
+    });
+
+    bindBtn('nav-btn-missions', () => {
+      GameStateInstance.changeState('PROGRESS');
+    });
+
+    bindBtn('btn-hero-missions', () => {
+      GameStateInstance.changeState('PROGRESS');
+    });
+
+    bindBtn('brand-logo-home', () => {
+      GameStateInstance.changeState('LANDING');
+    });
+
+    bindBtn('nav-btn-profile', () => {
+      this.openPlayerProfileModal();
+    });
+
+    bindBtn('nav-btn-play-cta', () => {
+      openPlayMode();
+    });
+
+    bindBtn('nav-btn-multiplayer', () => {
+      openMultiplayerScreenSelect();
+    });
+
+    // 2. 3D Floating Research Paper (ABOUT)
+    bindBtn('nav-btn-about', () => {
+      if (this.aboutPaperScene) {
+        this.aboutPaperScene.open();
+      }
+    });
+
+    bindBtn('btn-about-close', () => {
+      if (this.aboutPaperScene) {
+        this.aboutPaperScene.close();
+      }
+    });
+
+    // 3. Audio & Settings
+    bindBtn('nav-btn-sound', () => {
+      const muted = AudioInstance.toggleMute();
+      const soundText = document.getElementById('landing-sound-text');
+      if (soundText) soundText.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+      const iconOn = document.querySelector('#nav-btn-sound .sound-icon-on');
+      const iconOff = document.querySelector('#nav-btn-sound .sound-icon-off');
+      if (iconOn && iconOff) {
+        iconOn.classList.toggle('hidden', muted);
+        iconOff.classList.toggle('hidden', !muted);
+      }
+      const audioBtn = document.getElementById('audio-toggle');
+      if (audioBtn) audioBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+    });
+
+    bindBtn('nav-btn-settings', () => {
+      this.toggleModal('howto-modal', true);
+    });
+
+    // 4. Play Mode Gooey Liquid Transition
+    const playModeOverlay = document.getElementById('play-mode-overlay');
+    const heroBackdrop = document.querySelector('.landing-hero-backdrop');
+
+    const openPlayMode = () => {
+      if (!playModeOverlay) return;
+      playModeOverlay.classList.remove('hidden');
+      if (heroBackdrop) heroBackdrop.classList.add('playmode-dim');
+
+      // Dim and scale hero text smoothly
+      gsap.to('.hero-left-content', {
+        opacity: 0.1,
+        scale: 0.95,
+        duration: 0.45,
+        ease: 'power2.out'
+      });
+
+      // Liquid blob expansion
+      gsap.fromTo('.blob-center',
+        { scale: 1.8, opacity: 0.9 },
+        { scale: 0.2, opacity: 0, duration: 0.6, ease: 'power2.out' }
+      );
+      gsap.fromTo('.blob-left',
+        { scale: 0.3, x: 120, opacity: 0.4 },
+        { scale: 1, x: 0, opacity: 0.85, duration: 0.65, ease: 'back.out(1.2)' }
+      );
+      gsap.fromTo('.blob-right',
+        { scale: 0.3, x: -120, opacity: 0.4 },
+        { scale: 1, x: 0, opacity: 0.85, duration: 0.65, ease: 'back.out(1.2)' }
+      );
+
+      // Liquid split cards animate in cleanly
+      gsap.fromTo('.choice-single',
+        { opacity: 0, scale: 0.95, y: 20 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'power2.out', clearProps: 'transform' }
+      );
+      gsap.fromTo('.choice-multi',
+        { opacity: 0, scale: 0.95, y: 20 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.45, delay: 0.06, ease: 'power2.out', clearProps: 'transform' }
+      );
+
+      // Back button slides in
+      gsap.fromTo('#btn-playmode-back',
+        { opacity: 0, y: -20 },
+        { opacity: 1, y: 0, duration: 0.4, delay: 0.15, ease: 'power2.out' }
+      );
+    };
+
+    const closePlayMode = () => {
+      if (!playModeOverlay || playModeOverlay.classList.contains('hidden')) return;
+
+      gsap.to('.choice-single', {
+        opacity: 0,
+        scale: 0.95,
+        y: 16,
+        duration: 0.22,
+        ease: 'power2.in'
+      });
+      gsap.to('.choice-multi', {
+        opacity: 0,
+        scale: 0.95,
+        y: 16,
+        duration: 0.22,
+        ease: 'power2.in'
+      });
+      gsap.to('#btn-playmode-back', {
+        opacity: 0,
+        y: -15,
+        duration: 0.2,
+        ease: 'power2.in'
+      });
+      gsap.to('.hero-left-content', {
+        opacity: 1,
+        scale: 1,
+        duration: 0.35,
+        ease: 'power2.out'
+      });
+
+      if (heroBackdrop) heroBackdrop.classList.remove('playmode-dim');
+
+      setTimeout(() => {
+        playModeOverlay.classList.add('hidden');
+      }, 250);
+    };
+
+    this.closePlayMode = closePlayMode;
+
+    bindBtn('btn-hero-play', openPlayMode);
+    bindBtn('btn-playmode-back', closePlayMode);
+
+    // 5. Select Solo vs Multiplayer from Overlay
+    bindBtn('btn-select-single', () => {
+      closePlayMode();
+      GameStateInstance.isMultiplayer = false;
+      GameStateInstance.changeState('PROGRESS');
+    });
+
+    bindBtn('btn-select-multi', () => {
+      closePlayMode();
+      openMultiplayerScreenSelect();
+    });
+
+    // =========================================================
+    // MULTIPLAYER SCREEN SELECTION STEP (PC AS SCREEN vs THIS DEVICE)
+    // =========================================================
+    const screenSelectModal = document.getElementById('multiplayer-screen-select');
+
+    const openMultiplayerScreenSelect = () => {
+      if (!screenSelectModal) return;
+      InputManagerInstance.detectHardware();
+      screenSelectModal.classList.remove('hidden');
+      screenSelectModal.setAttribute('aria-hidden', 'false');
+
+      gsap.fromTo('.screen-choice-card',
+        { opacity: 0, y: 24, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.42, stagger: 0.1, ease: 'power2.out', clearProps: 'transform' }
+      );
+
+      gsap.fromTo('#btn-screen-select-back',
+        { opacity: 0, y: -16 },
+        { opacity: 1, y: 0, duration: 0.35, delay: 0.1, ease: 'power2.out' }
+      );
+    };
+
+    const closeMultiplayerScreenSelect = () => {
+      if (!screenSelectModal) return;
+      screenSelectModal.classList.add('hidden');
+      screenSelectModal.setAttribute('aria-hidden', 'true');
+    };
+
+    this.openMultiplayerScreenSelect = openMultiplayerScreenSelect;
+    this.closeMultiplayerScreenSelect = closeMultiplayerScreenSelect;
+
+    bindBtn('btn-screen-select-back', () => {
+      closeMultiplayerScreenSelect();
+      openPlayMode();
+    });
+
+    // Option 1: PC AS SCREEN (Host on PC, scan phone QR)
+    bindBtn('btn-choice-pc-screen', () => {
+      closeMultiplayerScreenSelect();
+      window.__screenSelectionMode = 'pc_screen';
+      ProfileInstance.requireProfile(() => {
+        GameStateInstance.isMultiplayer = true;
+        GameStateInstance.changeState('LOBBY');
+        MultiplayerInstance.setControllersView('LOBBY');
+      });
+    });
+
+    // Option 2: THIS DEVICE (Direct gameplay via keyboard or touch)
+    bindBtn('btn-choice-this-device', () => {
+      closeMultiplayerScreenSelect();
+      window.__screenSelectionMode = 'this_device';
+      ProfileInstance.requireProfile(() => {
+        GameStateInstance.isMultiplayer = true;
+        // Ensure InputManager is active for this device
+        InputManagerInstance.detectHardware();
+        GameStateInstance.changeState('LOBBY');
+        MultiplayerInstance.setControllersView('LOBBY');
+      });
+    });
+
+    // Toggle hardware detection override
+    bindBtn('btn-toggle-device-override', () => {
+      const nextMode = (InputManagerInstance.activeMode === 'touch') ? 'keyboard' : 'touch';
+      InputManagerInstance.setControlMode(nextMode);
+    });
+
+    // =========================================================
+    // MOBILE NAVIGATION DRAWER
+    // =========================================================
+    const mobileDrawer = document.getElementById('mobile-nav-drawer');
+    const openDrawer = () => {
+      if (mobileDrawer) {
+        mobileDrawer.classList.remove('hidden');
+        mobileDrawer.setAttribute('aria-hidden', 'false');
+      }
+    };
+    const closeDrawer = () => {
+      if (mobileDrawer) {
+        mobileDrawer.classList.add('hidden');
+        mobileDrawer.setAttribute('aria-hidden', 'true');
+      }
+    };
+
+    bindBtn('btn-mobile-nav-toggle', openDrawer);
+    bindBtn('btn-mobile-drawer-close', closeDrawer);
+    bindBtn('mobile-drawer-backdrop', closeDrawer);
+
+    bindBtn('mob-btn-explore', () => {
+      closeDrawer();
+      GameStateInstance.changeState('PROGRESS');
+    });
+    bindBtn('mob-btn-missions', () => {
+      closeDrawer();
+      GameStateInstance.changeState('PROGRESS');
+    });
+    bindBtn('mob-btn-multiplayer', () => {
+      closeDrawer();
+      openMultiplayerScreenSelect();
+    });
+    bindBtn('mob-btn-about', () => {
+      closeDrawer();
+      if (this.aboutPaperScene) this.aboutPaperScene.open();
+    });
+    bindBtn('mob-btn-profile', () => {
+      closeDrawer();
+      this.openPlayerProfileModal();
+    });
+    bindBtn('mob-btn-sound', () => {
+      const muted = AudioInstance.toggleMute();
+      const mobSoundText = document.getElementById('mob-sound-text');
+      if (mobSoundText) mobSoundText.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+      const soundText = document.getElementById('landing-sound-text');
+      if (soundText) soundText.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+    });
+
+    // 6. Global Keyboard ESC handler for About modal, Screen Selection & Play Mode overlay
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (this.aboutPaperScene && this.aboutPaperScene.isOpen) {
+          this.aboutPaperScene.close();
+        } else if (screenSelectModal && !screenSelectModal.classList.contains('hidden')) {
+          closeMultiplayerScreenSelect();
+        } else if (playModeOverlay && !playModeOverlay.classList.contains('hidden')) {
+          closePlayMode();
+        }
+      }
+    });
+
+    // 7. Parallax
     this.setupLandingParallax();
   }
 
   setupLandingParallax() {
-    const landing = document.getElementById('landing-page');
-    if (!landing) return;
-    const layers = landing.querySelectorAll('.parallax-layer');
-    const cards = landing.querySelectorAll('.mode-select-btn');
-    if (!layers || layers.length === 0) return;
-
-    window.addEventListener('mousemove', (e) => {
-      if (!landing.classList.contains('active')) return;
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      const dx = (e.clientX - cx) / cx;
-      const dy = (e.clientY - cy) / cy;
-
-      layers.forEach(layer => {
-        const speed = parseFloat(layer.getAttribute('data-speed')) || 0.05;
-        const x = -dx * speed * 70;
-        const y = -dy * speed * 70;
-        layer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      });
-
-      if (cards && cards.length > 0) {
-        cards.forEach(card => {
-          const tiltX = -dy * 5;
-          const tiltY = dx * 5;
-          card.style.transform = `perspective(1000px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) translateY(-2px)`;
-        });
-      }
-    }, { passive: true });
-
-    landing.addEventListener('mouseleave', () => {
-      layers.forEach(layer => {
-        layer.style.transform = 'translate3d(0, 0, 0)';
-      });
-      if (cards && cards.length > 0) {
-        cards.forEach(card => {
-          card.style.transform = '';
-        });
-      }
-    });
+    // Mouse-driven star & backdrop movement removed per design requirement:
+    // Starfield and chassis remain stable and fixed relative to the viewport.
   }
 
   toggleModal(id, show) {
@@ -548,20 +983,77 @@ class UIManager {
   }
 
   // -----------------------------------------
-  // MISSION PROGRESS / CARD RENDER SYSTEM
+  // MISSION PROGRESS / CARD RENDER SYSTEM (EXPEDITION HUB REDESIGN)
   // -----------------------------------------
   setupProgressScreenListeners() {
     const bindBtn = (id, callback) => {
       const el = document.getElementById(id);
       if (el) {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
           AudioInstance.playClick();
           callback();
         });
       }
     };
 
+    // Return to Landing
+    bindBtn('btn-missions-back-home', () => GameStateInstance.changeState('LANDING'));
     bindBtn('btn-progress-back', () => GameStateInstance.changeState('LANDING'));
+
+    // Top Nav: Multiplayer Link
+    bindBtn('btn-missions-to-multiplayer', () => {
+      ProfileInstance.requireProfile(() => {
+        GameStateInstance.isMultiplayer = true;
+        GameStateInstance.changeState('LOBBY');
+        MultiplayerInstance.setControllersView('LOBBY');
+      });
+    });
+
+    // Top Nav: Settings Modal
+    bindBtn('btn-missions-settings', () => {
+      this.openPCSettingsModal();
+    });
+
+    // Top Nav: About 3D Research Paper
+    bindBtn('btn-missions-to-about', () => {
+      if (this.aboutPaperScene) {
+        this.aboutPaperScene.open();
+      }
+    });
+
+    // Top Nav: Sound Toggle
+    bindBtn('btn-missions-audio', () => {
+      const muted = AudioInstance.toggleMute();
+      const txt = document.getElementById('missions-audio-text');
+      if (txt) txt.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+      const globalBtn = document.getElementById('audio-text');
+      if (globalBtn) globalBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+    });
+
+    // Carousel Navigation Arrows
+    const track = document.getElementById('missions-carousel-track');
+    bindBtn('btn-missions-prev', () => {
+      if (track) {
+        track.scrollBy({ left: -340, behavior: 'smooth' });
+      }
+    });
+
+    bindBtn('btn-missions-next', () => {
+      if (track) {
+        track.scrollBy({ left: 340, behavior: 'smooth' });
+      }
+    });
+
+    // Keyboard Arrow navigation for carousel
+    window.addEventListener('keydown', (e) => {
+      if (GameStateInstance.currentState !== 'PROGRESS') return;
+      if (e.key === 'ArrowLeft' && track) {
+        track.scrollBy({ left: -340, behavior: 'smooth' });
+      } else if (e.key === 'ArrowRight' && track) {
+        track.scrollBy({ left: 340, behavior: 'smooth' });
+      }
+    });
 
     // Register callback hook in GameStateManager
     GameStateInstance.onStateChange = (state) => {
@@ -575,7 +1067,7 @@ class UIManager {
     const progressData = ProgressInstance.loadProgress();
     const overallPct = ProgressInstance.getOverallPercent();
     
-    // Update overall progress bar
+    // Update overall progress tags
     const progressFill = document.getElementById('overall-progress-fill');
     if (progressFill) progressFill.style.width = `${overallPct}%`;
     const progressText = document.getElementById('overall-progress-text');
@@ -588,90 +1080,573 @@ class UIManager {
     const completedVal = document.getElementById('completed-missions-val');
     if (completedVal) completedVal.textContent = `${completedCount} / 6`;
 
-    // Populate mission cards
-    const cardsList = document.getElementById('mission-cards-list');
-    if (!cardsList) return;
+    // Populate mission cards into carousel track
+    const track = document.getElementById('missions-carousel-track');
+    if (!track) return;
     
-    cardsList.innerHTML = '';
+    track.innerHTML = '';
 
-    const missionNames = {
-      mission_1: "Heliophysics Expedition (IN THE OUTER)",
-      mission_2: "Earth to Moon Flight Sequence",
-      mission_3: "Mars Lander Probe Injection",
-      mission_4: "Telescope Observation & Reconstruction",
-      mission_5: "Planetary Defense (The Asteroid Decision)",
-      mission_6: "MISSION 06 — MERCURY EXPLORER"
-    };
+    const missionConfigs = [
+      {
+        id: 'mission_1',
+        num: '01',
+        category: 'SOLAR / CORONA',
+        title: 'SOLAR ORBITER',
+        sub: 'INNER HELIOSPHERE INVESTIGATION',
+        desc: 'Explore the Sun and study its mysteries up close.',
+        tag: 'OBSERVATION / ANALYSIS',
+        image: '/images/missions/mission_01_solar.jpg',
+        briefHero: '/images/missions/solar_orbiter_brief.jpg',
+        briefThumb2: '/images/missions/mission_01_solar.jpg',
+        dest: 'Sun / Corona',
+        duration: '~ 20 mins',
+        difficulty: 'Medium',
+        agency: 'ESA / NASA',
+        objectives: [
+          'Perform Parker Solar Probe perihelion insertion',
+          'Capture coronal flare photography at 0.28 AU',
+          'Measure extreme thermal solar wind radiation'
+        ],
+        discover: 'Solar magnetism, coronal mass ejections, solar wind stream dynamics, and extreme thermal physics.',
+        action: () => {
+          GameStateInstance.selectedSatelliteIndex = -1;
+          GameStateInstance.changeState('SELECT');
+        }
+      },
+      {
+        id: 'mission_2',
+        num: '02',
+        category: 'CISLUNAR / LANDING',
+        title: 'MOON MISSION',
+        sub: 'EARTH-MOON TRANSIT & DOCKING',
+        desc: 'Reach the Moon, explore its surface and complete key tasks.',
+        tag: 'LAUNCH / EXPLORE',
+        image: '/images/missions/mission_02_moon.jpg',
+        briefHero: '/images/missions/moon_mission_brief.jpg',
+        briefThumb2: '/images/missions/mission_02_moon.jpg',
+        dest: 'Moon / Shackleton Crater',
+        duration: '~ 25 mins',
+        difficulty: 'High',
+        agency: 'NASA / Artemis',
+        objectives: [
+          'Execute Trans-Lunar Injection (TLI) burn',
+          'Navigate cis-lunar trajectory and orbital capture',
+          'Perform automated landing descent checklist'
+        ],
+        discover: 'Orbital mechanics, gravity assist physics, lunar crater geology, and propulsion delta-v equations.',
+        action: () => {
+          GameStateInstance.selectedSatelliteIndex = -1;
+          GameStateInstance.changeState('EARTH_TO_MOON');
+        }
+      },
+      {
+        id: 'mission_3',
+        num: '03',
+        category: 'SURFACE / EXPLORATION',
+        title: 'MARS ROVER',
+        sub: 'JEZERO CRATER RECONNAISSANCE',
+        desc: "Collect data, analyze the terrain and uncover Mars' secrets.",
+        tag: 'EXPLORE / COLLECT',
+        image: '/images/missions/mission_03_mars.jpg',
+        briefHero: '/images/missions/mars_rover_brief.jpg',
+        briefThumb2: '/images/missions/mission_03_mars.jpg',
+        dest: 'Mars / Jezero Crater',
+        duration: '~ 15 mins',
+        difficulty: 'Medium',
+        agency: 'NASA / JPL',
+        objectives: [
+          'Navigate rough martian regolith terrain',
+          'Extract drill core rock sample canisters',
+          'Race to safe extraction sector before dust storm'
+        ],
+        discover: 'Ancient martian river delta sedimentology, astrobiology biosignatures, and surface robotic locomotion.',
+        action: () => {
+          GameStateInstance.changeState('MARS_ROVER');
+        }
+      },
+      {
+        id: 'mission_6',
+        num: '04',
+        category: 'SAMPLE RETURN / ASTEROID',
+        title: 'HAYABUSA / ROSETTA',
+        sub: 'COMET 67P & RYUGU SAMPLING',
+        desc: 'Follow real asteroid and comet missions across the Solar System.',
+        tag: 'RESEARCH / DISCOVER',
+        image: '/images/missions/mission_04_hayabusa.jpg',
+        briefHero: '/images/missions/hayabusa_brief.jpg',
+        briefThumb2: '/images/missions/mission_04_hayabusa.jpg',
+        dest: 'Mercury / MESSENGER Orbit',
+        duration: '~ 20 mins',
+        difficulty: 'Advanced',
+        agency: 'JAXA / NASA',
+        objectives: [
+          'Maintain stable low-orbit reconnaissance over Mercury',
+          'Acquire 5 high-resolution crater impact images',
+          'Conduct multi-spectral surface composition scans'
+        ],
+        discover: 'Extreme planetary temperature gradients, volatile sublimation, heavy iron core geology, and orbital impact craters.',
+        action: () => {
+          GameStateInstance.changeState('MISSION6');
+        }
+      },
+      {
+        id: 'mission_5',
+        num: '05',
+        category: 'DEFENSE / DEEP IMPACT',
+        title: 'ASTEROID - HUYGENS',
+        sub: 'PLANETARY DEFENSE INTERCEPTION',
+        desc: 'Investigate, analyze and protect our planet.',
+        tag: 'ORBIT / COMPUTE / RETURN',
+        image: '/images/missions/mission_05_asteroid.jpg',
+        briefHero: '/images/missions/asteroid_brief.jpg',
+        briefThumb2: '/images/missions/mission_05_asteroid.jpg',
+        dest: 'Didymos / Dimorphos',
+        duration: '~ 15 mins',
+        difficulty: 'Expert',
+        agency: 'NASA / DART',
+        objectives: [
+          'Calculate hyperbolic intercept trajectory',
+          'Lock autonomous kinetic impactor targeting reticle',
+          'Measure post-impact orbital period deflection'
+        ],
+        discover: 'Near-Earth Object (NEO) orbital dynamics, kinetic momentum transfer, and planetary asteroid defense shields.',
+        action: () => {
+          GameStateInstance.changeState('PLANETARY_DEFENSE');
+        }
+      },
+      {
+        id: 'mission_4',
+        num: '06',
+        category: 'DEEP FIELD / INFRARED',
+        title: 'TELESCOPE',
+        sub: 'DEEP COSMIC OBSERVATION',
+        desc: 'Observe the planets and uncover their unique features.',
+        tag: 'OBSERVE / ANALYZE',
+        image: '/images/missions/mission_06_telescope.jpg',
+        briefHero: '/images/missions/telescope_brief.jpg',
+        briefThumb2: '/images/missions/mission_06_telescope.jpg',
+        dest: 'Sun-Earth L2 Point',
+        duration: '~ 15 mins',
+        difficulty: 'Medium',
+        agency: 'NASA / ESA / CSA',
+        objectives: [
+          'Sequence five Webb telescope cryogenic deployment phases',
+          'Align 18 beryllium gold primary mirror hexagonal segments',
+          'Capture infrared deep-field cosmological imagery'
+        ],
+        discover: 'First-generation stellar formation, red-shift cosmological expansion, and infrared spectroscopic astronomy.',
+        action: () => {
+          GameStateInstance.changeState('TELESCOPE');
+        }
+      }
+    ];
 
-    for (let i = 1; i <= 6; i++) {
-      const id = `mission_${i}`;
-      const m = progressData[id];
-      if (!m) continue;
+    missionConfigs.forEach((cfg, idx) => {
+      const m = progressData[cfg.id] || { unlocked: false, completed: false, score: 0 };
+      const isUnlocked = !!m.unlocked;
+      const isCompleted = !!m.completed;
+      const isFirst = (idx === 0);
 
       const card = document.createElement('div');
-      card.className = `mission-card ${m.unlocked ? '' : 'locked'}`;
-      
-      let statusText = `<span class="status-chip locked">${Icons.lock(12)} LOCKED</span>`;
-      if (m.completed) {
-        statusText = `<span class="status-chip completed">${Icons.check(12)} COMPLETED</span>`;
-      } else if (m.unlocked) {
-        statusText = `<span class="status-chip unlocked">${Icons.play(10)} UNLOCKED</span>`;
-      }
-
-      // Draw star shapes based on score/stars count
-      let starsHtml = "";
-      if (m.completed) {
-        const starCount = m.stars || 3;
-        for (let s = 0; s < 3; s++) {
-          starsHtml += s < starCount ? Icons.star(14, 'star-gold') : Icons.starOutline(14, 'star-dim');
-        }
-      } else {
-        starsHtml = `${Icons.starOutline(14, 'star-dim')}${Icons.starOutline(14, 'star-dim')}${Icons.starOutline(14, 'star-dim')}`;
-      }
+      card.className = `expedition-card ${isUnlocked ? '' : 'locked'} ${isFirst ? 'selected' : ''}`;
+      card.setAttribute('tabindex', isUnlocked ? '0' : '-1');
 
       card.innerHTML = `
-        <div class="mission-card-header">
-          <span class="mission-card-index">MISSION 0${i}</span>
-          <span class="mission-card-status font-mono">${statusText}</span>
+        <div class="card-header-num font-mono">${cfg.num} MISSION</div>
+        <div class="card-img-wrap" style="background-image: url('${cfg.image}');"></div>
+        <div class="card-info">
+          <h3 class="card-title">${cfg.title}</h3>
+          <p class="card-desc">${cfg.desc}</p>
         </div>
-        <div class="mission-card-title font-mono" style="font-weight: 800; margin-bottom: 8px;">
-          ${missionNames[id]}
-        </div>
-        <div class="mission-card-stats-row">
-          <span>SCORE: ${m.score} pts</span>
-          <span>STARS: ${starsHtml}</span>
-          <span>BEST TIME: ${m.bestTime}</span>
+        <div class="card-footer">
+          <span class="card-tag font-mono">${cfg.tag}</span>
+          <div class="card-action-circle" title="${isUnlocked ? 'Briefing' : 'Locked'}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+          </div>
         </div>
       `;
 
-      if (m.unlocked) {
-        card.addEventListener('click', () => {
+      if (isUnlocked) {
+        const triggerLaunch = () => {
+          document.querySelectorAll('.expedition-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
           AudioInstance.playClick();
-          if (i === 1) {
-            GameStateInstance.selectedSatelliteIndex = -1; // reset selection
-            GameStateInstance.changeState('SELECT');
-          } else if (i === 2) {
-            GameStateInstance.selectedSatelliteIndex = -1; // resets probe reference
-            GameStateInstance.changeState('EARTH_TO_MOON');
-          } else if (i === 3) {
-            GameStateInstance.changeState('MARS_ROVER');
-          } else if (i === 4) {
-            GameStateInstance.changeState('TELESCOPE');
-          } else if (i === 5) {
-            GameStateInstance.changeState('PLANETARY_DEFENSE');
-          } else if (i === 6) {
-            GameStateInstance.changeState('MISSION6');
+          this.openMissionBriefing(cfg);
+        };
+        card.addEventListener('click', triggerLaunch);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerLaunch();
           }
         });
       } else {
         card.addEventListener('click', () => {
           AudioInstance.playScienceBeep();
-          alert("Complete the previous mission to unlock this mission.");
         });
       }
 
-      cardsList.appendChild(card);
+      track.appendChild(card);
+    });
+  }
+
+  // -----------------------------------------
+  // MISSION EXPLANATION & DOSSIER SYSTEM
+  // -----------------------------------------
+  setupMissionBriefingListeners() {
+    const bindBtn = (id, callback) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          AudioInstance.playClick();
+          callback();
+        });
+      }
+    };
+
+    bindBtn('btn-briefing-back', () => {
+      GameStateInstance.changeState('PROGRESS');
+    });
+
+    bindBtn('btn-briefing-start', () => {
+      if (this.activeBriefingConfig && typeof this.activeBriefingConfig.action === 'function') {
+        this.activeBriefingConfig.action();
+      }
+    });
+
+    bindBtn('btn-briefing-profile', () => {
+      this.openPlayerProfileModal();
+    });
+
+    // Wire 4-thumbnail switcher strip
+    const thumbsStrip = document.getElementById('briefing-thumbs-strip');
+    if (thumbsStrip) {
+      thumbsStrip.addEventListener('click', (e) => {
+        const thumbBtn = e.target.closest('.briefing-thumb-btn');
+        if (!thumbBtn) return;
+        const img = thumbBtn.querySelector('img');
+        const heroImg = document.getElementById('briefing-hero-img');
+        if (img && heroImg) {
+          heroImg.src = img.src;
+          thumbsStrip.querySelectorAll('.briefing-thumb-btn').forEach(b => b.classList.remove('active'));
+          thumbBtn.classList.add('active');
+          AudioInstance.playClick();
+        }
+      });
     }
+  }
+
+  openMissionBriefing(cfg) {
+    this.activeBriefingConfig = cfg;
+
+    const numEl = document.getElementById('briefing-num');
+    if (numEl) numEl.textContent = cfg.num || '01';
+
+    const titleEl = document.getElementById('briefing-title');
+    if (titleEl) titleEl.textContent = cfg.title;
+
+    const subEl = document.getElementById('briefing-subtitle');
+    if (subEl) subEl.textContent = cfg.sub || '';
+
+    const descEl = document.getElementById('briefing-desc');
+    if (descEl) descEl.textContent = cfg.desc || '';
+
+    const badgeType = document.getElementById('briefing-badge-type');
+    if (badgeType) badgeType.textContent = cfg.category || 'EXPEDITION';
+
+    const badgeAgency = document.getElementById('briefing-badge-agency');
+    if (badgeAgency) badgeAgency.textContent = cfg.agency || 'ESA / NASA';
+
+    // Hero image & thumbnails
+    const heroImg = document.getElementById('briefing-hero-img');
+    const heroSrc = cfg.briefHero || cfg.image;
+    if (heroImg) heroImg.src = heroSrc;
+
+    const t0 = document.getElementById('briefing-thumb-0');
+    if (t0) t0.src = heroSrc;
+    const t1 = document.getElementById('briefing-thumb-1');
+    if (t1) t1.src = cfg.image;
+    const t2 = document.getElementById('briefing-thumb-2');
+    if (t2) t2.src = cfg.briefThumb2 || heroSrc;
+    const t3 = document.getElementById('briefing-thumb-3');
+    if (t3) t3.src = cfg.briefThumb3 || cfg.image;
+
+    // Reset active thumb
+    const thumbs = document.querySelectorAll('.briefing-thumb-btn');
+    thumbs.forEach((th, i) => {
+      if (i === 0) th.classList.add('active');
+      else th.classList.remove('active');
+    });
+
+    // Info grid
+    const destEl = document.getElementById('briefing-info-dest');
+    if (destEl) destEl.textContent = cfg.dest || 'Deep Space';
+
+    const durEl = document.getElementById('briefing-info-dur');
+    if (durEl) durEl.textContent = cfg.duration || '~ 15 mins';
+
+    const diffEl = document.getElementById('briefing-info-diff');
+    if (diffEl) diffEl.textContent = cfg.difficulty || 'Medium';
+
+    // Objectives list
+    const objList = document.getElementById('briefing-objectives-list');
+    if (objList) {
+      objList.innerHTML = '';
+      const objs = cfg.objectives || [
+        'Perform primary trajectory insertion',
+        'Gather high-resolution visual sensor imagery',
+        'Transmit scientific observations to Earth Mission Control'
+      ];
+      objs.forEach(text => {
+        const li = document.createElement('li');
+        li.className = 'obj-item';
+        li.innerHTML = `<span class="obj-bullet"></span><span>${text}</span>`;
+        objList.appendChild(li);
+      });
+    }
+
+    // What you'll discover
+    const discEl = document.getElementById('briefing-discover');
+    if (discEl) {
+      discEl.textContent = cfg.discover || 'Orbital physics, celestial geology, sensor instrumentation and space navigation.';
+    }
+
+    // Pilot identity badge
+    const pilotName = document.getElementById('briefing-pilot-name');
+    if (pilotName) {
+      const p = ProfileInstance.getProfile();
+      pilotName.textContent = p ? p.name.toUpperCase() : 'PILOT';
+    }
+
+    GameStateInstance.changeState('MISSION_BRIEF');
+  }
+
+  // -----------------------------------------
+  // PLAYER PROFILE & IDENTITY MODAL SYSTEM
+  // -----------------------------------------
+  setupProfileModalListeners() {
+    const modal = document.getElementById('player-profile-modal');
+    if (!modal) return;
+
+    const closeBtn = document.getElementById('btn-profile-modal-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => this.closePlayerProfileModal());
+    }
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closePlayerProfileModal();
+    });
+
+    // Tab switching
+    const tabBtns = modal.querySelectorAll('.profile-tab-btn');
+    const tabPanes = modal.querySelectorAll('.profile-tab-pane');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabTarget = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabPanes.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const targetPane = document.getElementById(tabTarget);
+        if (targetPane) targetPane.classList.add('active');
+        AudioInstance.playClick();
+      });
+    });
+
+    // Save profile callsign
+    const saveNameBtn = document.getElementById('btn-save-profile-name');
+    const nameInput = document.getElementById('input-profile-username');
+    if (saveNameBtn && nameInput) {
+      saveNameBtn.addEventListener('click', async () => {
+        const newName = nameInput.value.trim();
+        if (newName) {
+          await ProfileInstance.applyProfileUpdate({ name: newName.toUpperCase().slice(0, 16) });
+          this.syncProfileDOM();
+          AudioInstance.playClick();
+        }
+      });
+    }
+
+    // Graphics fidelity buttons in Settings Tab
+    const gfxBtns = [
+      { id: 'btn-gfx-low', lvl: 1 },
+      { id: 'btn-gfx-med', lvl: 2 },
+      { id: 'btn-gfx-high', lvl: 3 },
+      { id: 'btn-gfx-ultra', lvl: 4 },
+    ];
+    gfxBtns.forEach(({ id, lvl }) => {
+      const b = document.getElementById(id);
+      if (b) {
+        b.addEventListener('click', () => {
+          gfxBtns.forEach(g => {
+            const el = document.getElementById(g.id);
+            if (el) el.classList.remove('active');
+          });
+          b.classList.add('active');
+          try { EngineInstance.setQuality(lvl); } catch (_) {}
+          AudioInstance.playClick();
+        });
+      }
+    });
+
+    // Master volume slider in Settings Tab
+    const profVolSlider = document.getElementById('slider-prof-master-vol');
+    const profVolLabel = document.getElementById('label-master-vol');
+    if (profVolSlider) {
+      profVolSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        if (profVolLabel) profVolLabel.textContent = `${val}%`;
+        try { AudioInstance.setMasterVolume(val / 100); } catch (_) {}
+      });
+    }
+
+    // Add friend interaction
+    const addFriendBtn = document.getElementById('btn-add-friend');
+    const friendInput = document.getElementById('input-friend-id');
+    if (addFriendBtn && friendInput) {
+      addFriendBtn.addEventListener('click', () => {
+        if (friendInput.value.trim()) {
+          AudioInstance.playClick();
+          friendInput.value = '';
+          alert('Friend request transmitted across deep space network.');
+        }
+      });
+    }
+  }
+
+  openPlayerProfileModal() {
+    const modal = document.getElementById('player-profile-modal');
+    if (!modal) return;
+    this.syncProfileDOM();
+    this.renderProfileAvatars();
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    AudioInstance.playClick();
+  }
+
+  closePlayerProfileModal() {
+    const modal = document.getElementById('player-profile-modal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    AudioInstance.playClick();
+  }
+
+  syncProfileDOM() {
+    const prof = ProfileInstance.getProfile();
+    if (!prof) return;
+
+    const stripName = document.getElementById('profile-strip-name');
+    if (stripName) stripName.textContent = prof.name;
+
+    const stripAvatar = document.getElementById('profile-strip-avatar');
+    if (stripAvatar && prof.avatarUrl) stripAvatar.src = prof.avatarUrl;
+
+    const navPilot = document.getElementById('nav-pilot-callsign');
+    if (navPilot) navPilot.textContent = prof.name;
+
+    const briefPilot = document.getElementById('briefing-pilot-name');
+    if (briefPilot) briefPilot.textContent = prof.name;
+
+    const nameInput = document.getElementById('input-profile-username');
+    if (nameInput) nameInput.value = prof.name;
+
+    const completedVal = document.getElementById('completed-missions-val');
+    const statMissions = document.getElementById('profile-stat-missions');
+    if (statMissions && completedVal) {
+      statMissions.textContent = completedVal.textContent;
+    }
+  }
+
+  renderProfileAvatars() {
+    const grid = document.getElementById('profile-avatars-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const currentProf = ProfileInstance.getProfile();
+    const currentAvId = currentProf ? currentProf.avatarId : 'astronaut_01';
+
+    ProfileInstance.avatars.forEach(av => {
+      const card = document.createElement('div');
+      const isSelected = av.id === currentAvId;
+      card.className = `onboarding-avatar-thumb ${isSelected ? 'selected' : ''}`;
+      card.dataset.id = av.id;
+
+      card.innerHTML = `
+        <img src="${av.image}" alt="${av.name}" />
+        <span class="avatar-tag font-mono">${av.name}</span>
+      `;
+
+      card.addEventListener('click', async () => {
+        grid.querySelectorAll('.onboarding-avatar-thumb').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        await ProfileInstance.applyProfileUpdate({ avatarId: av.id, avatarUrl: av.image });
+        this.syncProfileDOM();
+        AudioInstance.playClick();
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  // -----------------------------------------
+  // IN-GAME PAUSE MODAL SYSTEM
+  // -----------------------------------------
+  setupPauseModalListeners() {
+    const pauseModal = document.getElementById('game-pause-modal');
+    if (!pauseModal) return;
+
+    const togglePause = (open) => {
+      if (open) {
+        pauseModal.classList.add('active');
+        pauseModal.setAttribute('aria-hidden', 'false');
+        AudioInstance.playClick();
+      } else {
+        pauseModal.classList.remove('active');
+        pauseModal.setAttribute('aria-hidden', 'true');
+        AudioInstance.playClick();
+      }
+    };
+    this.togglePauseModal = togglePause;
+
+    // Global keyboard listener for ESC key
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const activeModals = document.querySelectorAll('.modal-system-overlay.active, .qr-enlarged-modal.active, .pc-settings-modal.active');
+        if (activeModals.length > 0) {
+          activeModals.forEach(m => m.classList.remove('active'));
+          return;
+        }
+
+        const gameplayStates = ['ORBIT', 'EARTH_TO_MOON', 'MARS_ROVER', 'MISSION6', 'PLANETARY_DEFENSE', 'TELESCOPE'];
+        if (gameplayStates.includes(GameStateInstance.currentState)) {
+          const isOpen = pauseModal.classList.contains('active');
+          togglePause(!isOpen);
+        }
+      }
+    });
+
+    const bindBtn = (id, cb) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => { AudioInstance.playClick(); cb(); });
+    };
+
+    bindBtn('btn-pause-resume', () => togglePause(false));
+    bindBtn('btn-pause-settings', () => {
+      togglePause(false);
+      this.openPlayerProfileModal();
+    });
+    bindBtn('btn-pause-restart', () => {
+      togglePause(false);
+      const st = GameStateInstance.currentState;
+      GameStateInstance.changeState(st);
+    });
+    bindBtn('btn-pause-exit', () => {
+      togglePause(false);
+      GameStateInstance.changeState('PROGRESS');
+    });
   }
 
   // -----------------------------------------
@@ -981,7 +1956,13 @@ class UIManager {
     const p1 = m.players[1];
     if (p1) {
       const p1Avatar = document.getElementById('p1-avatar');
-      if (p1Avatar) p1Avatar.textContent = (p1.name || 'P1').slice(0, 2).toUpperCase();
+      if (p1Avatar) {
+        if (p1.avatarUrl) {
+          p1Avatar.innerHTML = `<img src="${p1.avatarUrl}" alt="${p1.name}" class="p-hud-avatar-photo">`;
+        } else {
+          p1Avatar.textContent = (p1.name || 'P1').slice(0, 2).toUpperCase();
+        }
+      }
 
       const p1Name = document.getElementById('p1-name');
       if (p1Name) p1Name.textContent = p1.name;
@@ -1033,7 +2014,13 @@ class UIManager {
     const p2 = m.players[2];
     if (isSplit && p2) {
       const p2Avatar = document.getElementById('p2-avatar');
-      if (p2Avatar) p2Avatar.textContent = (p2.name || 'P2').slice(0, 2).toUpperCase();
+      if (p2Avatar) {
+        if (p2.avatarUrl) {
+          p2Avatar.innerHTML = `<img src="${p2.avatarUrl}" alt="${p2.name}" class="p-hud-avatar-photo">`;
+        } else {
+          p2Avatar.textContent = (p2.name || 'P2').slice(0, 2).toUpperCase();
+        }
+      }
 
       const p2Name = document.getElementById('p2-name');
       if (p2Name) p2Name.textContent = p2.name;

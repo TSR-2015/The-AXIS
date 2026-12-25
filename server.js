@@ -11,17 +11,48 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'data', 'users.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'users.json');
 
 // In-Memory User Store with safe filesystem fallback for cloud/ephemeral containers
 let usersCache = [];
+let isWriting = false;
+const writeQueue = [];
+
+function queueUsersWrite() {
+  if (isWriting) {
+    writeQueue.push(true);
+    return;
+  }
+  isWriting = true;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tempFile = path.join(DATA_DIR, `users.tmp.${process.pid}.${Date.now()}`);
+    fs.writeFileSync(tempFile, JSON.stringify({ users: usersCache }, null, 2), 'utf-8');
+    fs.renameSync(tempFile, DATA_FILE);
+  } catch (err) {
+    console.warn('[Database] Atomic write fallback:', err.message);
+    try {
+      fs.writeFileSync(DATA_FILE, JSON.stringify({ users: usersCache }, null, 2), 'utf-8');
+    } catch (innerErr) {
+      console.error('[Database] Persistent write failed (in-memory mode):', innerErr.message);
+    }
+  } finally {
+    isWriting = false;
+    if (writeQueue.length > 0) {
+      writeQueue.length = 0;
+      setImmediate(queueUsersWrite);
+    }
+  }
+}
 
 function initUserStorage() {
   try {
-    const dataDir = path.join(__dirname, 'data');
-    if (!fs.existsSync(dataDir)) {
+    if (!fs.existsSync(DATA_DIR)) {
       try {
-        fs.mkdirSync(dataDir, { recursive: true });
+        fs.mkdirSync(DATA_DIR, { recursive: true });
       } catch (err) {
         console.warn('[Database] Read-only or restricted filesystem; running with in-memory user store.');
       }
@@ -31,11 +62,7 @@ function initUserStorage() {
       const parsed = JSON.parse(raw);
       usersCache = Array.isArray(parsed.users) ? parsed.users : [];
     } else {
-      try {
-        fs.writeFileSync(DATA_FILE, JSON.stringify({ users: [] }, null, 2));
-      } catch (err) {
-        // Read-only filesystem safe
-      }
+      queueUsersWrite();
     }
   } catch (err) {
     console.warn('[Database] Failed to initialize file storage, falling back to memory:', err.message);
@@ -49,38 +76,214 @@ function loadUsers() {
   return usersCache;
 }
 
+function getUserById(id) {
+  if (!id) return null;
+  return usersCache.find(u => u.id === id) || null;
+}
+
+function createDefaultUser(userId, profileData = {}) {
+  const now = new Date().toISOString();
+  const avatarId = profileData.avatarId || 'astronaut_01';
+  return {
+    id: userId || `usr_${Date.now().toString(16).slice(-4)}${Math.random().toString(16).slice(2, 6)}`,
+    profile: {
+      name: (profileData.name || 'PILOT').toUpperCase().trim().slice(0, 24),
+      avatarId: avatarId,
+      avatarUrl: profileData.avatarUrl || `/avatars/${avatarId}.png`,
+      avatarSourceUrl: 'https://in-the-outer.com/assets/avatars',
+      avatarLicense: 'CC0 1.0 Universal / Public Domain Dedication',
+      interests: Array.isArray(profileData.interests) ? profileData.interests : ['mars', 'rovers', 'spacecraft']
+    },
+    timestamps: {
+      createdAt: now,
+      updatedAt: now,
+      lastSeenAt: now
+    },
+    stats: {
+      totalPlaySessions: 1,
+      totalMultiplayerMatches: 0,
+      totalMultiplayerRoomsJoined: 0,
+      totalHostedRooms: 0,
+      totalSpectatorSessions: 0,
+      totalRoverMissionsStarted: 0,
+      totalRoverMissionsCompleted: 0,
+      totalSinglePlayerMissionsStarted: 0,
+      totalSinglePlayerMissionsCompleted: 0
+    },
+    multiplayer: {
+      rooms: []
+    },
+    singlePlayer: {
+      missionsCompleted: []
+    }
+  };
+}
+
 function saveUser(userData) {
   try {
-    const existingIndex = usersCache.findIndex(u => u.id === userData.id || (userData.name && u.name.toUpperCase() === userData.name.toUpperCase()));
+    const now = new Date().toISOString();
+    let existingIndex = -1;
     
+    if (userData.id) {
+      existingIndex = usersCache.findIndex(u => u.id === userData.id);
+    } else if (userData.name) {
+      existingIndex = usersCache.findIndex(u => (u.profile?.name || u.name || '').toUpperCase() === userData.name.toUpperCase().trim());
+    }
+
     let savedUser = null;
     if (existingIndex >= 0) {
-      usersCache[existingIndex].lastSeen = new Date().toISOString();
-      if (userData.name) usersCache[existingIndex].name = userData.name.toUpperCase().trim().slice(0, 24);
-      savedUser = usersCache[existingIndex];
+      const u = usersCache[existingIndex];
+      // Ensure schema conformity
+      if (!u.profile) {
+        u.profile = {
+          name: (userData.name || u.name || 'PILOT').toUpperCase().trim().slice(0, 24),
+          avatarId: userData.avatarId || 'astronaut_01',
+          avatarUrl: `/avatars/${userData.avatarId || 'astronaut_01'}.png`,
+          avatarSourceUrl: '',
+          avatarLicense: 'CC0 / Public Domain',
+          interests: userData.interests || ['mars', 'rovers']
+        };
+      }
+      if (!u.timestamps) {
+        u.timestamps = { createdAt: u.createdAt || now, updatedAt: now, lastSeenAt: now };
+      }
+      if (!u.stats) {
+        u.stats = {
+          totalPlaySessions: 1,
+          totalMultiplayerMatches: 0,
+          totalMultiplayerRoomsJoined: 0,
+          totalHostedRooms: 0,
+          totalSpectatorSessions: 0,
+          totalRoverMissionsStarted: 0,
+          totalRoverMissionsCompleted: 0,
+          totalSinglePlayerMissionsStarted: 0,
+          totalSinglePlayerMissionsCompleted: 0
+        };
+      }
+      if (!u.multiplayer) u.multiplayer = { rooms: [] };
+      if (!u.singlePlayer) u.singlePlayer = { missionsCompleted: [] };
+
+      // Update fields
+      u.timestamps.updatedAt = now;
+      u.timestamps.lastSeenAt = now;
+      if (userData.name) u.profile.name = userData.name.toUpperCase().trim().slice(0, 24);
+      if (userData.avatarId) {
+        u.profile.avatarId = userData.avatarId;
+        u.profile.avatarUrl = `/avatars/${userData.avatarId}.png`;
+      }
+      if (Array.isArray(userData.interests)) u.profile.interests = userData.interests;
+
+      u.name = u.profile.name; // Backwards compatibility
+      savedUser = u;
     } else {
-      savedUser = {
-        id: userData.id || `usr_${Date.now().toString(36)}_${Math.random().toString(36).substr(2, 4)}`,
-        name: (userData.name || 'PILOT').toUpperCase().trim().slice(0, 24),
-        createdAt: new Date().toISOString(),
-        lastSeen: new Date().toISOString()
-      };
+      savedUser = createDefaultUser(userData.id, userData);
+      savedUser.name = savedUser.profile.name;
       usersCache.push(savedUser);
     }
 
-    try {
-      if (fs.existsSync(path.dirname(DATA_FILE))) {
-        fs.writeFileSync(DATA_FILE, JSON.stringify({ users: usersCache }, null, 2));
-      }
-    } catch (writeErr) {
-      // Ephemeral or read-only container fallback
-    }
-
+    queueUsersWrite();
     return savedUser;
   } catch (err) {
     console.error('[Database] Failed to save user:', err);
     return userData;
   }
+}
+
+function recordRoomJoin(userId, { roomCode, role, mission }) {
+  const user = getUserById(userId);
+  if (!user) return;
+  if (!user.multiplayer) user.multiplayer = { rooms: [] };
+  if (!user.stats) {
+    user.stats = {
+      totalPlaySessions: 1,
+      totalMultiplayerMatches: 0,
+      totalMultiplayerRoomsJoined: 0,
+      totalHostedRooms: 0,
+      totalSpectatorSessions: 0,
+      totalRoverMissionsStarted: 0,
+      totalRoverMissionsCompleted: 0,
+      totalSinglePlayerMissionsStarted: 0,
+      totalSinglePlayerMissionsCompleted: 0
+    };
+  }
+
+  user.multiplayer.rooms.push({
+    roomCode: (roomCode || '').toUpperCase(),
+    role: role || 'player',
+    joinedAt: new Date().toISOString(),
+    leftAt: null,
+    mission: mission || 'mars-rover',
+    missionStarted: false,
+    missionCompleted: false
+  });
+
+  user.stats.totalMultiplayerRoomsJoined = (user.stats.totalMultiplayerRoomsJoined || 0) + 1;
+  if (role === 'host' || role === 'master') {
+    user.stats.totalHostedRooms = (user.stats.totalHostedRooms || 0) + 1;
+  } else if (role === 'spectator') {
+    user.stats.totalSpectatorSessions = (user.stats.totalSpectatorSessions || 0) + 1;
+  }
+  queueUsersWrite();
+}
+
+function recordRoomLeave(userId, roomCode) {
+  const user = getUserById(userId);
+  if (!user || !user.multiplayer || !user.multiplayer.rooms) return;
+  const normalized = (roomCode || '').toUpperCase();
+  const session = [...user.multiplayer.rooms].reverse().find(r => r.roomCode === normalized && !r.leftAt);
+  if (session) {
+    session.leftAt = new Date().toISOString();
+    queueUsersWrite();
+  }
+}
+
+function recordMissionStart(userId, roomCode) {
+  const user = getUserById(userId);
+  if (!user) return;
+  if (!user.stats) user.stats = {};
+  user.stats.totalRoverMissionsStarted = (user.stats.totalRoverMissionsStarted || 0) + 1;
+  if (user.multiplayer && user.multiplayer.rooms) {
+    const session = [...user.multiplayer.rooms].reverse().find(r => r.roomCode === (roomCode || '').toUpperCase() && !r.leftAt);
+    if (session) session.missionStarted = true;
+  }
+  queueUsersWrite();
+}
+
+function recordMissionComplete(userId, roomCode) {
+  const user = getUserById(userId);
+  if (!user) return;
+  if (!user.stats) user.stats = {};
+  user.stats.totalRoverMissionsCompleted = (user.stats.totalRoverMissionsCompleted || 0) + 1;
+  user.stats.totalMultiplayerMatches = (user.stats.totalMultiplayerMatches || 0) + 1;
+  if (user.multiplayer && user.multiplayer.rooms) {
+    const session = [...user.multiplayer.rooms].reverse().find(r => r.roomCode === (roomCode || '').toUpperCase());
+    if (session) session.missionCompleted = true;
+  }
+  queueUsersWrite();
+}
+
+function recordSinglePlayerComplete(userId, { missionId, title, score }) {
+  const user = getUserById(userId);
+  if (!user) return;
+  if (!user.singlePlayer) user.singlePlayer = { missionsCompleted: [] };
+  if (!user.stats) user.stats = {};
+
+  const existing = user.singlePlayer.missionsCompleted.find(m => m.missionId === missionId);
+  if (existing) {
+    existing.completionCount = (existing.completionCount || 1) + 1;
+    existing.completedAt = new Date().toISOString();
+    if (score && score > (existing.score || 0)) existing.score = score;
+  } else {
+    user.singlePlayer.missionsCompleted.push({
+      missionId,
+      title: title || missionId,
+      completedAt: new Date().toISOString(),
+      completionCount: 1,
+      score: score || 100
+    });
+  }
+  user.stats.totalSinglePlayerMissionsCompleted = (user.stats.totalSinglePlayerMissionsCompleted || 0) + 1;
+  queueUsersWrite();
 }
 
 // In-Memory Room Store
@@ -140,7 +343,7 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
 
   // API endpoints for users
   app.get('/api/users', (req, res) => {
@@ -150,6 +353,57 @@ async function startServer() {
   app.post('/api/users', (req, res) => {
     const user = saveUser(req.body);
     res.json({ user });
+  });
+
+  app.get('/api/profile/:id', (req, res) => {
+    const user = getUserById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json({ user });
+  });
+
+  app.post('/api/profile', (req, res) => {
+    const user = saveUser(req.body);
+    res.json({ user });
+  });
+
+  app.post('/api/profile/mission-complete', (req, res) => {
+    const { userId, missionId, title, score } = req.body;
+    recordSinglePlayerComplete(userId, { missionId, title, score });
+    res.json({ ok: true, user: getUserById(userId) });
+  });
+
+  app.get('/api/avatars', (req, res) => {
+    try {
+      const avatarsFile = path.join(__dirname, 'public', 'avatars.json');
+      if (fs.existsSync(avatarsFile)) {
+        res.json(JSON.parse(fs.readFileSync(avatarsFile, 'utf-8')));
+      } else {
+        res.json([]);
+      }
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.post('/api/save-avatar', (req, res) => {
+    try {
+      const { id, dataUrl } = req.body;
+      if (!id || !dataUrl) {
+        return res.status(400).json({ error: 'Missing id or dataUrl' });
+      }
+      const avatarsDir = path.join(__dirname, 'public', 'avatars');
+      if (!fs.existsSync(avatarsDir)) {
+        fs.mkdirSync(avatarsDir, { recursive: true });
+      }
+      const base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
+      fs.writeFileSync(path.join(avatarsDir, `${id}.png`), base64Data, 'base64');
+      res.json({ ok: true, path: `/avatars/${id}.png` });
+    } catch (err) {
+      console.error('[API] Failed to save avatar:', err);
+      res.status(500).json({ error: err.message });
+    }
   });
 
   app.get('/api/server-info', (req, res) => {
@@ -370,11 +624,60 @@ async function startServer() {
 
       // 3. PHONE REGISTERS USER PROFILE
       case 'PLAYER_REGISTER': {
-        const saved = saveUser({ id: payload.id, name: payload.name });
+        const saved = saveUser({
+          id: payload.id || playerId,
+          name: payload.name,
+          avatarId: payload.avatarId,
+          interests: payload.interests
+        });
         sendToSocket(ws, {
           type: 'PLAYER_REGISTERED',
           user: saved
         });
+        break;
+      }
+
+      case 'PROFILE_GET': {
+        const targetId = payload.id || playerId || ws.playerId;
+        const user = getUserById(targetId);
+        sendToSocket(ws, {
+          type: 'PROFILE_DATA',
+          user: user || null
+        });
+        break;
+      }
+
+      case 'PROFILE_UPDATE': {
+        const targetId = payload.id || playerId || ws.playerId;
+        const saved = saveUser({
+          id: targetId,
+          name: payload.name,
+          avatarId: payload.avatarId,
+          interests: payload.interests
+        });
+        sendToSocket(ws, {
+          type: 'PROFILE_UPDATED',
+          user: saved
+        });
+
+        if (ws.roomId && rooms[ws.roomId]) {
+          const room = rooms[ws.roomId];
+          const pl = room.players.find(p => p.id === saved.id);
+          if (pl) {
+            pl.name = saved.profile.name;
+            pl.avatarId = saved.profile.avatarId;
+            pl.avatarUrl = saved.profile.avatarUrl;
+            if (pl.state) {
+              pl.state.playerName = saved.profile.name;
+              pl.state.avatarId = saved.profile.avatarId;
+            }
+            broadcastToRoom(ws.roomId, {
+              type: 'ROOM_STATE',
+              roomId: ws.roomId,
+              room: serializeRoom(room)
+            });
+          }
+        }
         break;
       }
 
@@ -391,7 +694,13 @@ async function startServer() {
           return;
         }
 
-        const user = saveUser({ id: playerId, name: payload.name });
+        const effectiveUserId = playerId || payload.userId || payload.id;
+        const user = saveUser({
+          id: effectiveUserId,
+          name: payload.name,
+          avatarId: payload.avatarId,
+          interests: payload.interests
+        });
         ws.roomId = normalizedRoomId;
         ws.playerId = user.id;
 
@@ -404,14 +713,18 @@ async function startServer() {
           if (player.reconnectTimer) {
             clearTimeout(player.reconnectTimer);
             player.reconnectTimer = null;
-            console.log(`[Reconnection] Player ${user.name} canceled grace period timer.`);
+            console.log(`[Reconnection] Player ${user.profile.name} canceled grace period timer.`);
           }
           player.connected = true;
           player.ws = ws;
-          player.name = user.name;
+          player.name = user.profile.name;
+          player.avatarId = user.profile.avatarId;
+          player.avatarUrl = user.profile.avatarUrl;
           if (!player.state) {
             player.state = {
-              playerName: user.name,
+              playerName: user.profile.name,
+              avatarId: user.profile.avatarId,
+              avatarUrl: user.profile.avatarUrl,
               color: DEFAULT_PALETTES[(player.playerNumber - 1) % DEFAULT_PALETTES.length],
               isReady: false,
               view: 'LOBBY',
@@ -421,7 +734,9 @@ async function startServer() {
             };
           } else {
             player.state.connected = true;
-            player.state.playerName = user.name;
+            player.state.playerName = user.profile.name;
+            player.state.avatarId = user.profile.avatarId;
+            player.state.avatarUrl = user.profile.avatarUrl;
             player.state.view = 'LOBBY';
             player.state.isHost = player.isMaster;
           }
@@ -432,7 +747,10 @@ async function startServer() {
 
           player = {
             id: user.id,
-            name: user.name,
+            name: user.profile.name,
+            avatarId: user.profile.avatarId,
+            avatarUrl: user.profile.avatarUrl,
+            interests: user.profile.interests,
             playerNumber,
             isMaster,
             score: 0,
@@ -444,7 +762,9 @@ async function startServer() {
             ws,
             reconnectTimer: null,
             state: {
-              playerName: user.name,
+              playerName: user.profile.name,
+              avatarId: user.profile.avatarId,
+              avatarUrl: user.profile.avatarUrl,
               color: payload.color || DEFAULT_PALETTES[(playerNumber - 1) % DEFAULT_PALETTES.length],
               isReady: false,
               view: 'LOBBY',
@@ -461,7 +781,14 @@ async function startServer() {
           }
         }
 
-        console.log(`[Player Joined]: ${user.name} (#${player.playerNumber}) in room ${normalizedRoomId}. Host: ${player.isMaster}`);
+        const role = player.isMaster ? 'host' : (player.playerNumber <= (targetRoom.activePlayerCount || 2) ? 'player' : 'spectator');
+        recordRoomJoin(user.id, {
+          roomCode: normalizedRoomId,
+          role,
+          mission: targetRoom.currentMission || 'mars-rover'
+        });
+
+        console.log(`[Player Joined]: ${user.profile.name} (#${player.playerNumber}) in room ${normalizedRoomId}. Host: ${player.isMaster}`);
 
         // Notify joined phone
         sendToSocket(ws, {
@@ -1013,6 +1340,12 @@ async function startServer() {
 
     const player = room.players.find(p => p.id === ws.playerId);
     if (player) {
+      // If this socket was already superseded by a newer connection for this player, ignore
+      if (player.ws && player.ws !== ws) {
+        console.log(`[Socket Closed] Stale socket closed for ${player.name} (${player.id}), active connection preserved.`);
+        return;
+      }
+
       player.connected = false;
       if (player.state) player.state.connected = false;
       console.log(`[Player Disconnected] ${player.name} (${player.id}) from room ${roomId}. Starting 60s grace period.`);
@@ -1105,6 +1438,8 @@ async function startServer() {
     return {
       id: p.id,
       name: p.name,
+      avatarId: p.avatarId || (p.state && p.state.avatarId) || 'astronaut_01',
+      avatarUrl: p.avatarUrl || `/avatars/${p.avatarId || (p.state && p.state.avatarId) || 'astronaut_01'}.png`,
       playerNumber: p.playerNumber,
       isMaster: p.isMaster,
       isHost: p.isMaster,

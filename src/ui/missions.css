@@ -1,0 +1,651 @@
+/* =========================================================
+   THE AXIS // MISSIONS HUB & MISSION BRIEFING SCREEN
+   ========================================================= */
+
+/* =========================================================
+   1. MISSIONS HUB (EXPEDITION ARCHIVE)
+   ========================================================= */
+.missions-hub-redesign {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 60% 40%, #060b17 0%, #020408 100%);
+  overflow-x: hidden;
+  overflow-y: auto;
+  z-index: 20;
+  display: none;
+}
+
+.missions-hub-redesign.active {
+  display: block;
+}
+
+.missions-stage-container {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 32px 48px 48px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Missions Top Nav */
+.missions-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--axis-border-subtle);
+  margin-bottom: 36px;
+}
+
+.missions-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.missions-nav-link {
+  background: none;
+  border: none;
+  color: var(--axis-text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 6px 0;
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.missions-nav-link:hover, .missions-nav-link.active {
+  color: var(--axis-text-pure);
+}
+
+.missions-nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: -25px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--axis-gold);
+  box-shadow: 0 0 10px var(--axis-gold-glow);
+}
+
+.missions-nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Missions Hero Section */
+.missions-hero-section {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.missions-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.24em;
+  color: var(--axis-cyan);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.missions-hero-title {
+  margin: 0 0 12px 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.missions-hero-title .title-cyan-glow {
+  color: var(--axis-gold-bright);
+}
+
+.missions-hero-desc {
+  max-width: 580px;
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--axis-text-muted);
+}
+
+/* Mission Cards Carousel Rail */
+.missions-rail-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.rail-nav-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--axis-border-subtle);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  backdrop-filter: blur(12px);
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.rail-nav-arrow:hover {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: var(--axis-border-medium);
+  transform: scale(1.06);
+}
+
+.missions-rail-track {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding: 12px 4px 24px;
+  scrollbar-width: none;
+}
+
+.missions-rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Individual Mission Card */
+.expedition-card {
+  flex: 0 0 290px;
+  background: rgba(10, 15, 26, 0.6);
+  border: 1px solid var(--axis-border-subtle);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: all 0.28s var(--ease-smooth);
+}
+
+.expedition-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--axis-border-glow);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+.expedition-card.selected {
+  border-color: var(--axis-gold);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.25), inset 0 0 0 1px var(--axis-gold);
+}
+
+.expedition-card .card-header-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--axis-cyan);
+  margin-bottom: 12px;
+}
+
+.expedition-card .card-img-wrap {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--radius-sm);
+  background-size: cover;
+  background-position: center;
+  margin-bottom: 16px;
+  border: 1px solid var(--axis-border-subtle);
+}
+
+.expedition-card .card-title {
+  margin: 0 0 6px 0;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.expedition-card .card-desc {
+  margin: 0 0 18px 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--axis-text-muted);
+  flex-grow: 1;
+}
+
+.expedition-card .card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--axis-border-subtle);
+}
+
+.expedition-card .card-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--axis-text-faint);
+}
+
+.expedition-card .card-action-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--axis-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.expedition-card:hover .card-action-circle {
+  background: var(--axis-gold);
+  border-color: var(--axis-gold-bright);
+  color: #000000;
+  transform: scale(1.1);
+}
+
+/* Locked Card State */
+.expedition-card.locked {
+  opacity: 0.6;
+  filter: grayscale(0.5);
+}
+
+/* =========================================================
+   2. NEW MISSION EXPLANATION / BRIEFING SCREEN
+   Visual Match to Reference Image (Middle-Left Screen)
+   ========================================================= */
+#mission-briefing-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 40% 30%, #070d1c 0%, #020408 100%);
+  overflow-y: auto;
+  z-index: 25;
+  display: none;
+}
+
+#mission-briefing-screen.active {
+  display: block;
+}
+
+.briefing-stage-container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: clamp(16px, 2.2vh, 28px) clamp(24px, 3vw, 48px);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Briefing Top Bar */
+.briefing-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--axis-border-subtle);
+  margin-bottom: clamp(16px, 2vh, 24px);
+}
+
+.briefing-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: var(--axis-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.briefing-back-link:hover {
+  color: var(--axis-cyan);
+}
+
+/* 2-Column Main Dossier Grid */
+.briefing-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: clamp(24px, 3vw, 44px);
+  align-items: flex-start;
+}
+
+/* Left Column: Big Visual Window & Thumbnails */
+.briefing-visual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.briefing-hero-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 440px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--axis-border-medium);
+  overflow: hidden;
+  background: #020408;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+.briefing-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease-smooth);
+}
+
+.briefing-hero-frame:hover .briefing-hero-img {
+  transform: scale(1.03);
+}
+
+/* Camera Angle Thumbnails Strip */
+.briefing-thumbs-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.briefing-thumb-btn {
+  aspect-ratio: 16 / 11;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--axis-border-subtle);
+  background: #030712;
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.briefing-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.briefing-thumb-btn:hover img, .briefing-thumb-btn.active img {
+  opacity: 1;
+}
+
+.briefing-thumb-btn.active {
+  border-color: var(--axis-gold);
+  box-shadow: 0 0 14px var(--axis-gold-glow);
+}
+
+/* Right Column: Mission Dossier */
+.briefing-dossier-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vh, 18px);
+}
+
+.briefing-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.briefing-num {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  letter-spacing: 0.16em;
+  color: var(--axis-cyan);
+}
+
+.briefing-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.8vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.briefing-subtitle {
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--axis-text-muted);
+}
+
+.briefing-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.badge-tag {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--axis-border-subtle);
+  color: var(--axis-text-bright);
+}
+
+.badge-tag.accent-gold {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: var(--axis-gold);
+  color: var(--axis-gold-bright);
+}
+
+.briefing-desc {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--axis-text-muted);
+}
+
+/* Mission Info 3-Box Grid */
+.briefing-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(10, 16, 28, 0.6);
+  border: 1px solid var(--axis-border-subtle);
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--axis-text-faint);
+  text-transform: uppercase;
+}
+
+.info-val {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--axis-text-pure);
+}
+
+/* Objectives Section */
+.briefing-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.briefing-sec-title {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  color: var(--axis-cyan);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.objectives-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.obj-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--axis-text-bright);
+}
+
+.obj-bullet {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--axis-cyan);
+  box-shadow: 0 0 6px var(--axis-cyan);
+  flex-shrink: 0;
+}
+
+/* Controls HUD */
+.controls-hud-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ctrl-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--axis-text-muted);
+}
+
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--axis-border-medium);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Launch Action Button */
+.briefing-launch-row {
+  margin-top: 12px;
+}
+
+.briefing-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 42px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 60%, #fbbf24 100%);
+  border: 1px solid #fde68a;
+  color: #120d04;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: all 0.25s var(--ease-smooth);
+}
+
+.briefing-launch-btn:hover {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  box-shadow: 0 0 42px rgba(245, 158, 11, 0.8), inset 0 1px 0 #ffffff;
+  transform: translateY(-2px) scale(1.02);
+}
+
+.briefing-launch-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+@media (max-width: 960px) {
+  .briefing-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   MISSIONS NAVIGATION & RETRO BACK BUTTONS
+   ========================================================= */
+.btn-missions-back-chamfer {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 24px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.btn-missions-back-chamfer:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: var(--axis-cyan);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(14, 165, 233, 0.25);
+}
+
+.btn-missions-back-chamfer:active {
+  transform: translateY(1px);
+  background: rgba(15, 23, 42, 0.95);
+}
+
