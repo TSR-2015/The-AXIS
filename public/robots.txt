@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /ws
 
-Sitemap: /sitemap.xml
+Sitemap: https://in-the-outer.vercel.app/sitemap.xml
