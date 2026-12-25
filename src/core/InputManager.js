@@ -334,8 +334,8 @@ class InputManager {
           if (navigator.vibrate) navigator.vibrate(25);
         } catch (_) {}
         btn.classList.add('pressed');
-        AudioInstance.playSelectSound();
         this.broadcastAction(actionName);
+        AudioInstance.playClick();
       });
 
       const release = (e) => {

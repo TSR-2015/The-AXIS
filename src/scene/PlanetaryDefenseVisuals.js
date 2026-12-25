@@ -448,7 +448,7 @@ class PlanetaryDefenseVisuals {
       ctx.fillText('TRACKING: MULTIPLE DIVERGING FRAGMENTS', center, size - 15);
     }
 
-    return canvas.toDataURL('image/png');
+    return canvas;
   }
 
   drawAsteroidCanvasToCtx(ctx, stateNum, size) {
@@ -511,27 +511,29 @@ class PlanetaryDefenseVisuals {
       ctx.arc(0, -42, 22, Math.PI, Math.PI * 2);
       ctx.fill();
 
-      // Scanner Beams
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(0, -50); ctx.lineTo(-40, -120);
-      ctx.moveTo(0, -50); ctx.lineTo(40, -120);
-      ctx.stroke();
-
     } else if (type.includes('STRIKE') || type.includes('IMPACTOR')) {
-      // STRIKE-1 / STRIKE-2: Kinetic Impactor with tungsten penetrator and hydrazine thruster
-      ctx.fillStyle = '#334155';
-      ctx.beginPath();
-      ctx.moveTo(0, -65);
-      ctx.lineTo(42, 42);
-      ctx.lineTo(-42, 42);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      // Foil-wrapped impactor, instrument bus and paired stabilizers
+      const metal=ctx.createLinearGradient(-24,0,24,0);
+      metal.addColorStop(0,'#364457');
+      metal.addColorStop(.37,'#f4f8fa');
+      metal.addColorStop(.68,'#8794a8');
+      metal.addColorStop(1,'#243550');
+      ctx.fillStyle=metal;
+      ctx.fillRect(-24,-42,48,83);
+      ctx.fillRect(-13,-65,26,23);
+      ctx.fillRect(-37,-40,74,9);
+      ctx.fillStyle='#e6a449';
+      ctx.fillRect(-26,-24,52,28);
+      ctx.fillStyle='#693613';
+      for(let i=-23;i<26;i+=8) ctx.fillRect(i,-24,2,28);
+      for(const side of [-1,1]) {
+        ctx.fillStyle='#1c4a82';
+        ctx.fillRect(side*59-24,0,48,31);
+        ctx.strokeStyle='#9cd7ff';
+        ctx.strokeRect(side*59-24,0,48,31);
+        ctx.fillStyle=metal;
+        ctx.fillRect(side*34-10,12,20,6);
+      }
 
       // Exhaust Thruster Plume
       const plumePulse = 80 + Math.sin(animTime * 15) * 12;
@@ -589,7 +591,7 @@ class PlanetaryDefenseVisuals {
     }
 
     ctx.restore();
-    return canvas.toDataURL('image/png');
+    return canvas;
   }
 
   // -------------------------------------------------------------
@@ -652,7 +654,7 @@ class PlanetaryDefenseVisuals {
     ctx.font = '11px "Share Tech Mono", monospace';
     ctx.fillText('BULK DENSITY: 1.32 g/cm³ (46% VOID POROSITY CONFIRMED)', cx - r - 15, cy + r + 36);
 
-    return canvas.toDataURL('image/png');
+    return canvas;
   }
 
   drawSampleAnalysisGraphic(w, h, isCompact = true) {
@@ -710,7 +712,7 @@ class PlanetaryDefenseVisuals {
       cy + 120
     );
 
-    return canvas.toDataURL('image/png');
+    return canvas;
   }
 }
 

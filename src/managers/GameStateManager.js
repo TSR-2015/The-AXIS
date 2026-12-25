@@ -68,6 +68,10 @@ class GameStateManager {
       AudioInstance.playTransition();
     }
     if (this.currentState === 'MISSION6') descent.stop();
+    if (this.currentState === 'PLANETARY_DEFENSE') {
+      PlanetaryDefenseUIInstance.stopCurrentVoice();
+      PlanetaryDefenseSceneInstance.destroy();
+    }
     this.currentState = newState;
     EngineInstance.menuCovered = false;
     // Only reveal the shared WebGL canvas after the next scene has rendered.
