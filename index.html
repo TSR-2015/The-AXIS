@@ -5,8 +5,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>THE AXIS | 3D Space Exploration &amp; Multiplayer Game</title>
-    <meta name="description" content="THE AXIS is a cinematic 3D WebGL space exploration game featuring 6 real-world space missions — Solar Orbiter, Moon Mission, Mars Rover, MESSENGER Mercury Explorer, Planetary Defense, and Deep-Space Telescope — plus real-time smartphone QR multiplayer." />
-    <meta name="keywords" content="THE AXIS, space exploration game, 3D WebGL game, Three.js space game, Solar Orbiter, Mars Rover game, Moon Mission, Mercury MESSENGER, Planetary Defense, browser space game, multiplayer phone controller" />
+    <meta name="description" content="THE AXIS is a cinematic 3D WebGL space exploration game featuring 6 space missions — Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Deep-Space Telescope — plus real-time smartphone QR multiplayer." />
+    <meta name="keywords" content="THE AXIS, space exploration game, 3D WebGL game, Three.js space game, Solar Orbiter, Mars Rover game, Moon Mission, Mercury Descent, Planetary Defense, browser space game, multiplayer phone controller" />
     <meta name="author" content="THE AXIS" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#02040a" />
@@ -34,7 +34,7 @@
         "name": "THE AXIS",
         "alternateName": "THE AXIS Space Exploration Game",
         "url": "https://in-the-outer.vercel.app/",
-        "description": "THE AXIS is a cinematic 3D browser-based space exploration game built with Three.js and WebGL. Play 6 scientific space missions (Solar Orbiter, Moon Mission, Mars Rover, MESSENGER Mercury Explorer, Planetary Defense, and Deep-Space Telescope) in single-player or 4-player multiplayer using smartphones as wireless QR controllers.",
+        "description": "THE AXIS is a cinematic 3D browser-based space exploration game built with Three.js and WebGL. Play 6 scientific space missions (Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Deep-Space Telescope) in single-player or 4-player multiplayer using smartphones as wireless QR controllers.",
         "genre": ["Space Exploration", "Science Simulation", "Multiplayer"],
         "applicationCategory": "Game",
         "operatingSystem": "Web Browser (Desktop, iOS, Android)",
@@ -499,7 +499,7 @@
               <h2 class="meta-title">PLANETARY ROVER RACE</h2>
               <div class="meta-sub font-mono">2 players</div>
               <p class="meta-desc">
-                Share the room code with a friend. Reach all three blue beacons for 5,000 points each. First to the gold hut with 15,000 wins.
+                Share the room code with a friend. Collect samples at all three blue beacons for 5,000 points each. First to the gold hut with 15,000 wins.
               </p>
               
               <div class="meta-pills-row font-mono">
@@ -1966,282 +1966,8 @@
       </div>
     </section>
 
-    <!-- MISSION 6: MESSENGER — THE MERCURY MISSION SCREEN -->
-    <section id="mission6-screen" class="ui-screen font-mono">
-      <!-- 1. Briefing Modal / Chalkboard Intro -->
-      <div id="mission6-briefing" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-        <div class="relative max-w-2xl w-full bg-slate-900/90 border-2 border-cyan-500/60 rounded-xl p-8 shadow-2xl text-slate-100">
-          <div class="flex items-center justify-between border-b border-cyan-500/30 pb-4 mb-6">
-            <span class="text-xs font-bold tracking-widest text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded border border-cyan-500/40">NASA MESSENGER MISSION // 2004–2015</span>
-            <span class="text-xs text-slate-400 font-mono">MISSION 06</span>
-          </div>
-          
-          <h1 class="text-3xl font-extrabold text-cyan-300 tracking-wide mb-2">MESSENGER — MERCURY EXPLORER</h1>
-          <p class="text-sm text-cyan-200/80 mb-6 font-mono uppercase tracking-widest">ORBIT. OBSERVE. DISCOVER.</p>
-          
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-xs leading-relaxed">
-            <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-lg">
-              <h3 class="text-cyan-400 font-bold mb-2 flex items-center gap-2">
-                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
-                HISTORICAL TELEMETRY
-              </h3>
-              <ul class="space-y-1.5 text-slate-300">
-                <li><strong class="text-slate-100">LAUNCH:</strong> Aug 3, 2004 (Delta II)</li>
-                <li><strong class="text-slate-100">MERCURY INSERTION:</strong> Mar 18, 2011</li>
-                <li><strong class="text-slate-100">IMPACT DATE:</strong> Apr 30, 2015</li>
-                <li><strong class="text-slate-100">TOTAL ORBITS:</strong> 4,105 polar orbits</li>
-                <li><strong class="text-slate-100">PRIMARY DISCOVERY:</strong> Polar Water Ice & Volatiles</li>
-              </ul>
-            </div>
-            
-            <div class="bg-slate-950/60 border border-slate-800 p-4 rounded-lg">
-              <h3 class="text-cyan-400 font-bold mb-2 flex items-center gap-2">
-                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-                MISSION OBJECTIVES
-              </h3>
-              <ul class="space-y-1.5 text-slate-300">
-                <li class="flex items-center gap-1.5">
-                  <svg class="ui-icon text-cyan-400 flex-shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                  <span>Capture <strong class="text-cyan-300">5 Target Surface Photos</strong></span>
-                </li>
-                <li class="flex items-center gap-1.5">
-                  <svg class="ui-icon text-cyan-400 flex-shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>
-                  <span>Run <strong class="text-cyan-300">5 Science Telemetry Scans</strong></span>
-                </li>
-                <li class="flex items-center gap-1.5">
-                  <svg class="ui-icon text-cyan-400 flex-shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>
-                  <span>Target Lock distance required: <strong class="text-emerald-400">&lt; 480 KM</strong></span>
-                </li>
-                <li class="flex items-center gap-1.5">
-                  <svg class="ui-icon text-cyan-400 flex-shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                  <span>De-orbit spacecraft onto surface after completion</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-          
-          <div class="flex justify-end">
-            <button id="btn-m6-start-orbit" class="game-btn btn-primary btn-lg">
-              ENTER MERCURY ORBIT
-              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Orbit Canvas Container & HUD Overlay -->
-      <div id="mission6-orbit-container" class="relative w-full h-full">
-        <div id="mission6-canvas-container" class="absolute inset-0 z-0"></div>
-
-        <!-- Shutter Flash Effect Overlay -->
-        <div id="m6-shutter-flash" class="absolute inset-0 z-40 bg-white opacity-0 pointer-events-none transition-opacity duration-200"></div>
-
-        <!-- Science Scan Beam Visual Effect Overlay -->
-        <div id="m6-scan-beam-effect" class="hidden absolute inset-0 z-30 pointer-events-none border-4 border-cyan-400/50 bg-cyan-500/10 backdrop-brightness-125"></div>
-
-        <!-- Notification Toast -->
-        <div id="m6-notification" class="hidden font-mono"></div>
-
-        <!-- HUD HUD HUD Overlay -->
-        <div id="mission6-hud" class="hidden absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-6">
-          
-          <!-- Top HUD Header -->
-          <div class="flex items-start justify-between pointer-events-auto">
-            <div class="bg-slate-950/80 border border-cyan-500/40 rounded-lg p-4 backdrop-blur-md max-w-xs w-full">
-              <div class="text-xs text-cyan-400 font-bold tracking-widest mb-1">MESSENGER // MERCURY ORBIT</div>
-              <div class="text-sm font-bold text-slate-100 flex items-center justify-between">
-                <span>ORBIT TIME:</span>
-                <span id="m6-elapsed-time" class="text-cyan-300">00:00</span>
-              </div>
-            </div>
-
-            <!-- Camera View Controls -->
-            <div class="flex items-center gap-2 bg-slate-950/80 border border-cyan-500/40 p-1.5 rounded-lg backdrop-blur-md">
-              <button id="btn-m6-cam-probe" class="px-3 py-1.5 text-xs font-bold rounded border bg-cyan-500/40 border-cyan-400 text-cyan-200 transition-all">PROBE CAM</button>
-              <button id="btn-m6-cam-free" class="px-3 py-1.5 text-xs font-bold rounded border bg-slate-900/60 border-cyan-900/50 text-slate-400 hover:text-cyan-200 transition-all">FREE CAM</button>
-              <button id="btn-m6-cam-planet" class="px-3 py-1.5 text-xs font-bold rounded border bg-slate-900/60 border-cyan-900/50 text-slate-400 hover:text-cyan-200 transition-all">PLANET CAM</button>
-            </div>
-          </div>
-
-          <!-- Center Reticle Indicator -->
-          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center">
-            <div id="m6-hud-reticle" class="w-64 h-64 border-2 border-red-500 rounded-full flex items-center justify-center relative transition-all duration-300 shadow-lg shadow-red-500/40">
-              <div class="w-2 h-2 bg-cyan-400 rounded-full"></div>
-              <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-dashed border-cyan-400/40"></div>
-              <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 border-l border-dashed border-cyan-400/40"></div>
-            </div>
-            <div id="m6-reticle-status" class="mt-4 px-4 py-1.5 bg-slate-950/90 border border-slate-800 rounded text-xs font-bold tracking-widest text-red-400 backdrop-blur-md">
-              [ ALIGNMENT REQUIRED ]
-            </div>
-          </div>
-
-          <!-- Bottom Action Dock & Stats -->
-          <div class="flex items-end justify-between pointer-events-auto">
-            
-            <!-- Left Info Card: Active Target -->
-            <div class="bg-slate-950/80 border border-cyan-500/40 rounded-lg p-4 backdrop-blur-md max-w-sm w-full text-xs space-y-2">
-              <div class="text-cyan-400 font-bold tracking-wider flex items-center justify-between">
-                <span>ACTIVE OBSERVATION ZONE</span>
-                <span id="m6-target-dist" class="text-cyan-200">--- KM</span>
-              </div>
-              <div id="m6-target-name" class="text-base font-bold text-white uppercase tracking-wide">APPROACHING ZONE...</div>
-              <div id="m6-target-coords" class="text-slate-400">---° N | ---° E</div>
-            </div>
-
-            <!-- Middle Actions: Capture Buttons -->
-            <div class="flex items-center gap-4">
-              <button id="btn-m6-capture-photo" class="game-btn btn-primary btn-lg" style="gap: 8px;">
-                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                CAPTURE IMAGE
-              </button>
-              <button id="btn-m6-run-scan" class="game-btn btn-primary btn-lg" style="background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%); border-color: #818cf8; gap: 8px;">
-                <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>
-                RUN SCIENCE SCAN
-              </button>
-            </div>
-
-            <!-- Right Info Card: Objectives Progress -->
-            <div class="bg-slate-950/80 border border-cyan-500/40 rounded-lg p-4 backdrop-blur-md max-w-xs w-full text-xs space-y-3">
-              <div>
-                <div class="flex justify-between text-slate-300 font-bold mb-1">
-                  <span>SURFACE IMAGES:</span>
-                  <span id="m6-photo-count" class="text-cyan-400">0 / 5</span>
-                </div>
-                <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-700">
-                  <div id="m6-photo-bar" class="bg-cyan-400 h-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-slate-300 font-bold mb-1">
-                  <span>SCIENCE SCANS:</span>
-                  <span id="m6-science-count" class="text-indigo-400">0 / 5</span>
-                </div>
-                <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-700">
-                  <div id="m6-science-bar" class="bg-indigo-400 h-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- Photo Result Display Card Modal -->
-      <div id="m6-photo-result-card" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-slate-900 border-2 border-cyan-400 rounded-xl p-6 max-w-md w-full shadow-2xl text-slate-100">
-          <div class="flex items-center justify-between mb-4 border-b border-cyan-500/30 pb-2">
-            <span class="flex items-center gap-1.5 text-xs font-bold text-cyan-400 tracking-widest">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              IMAGE ACQUIRED
-            </span>
-            <span id="m6-photo-title" class="text-xs font-bold text-slate-300 uppercase">DEGAS CRATER</span>
-          </div>
-          
-          <div id="m6-photo-img-container" class="w-full h-64 bg-slate-950 rounded mb-4 overflow-hidden flex items-center justify-center border border-slate-800"></div>
-          
-          <div id="m6-photo-coords" class="text-xs text-slate-400 mb-6 font-mono leading-relaxed">
-            LAT: 37.4° N | LON: 127.0° E
-          </div>
-
-          <div class="flex justify-end">
-            <button id="m6-photo-close-btn" class="game-btn btn-primary btn-sm">
-              STORE IN TELEMETRY LOG
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Science Scan Result Card Modal -->
-      <div id="m6-scan-result-card" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div class="bg-slate-900 border-2 border-indigo-400 rounded-xl p-6 max-w-md w-full shadow-2xl text-slate-100 font-mono">
-          <div class="flex items-center justify-between mb-4 border-b border-indigo-500/30 pb-2">
-            <span class="flex items-center gap-1.5 text-xs font-bold text-indigo-400 tracking-widest">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              SCIENCE TELEMETRY SCAN STORED
-            </span>
-            <span id="m6-scan-title" class="text-xs font-bold text-slate-300 uppercase">BOREALIS PLANITIA</span>
-          </div>
-
-          <div class="space-y-3 text-xs bg-slate-950 p-4 rounded border border-slate-800 mb-6">
-            <div><span class="text-slate-400">MINERAL COMPOSITION:</span> <span id="m6-scan-composition" class="text-indigo-300 font-bold">High-Mg Effusive Basalt</span></div>
-            <div><span class="text-slate-400">MAGNETIC FLUX:</span> <span id="m6-scan-flux" class="text-amber-300 font-bold">180 nT</span></div>
-            <div><span class="text-slate-400">DATA TRANSMISSION:</span> <span class="text-emerald-400 font-bold">100% COMPLETE</span></div>
-          </div>
-
-          <div class="flex justify-end">
-            <button id="m6-scan-close-btn" class="game-btn btn-primary btn-sm">
-              CONFIRM TELEMETRY
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Historical MESSENGER Telemetry Modal -->
-      <div id="mission6-telemetry-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-        <div class="max-w-xl w-full bg-slate-900 border-2 border-cyan-400 rounded-xl p-8 shadow-2xl text-slate-100 font-mono">
-          <div class="text-xs font-bold text-amber-400 tracking-widest mb-1">HISTORICAL MISSION TELEMETRY</div>
-          <h2 class="text-2xl font-extrabold text-cyan-300 mb-4">MESSENGER FINAL ORBIT LOG</h2>
-          
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-5 mb-6 text-xs space-y-2 leading-relaxed">
-            <div><strong class="text-slate-200">TIMESTAMP:</strong> April 30, 2015 — 19:26:01 UTC</div>
-            <div><strong class="text-slate-200">IMPACT VELOCITY:</strong> ~3.912 km/s (8,750 mph)</div>
-            <div><strong class="text-slate-200">EXPECTED CRATER:</strong> ~16 meters wide</div>
-            <div><strong class="text-slate-200">MISSION DURATION:</strong> 4 Years, 1 Month, 12 Days (4,105 Orbits)</div>
-            <div><strong class="text-slate-200">IMAGES DELIVERED:</strong> 255,858 Photographs returned to Earth</div>
-            <p class="text-slate-400 pt-2 border-t border-slate-800">
-              Having depleted its hydrazine propellant after 4 years of historic discoveries, NASA's MESSENGER spacecraft was commanded to perform a de-orbit descent, crashing onto Mercury's far side surface.
-            </p>
-          </div>
-
-          <button id="btn-m6-trigger-descent" class="game-btn btn-primary btn-lg w-full" style="background: linear-gradient(180deg, #d97706 0%, #b45309 100%); border-color: #fbbf24;">
-            INITIATE HISTORICAL DE-ORBIT DESCENT & IMPACT
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Mission Victory Modal -->
-      <div id="mission6-complete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-        <div class="max-w-lg w-full bg-slate-900 border-2 border-emerald-400 rounded-xl p-8 shadow-2xl text-slate-100 font-mono text-center">
-          <div class="mission-outcome-header" style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.8rem; color: #22c55e; margin-bottom: 8px; font-weight: 900;">
-            <svg class="ui-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            <span>MISSION SUCCESSFUL</span>
-          </div>
-          <h2 class="text-xl font-bold text-cyan-300 mb-6">MESSENGER EXPEDITION CONCLUDED</h2>
-
-          <div class="grid grid-cols-3 gap-3 bg-slate-950 p-4 rounded-lg border border-slate-800 mb-6 text-xs">
-            <div>
-              <div class="text-slate-400">TOTAL TIME</div>
-              <div id="m6-final-time" class="text-cyan-300 font-bold text-sm">00:00</div>
-            </div>
-            <div>
-              <div class="text-slate-400">PHOTOS / DATA</div>
-              <div id="m6-final-photos" class="text-emerald-300 font-bold text-sm">5 / 5</div>
-            </div>
-            <div>
-              <div class="text-slate-400">FINAL SCORE</div>
-              <div id="m6-final-score" class="text-amber-300 font-bold text-sm">2500 PTS</div>
-            </div>
-          </div>
-
-          <div class="p-4 bg-emerald-950/40 border border-emerald-500/40 rounded-lg text-xs text-emerald-200 leading-relaxed mb-8 text-left">
-            <strong class="text-emerald-300">MESSENGER'S HISTORICAL LEGACY:</strong><br>
-            First spacecraft to orbit Mercury! Confirmed water ice in permanently shadowed polar craters, mapped 100% of Mercury's surface, discovered surface hollows, and proved Mercury's inner iron core is disproportionately large.
-          </div>
-
-          <div class="flex items-center gap-4">
-            <button id="btn-m6-restart" class="game-btn btn-secondary flex-1">
-              RESTART MISSION
-            </button>
-            <button id="btn-m6-mission-tab" class="game-btn btn-primary flex-1">
-              CONTINUE TO MISSION TAB
-              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+    <!-- Campaign 04 retains the original Mercury save ID. -->
+    <section id="mission6-screen" class="ui-screen font-mono" aria-label="Mercury Descent"></section>
 
     <!-- PC GAME SETTINGS MODAL (GRAPHICS, AUDIO, PLAYERS CAPACITY) -->
     <div id="pc-game-settings-modal" class="pc-settings-modal hidden" aria-hidden="true">

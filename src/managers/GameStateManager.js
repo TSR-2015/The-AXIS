@@ -19,9 +19,7 @@ import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
 import { UIInstance } from '../ui/UIManager.js';
 import { PlanetaryDefenseSceneInstance } from '../scene/PlanetaryDefenseScene.js';
 import { PlanetaryDefenseUIInstance } from '../ui/PlanetaryDefenseUI.js';
-import { MercurySceneInstance } from '../mission6/MercuryScene.js';
-import { Mission6UIInstance } from '../mission6/Mission6UI.js';
-import { Mission6StateInstance } from '../mission6/Mission6State.js';
+import { descent } from '../mission6/Descent.js';
 import { LandingEarthInstance } from '../scene/LandingEarthScene.js';
 import { InputManagerInstance } from '../core/InputManager.js';
 
@@ -48,7 +46,7 @@ class GameStateManager {
     // or starting the rover does not require any spacecraft downloads.
     const satellite = ['parker_solar_probe', 'satellite', 'solar_orbiter'][this.selectedSatelliteIndex];
     const required = newState === 'ORBIT' ? ['solar_system', satellite]
-      : ['MISSION6','EARTH_TO_MOON'].includes(newState) ? ['satellite']
+      : newState === 'EARTH_TO_MOON' ? ['satellite']
       : newState === 'MENU' ? ['solar_system','parker_solar_probe'] : [];
     if (required.some(key => key && !AssetInstance.models[key])) {
       this.changeState('LOADING');
@@ -69,6 +67,7 @@ class GameStateManager {
     if (this.currentState && this.currentState !== 'LOADING') {
       AudioInstance.playTransition();
     }
+    if (this.currentState === 'MISSION6') descent.stop();
     this.currentState = newState;
     EngineInstance.menuCovered = false;
     // Only reveal the shared WebGL canvas after the next scene has rendered.
@@ -219,10 +218,7 @@ class GameStateManager {
       case 'MISSION6':
         const m6Screen = document.getElementById('mission6-screen');
         if (m6Screen) m6Screen.classList.add('active');
-        MercurySceneInstance.init(document.getElementById('mission6-canvas-container'));
-        Mission6UIInstance.init();
-        Mission6UIInstance.showElement('mission6-briefing');
-        Mission6StateInstance.startMission();
+        descent.start(m6Screen, () => this.changeState('PROGRESS'), ProgressInstance);
         break;
 
       case 'COMPLETE':
@@ -560,9 +556,7 @@ class GameStateManager {
       MarsRoverSceneInstance.update(delta, time);
       MarsRoverMissionInstance.update(delta);
     } else if (this.currentState === 'MISSION6') {
-      MercurySceneInstance.update(delta, time);
-      Mission6StateInstance.update(delta);
-      Mission6UIInstance.update(delta, time);
+      descent.update(delta);
     } else if (this.currentState === 'COMPLETE') {
       if (this.lastCompletedMission === 3) {
         MarsRoverSceneInstance.update(delta, time);

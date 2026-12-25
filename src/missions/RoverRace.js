@@ -7,10 +7,10 @@ export function distanceTo(player, target) {
   return Math.hypot(player.roverX - target.x, player.roverZ - target.z);
 }
 
-// The simulation owns scoring. Camera, sample and discovery events are informational.
-export function visitCheckpoint(player, zones) {
-  const zone = zones.find(z => REGION_IDS.includes(z.id) && !player.visited.has(z.id) && distanceTo(player,z) <= z.radius);
-  if (!zone) return null;
+// Only the scoop completion callback can commit a checkpoint.
+export function completeSample(player, zone) {
+  if (!zone || !REGION_IDS.includes(zone.id) || player.visited.has(zone.id) ||
+      !(distanceTo(player, zone) <= zone.radius)) return null;
   player.visited.add(zone.id);
   player.score = player.visited.size * REGION_POINTS;
   return zone;

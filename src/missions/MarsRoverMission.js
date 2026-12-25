@@ -1,4 +1,4 @@
-import { HUT, visitCheckpoint, canFinish, distanceTo } from './RoverRace.js';
+import { HUT, completeSample, canFinish, distanceTo } from './RoverRace.js';
 import { AudioInstance } from '../managers/AudioManager.js';
 import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
 import { InputManagerInstance } from '../core/InputManager.js';
@@ -45,7 +45,7 @@ class MarsRoverMission {
         id: 'SAMPLE_SOIL_01',
         type: 'Martian Regolith Soil',
         region: 'Rocky Plain',
-        x: 25, z: 25, radius: 15,
+        x: 25, z: 25, radius: 8,
         collectedBy: new Set(),
         temp: '-61°C',
         terrain: 'Rocky Soil Bed'
@@ -54,7 +54,7 @@ class MarsRoverMission {
         id: 'SAMPLE_SAND_02',
         type: 'Atmospheric Sky Climate Survey',
         region: 'Sand Dunes',
-        x: -55, z: 45, radius: 25,
+        x: -55, z: 45, radius: 8,
         collectedBy: new Set(),
         temp: '-66°C',
         terrain: 'Eolian Sand Ridge'
@@ -63,7 +63,7 @@ class MarsRoverMission {
         id: 'SAMPLE_ROCK_03',
         type: 'Hydrated Clay & Water Evidence',
         region: 'Crater Zone',
-        x: 55, z: -50, radius: 25,
+        x: 55, z: -50, radius: 8,
         collectedBy: new Set(),
         temp: '-59°C',
         terrain: 'Impact Ejecta Rim'
@@ -332,7 +332,7 @@ class MarsRoverMission {
       if (z.collectedBy.has(playerNum)) return false;
       const dx = p.roverX - z.x;
       const dz = p.roverZ - z.z;
-      return Math.sqrt(dx * dx + dz * dz) <= z.radius + 15.0;
+      return Math.sqrt(dx * dx + dz * dz) <= z.radius;
     });
 
     if (!nearbyZone) {
@@ -402,7 +402,7 @@ class MarsRoverMission {
       if (z.collectedBy.has(playerNum)) return false;
       const dx = p.roverX - z.x;
       const dz = p.roverZ - z.z;
-      return Math.sqrt(dx * dx + dz * dz) <= z.radius + 15.0;
+      return Math.sqrt(dx * dx + dz * dz) <= z.radius;
     });
 
     if (!nearbyZone) {
@@ -411,7 +411,6 @@ class MarsRoverMission {
     }
 
     p.isCapturing = true;
-    nearbyZone.collectedBy.add(playerNum);
 
     let sampleType = "Martian Regolith Soil";
     let soilColor = 0xd97441;
@@ -419,15 +418,20 @@ class MarsRoverMission {
     if (p.currentRegion === 'Research Zone' || p.currentRegion === 'Crater Zone') {
       sampleType = "Hydrated Subsurface Clay (Water Evidence)";
       soilColor = 0x38bdf8;
-      p.hydratedSoilCollected = true;
     } else {
       sampleType = "Basaltic Regolith Soil";
       soilColor = 0xd97441;
-      p.regolithSoilCollected = true;
     }
 
     MarsRoverSceneInstance.animateTestTubeScoop(playerNum, soilColor, () => {
       if (p !== this.players[playerNum] || this.stage !== 'EXPLORING') return;
+      p.isCapturing = false;
+      if (this.isPaused || !p.inSamplingMode || !completeSample(p, nearbyZone)) return;
+      if (soilColor === 0x38bdf8) p.hydratedSoilCollected = true;
+      else p.regolithSoilCollected = true;
+      nearbyZone.collectedBy.add(playerNum);
+      this.updateRankings();
+      this.onCheckpoint?.(playerNum, nearbyZone.id, p.score);
       const sampleData = {
         id: `SAMPLE_P${playerNum}_0${p.samplesCollected.length + 1}`,
         type: sampleType,
@@ -441,9 +445,8 @@ class MarsRoverMission {
 
       AudioInstance.playScienceBeep();
       if (this.onSampleCollected) this.onSampleCollected(sampleData, playerNum);
-      if (this.onNotification) this.onNotification(`P${playerNum}: SAMPLE COLLECTED: ${sampleType}`, "success");
+      if (this.onNotification) this.onNotification(`P${playerNum}: +5,000 · SAMPLE COLLECTED: ${sampleType}`, "success");
 
-      p.isCapturing = false;
       p.inSamplingMode = false;
       this.checkPlayerObjectiveProgress(playerNum);
       if (this.onUIUpdate) this.onUIUpdate();
@@ -665,12 +668,6 @@ class MarsRoverMission {
   checkPlayerObjectiveProgress(playerNum) {
     if (this.stage !== 'EXPLORING' || this.isPaused || this.winnerPlayerNumber) return;
     const p = this.players[playerNum];
-    const zone = visitCheckpoint(p, this.sampleZones);
-    if (zone) {
-      this.updateRankings();
-      this.onCheckpoint?.(playerNum, zone.id, p.score);
-      this.onNotification?.('P' + playerNum + ' · ' + zone.region + ' +5,000', 'success');
-    }
     if (!canFinish(p)) return;
     this.winnerPlayerNumber = playerNum;
     this.stage = 'COMPLETE';
@@ -697,6 +694,7 @@ class MarsRoverMission {
     const target = this.sampleZones.filter(z => !p.visited.has(z.id))
       .sort((a,b) => distanceTo(p,a) - distanceTo(p,b))[0] || HUT;
     const distance = Math.ceil(Math.max(0,distanceTo(p,target)-target.radius));
+    if (!distance && target !== HUT) return p.inSamplingMode ? 'Confirm sample · C' : 'Collect sample · S / B';
     return p.visited.size + '/3 · ' + target.region + ' · ' + distance + ' m';
   }
 

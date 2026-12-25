@@ -1,5 +1,8 @@
 import { ProfileInstance } from './ProfileManager.js';
 
+// Save IDs predate the campaign display order.
+const campaign = ['mission_1','mission_2','mission_3','mission_6','mission_5','mission_4'];
+
 class ProgressManager {
   constructor() {
     this.storageKey = 'in_the_outer_mission_progress';
@@ -28,6 +31,9 @@ class ProgressManager {
           if (!parsed.mission_4) parsed.mission_4 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false };
           if (!parsed.mission_5) parsed.mission_5 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false };
           if (!parsed.mission_6) parsed.mission_6 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: parsed.mission_5?.completed || false };
+          campaign.slice(1).forEach((id,i) => {
+            if (parsed[campaign[i]]?.completed) parsed[id].unlocked = true;
+          });
           this.saveProgressData(parsed);
         }
         return parsed;
@@ -69,8 +75,7 @@ class ProgressManager {
       }
 
       // Unlock next mission
-      const num = parseInt(missionId.split('_')[1]);
-      const nextId = `mission_${num + 1}`;
+      const nextId = campaign[campaign.indexOf(missionId) + 1];
       if (data[nextId]) {
         data[nextId].unlocked = true;
       }
@@ -85,7 +90,7 @@ class ProgressManager {
         mission_3: 'Mars Rover',
         mission_4: 'Telescope',
         mission_5: 'Planetary Defense',
-        mission_6: 'Mercury Orbiter'
+        mission_6: 'Mercury Descent'
       };
       try {
         ProfileInstance.recordMissionComplete(missionId, titles[missionId] || missionId, score);

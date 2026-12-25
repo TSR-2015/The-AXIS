@@ -1155,7 +1155,7 @@ class UIManager {
         category: 'SURFACE / EXPLORATION',
         title: 'MARS ROVER',
         sub: 'JEZERO CRATER RECONNAISSANCE',
-        desc: "Visit three blue beacons for 5,000 points each. Reach the gold hut with 15,000 to win.",
+        desc: "Collect samples at three blue beacons for 5,000 points each. Reach the gold hut with 15,000 to win.",
         tag: 'EXPLORE / COLLECT',
         briefHero: '/images/missions/mars_rover_brief.jpg',
         dest: 'Mars / Jezero Crater',
@@ -1164,7 +1164,7 @@ class UIManager {
         agency: 'NASA / JPL',
         objectives: [
           'Reach Rocky Plain, Sand Dunes and Crater Zone in any order.',
-          'Each beacon awards 5,000 points once. Photos and samples are optional.',
+          'Open sampling and confirm at each beacon for 5,000 points. Photos are optional.',
           'With 15,000 points, drive to the gold hut to finish.'
         ],
         discover: 'Ancient martian river delta sedimentology, astrobiology biosignatures, and surface robotic locomotion.',
@@ -1175,22 +1175,22 @@ class UIManager {
       {
         id: 'mission_6',
         num: '04',
-        category: 'ORBITAL SURVEY',
-        title: 'MERCURY ORBITER',
-        sub: 'MESSENGER',
-        desc: 'Photograph Mercury’s craters and scan its surface from orbit.',
-        tag: 'RESEARCH / DISCOVER',
+        category: 'PRECISION LANDING',
+        title: 'MERCURY DESCENT',
+        sub: 'POLAR LANDER',
+        desc: 'Pilot a lander across three crater rims. Brake before touchdown and save fuel for a higher score.',
+        tag: 'STEER / BRAKE / LAND',
         briefHero: '/images/missions/hayabusa_brief.jpg',
-        dest: 'Mercury / MESSENGER Orbit',
-        duration: '~ 20 mins',
-        difficulty: 'Advanced',
-        agency: 'NASA',
+        dest: 'Mercury / North pole',
+        duration: '~ 3 mins',
+        difficulty: 'Medium',
+        agency: 'THE AXIS',
         objectives: [
-          'Maintain stable low-orbit reconnaissance over Mercury',
-          'Acquire 5 high-resolution crater impact images',
-          'Conduct multi-spectral surface composition scans'
+          'Line up both landing legs over the illuminated pad.',
+          'Use short thrust pulses to slow your descent.',
+          'Land safely at all three sites before your fuel runs out.'
         ],
-        discover: 'Extreme planetary temperature gradients, volatile sublimation, heavy iron core geology, and orbital impact craters.',
+        discover: 'How gravity, horizontal drift and limited propellant shape an airless landing.',
         action: () => {
           GameStateInstance.changeState('MISSION6');
         }
@@ -1344,7 +1344,7 @@ class UIManager {
       mission_3: touch ? 'Steer with the joystick. Tap A for photos, B for samples and C to confirm.' : 'Drive with W, A, D or the arrow keys. Down reverses. P opens photo mode, S opens sampling and C confirms either action.',
       mission_4: 'Choose a planet, capture each view and drag the images into place.',
       mission_5: 'Read the team’s advice and choose a response at each decision.',
-      mission_6: 'When the target locks, choose Capture Image or Run Science Scan.'
+      mission_6: 'Steer with left and right. Hold Up or Space to brake, or use the touch controls.'
     };
     if (controls) controls.textContent = hints[cfg.id];
     const numEl = document.getElementById('briefing-num');
