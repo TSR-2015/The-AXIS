@@ -1,7 +1,10 @@
 import { ProfileInstance } from './ProfileManager.js';
 
-// Save IDs predate the campaign display order.
-const campaign = ['mission_1','mission_2','mission_3','mission_6','mission_5','mission_4'];
+export const titles = {
+  mission_1: 'Solar Orbiter', mission_2: 'Moon Mission', mission_3: 'Mars Rover',
+  mission_4: 'Mercury Descent', mission_5: 'Planetary Defense', mission_6: 'Transit Hunter'
+};
+const campaign = Object.keys(titles);
 
 class ProgressManager {
   constructor() {
@@ -10,49 +13,24 @@ class ProgressManager {
   }
 
   loadProgress() {
-    if (typeof localStorage === 'undefined') {
-      return {
-        mission_1: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: true },
-        mission_2: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-        mission_3: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-        mission_4: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-        mission_5: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-        mission_6: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false }
-      };
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(this.storageKey) ||
+        localStorage.getItem('solar_sentinel_mission_progress') || '{}') || {};
+    } catch { /* Empty record for unavailable or malformed storage. */ }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+    if (!saved.campaignVersion) {
+      // Old builds used mission_6 for Mercury and mission_4 for Telescope.
+      [saved.mission_4, saved.mission_6] = [saved.mission_6, saved.mission_4];
     }
-    const stored = localStorage.getItem(this.storageKey) || localStorage.getItem('solar_sentinel_mission_progress');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        // Ensure mission_2..mission_6 exist (upgrade path if user already has save)
-        if (parsed) {
-          if (!parsed.mission_2) parsed.mission_2 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: parsed.mission_1?.completed || false };
-          if (!parsed.mission_3) parsed.mission_3 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false };
-          if (!parsed.mission_4) parsed.mission_4 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false };
-          if (!parsed.mission_5) parsed.mission_5 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false };
-          if (!parsed.mission_6) parsed.mission_6 = { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: parsed.mission_5?.completed || false };
-          campaign.slice(1).forEach((id,i) => {
-            if (parsed[campaign[i]]?.completed) parsed[id].unlocked = true;
-          });
-          this.saveProgressData(parsed);
-        }
-        return parsed;
-      } catch (e) {
-        console.error("Error parsing progress from localStorage:", e);
-      }
-    }
-    
-    // Initialize default progress
-    const defaultProgress = {
-      mission_1: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: true },
-      mission_2: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-      mission_3: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-      mission_4: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-      mission_5: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false },
-      mission_6: { completed: false, score: 0, stars: 0, bestTime: "--", unlocked: false }
-    };
-    this.saveProgressData(defaultProgress);
-    return defaultProgress;
+    const data = {campaignVersion: 2};
+    campaign.forEach((id,i) => {
+      data[id] = {completed:false,score:0,stars:0,bestTime:'--', ...saved[id]};
+      data[id].unlocked = Boolean(!i || data[id].unlocked || data[id].completed ||
+        data[campaign[i-1]]?.completed);
+    });
+    if (!saved.campaignVersion) this.saveProgressData(data);
+    return data;
   }
 
   saveProgressData(data) {
@@ -84,14 +62,6 @@ class ProgressManager {
       this.progress = data;
 
       // Event-based user history persistence to users.json
-      const titles = {
-        mission_1: 'Solar Orbiter',
-        mission_2: 'Moon Mission',
-        mission_3: 'Mars Rover',
-        mission_4: 'Telescope',
-        mission_5: 'Planetary Defense',
-        mission_6: 'Mercury Descent'
-      };
       try {
         ProfileInstance.recordMissionComplete(missionId, titles[missionId] || missionId, score);
       } catch (e) {}

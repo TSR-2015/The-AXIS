@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>THE AXIS | 3D Space Exploration &amp; Multiplayer Game</title>
-    <meta name="description" content="THE AXIS is a cinematic 3D WebGL space exploration game featuring 6 space missions — Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Deep-Space Telescope — plus real-time smartphone QR multiplayer." />
+    <meta name="description" content="THE AXIS is a cinematic 3D WebGL space exploration game featuring 6 space missions — Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Transit Hunter Telescope — plus real-time smartphone QR multiplayer." />
     <meta name="keywords" content="THE AXIS, space exploration game, 3D WebGL game, Three.js space game, Solar Orbiter, Mars Rover game, Moon Mission, Mercury Descent, Planetary Defense, browser space game, multiplayer phone controller" />
     <meta name="author" content="THE AXIS" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -34,7 +34,7 @@
         "name": "THE AXIS",
         "alternateName": "THE AXIS Space Exploration Game",
         "url": "https://in-the-outer.vercel.app/",
-        "description": "THE AXIS is a cinematic 3D browser-based space exploration game built with Three.js and WebGL. Play 6 scientific space missions (Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Deep-Space Telescope) in single-player or 4-player multiplayer using smartphones as wireless QR controllers.",
+        "description": "THE AXIS is a cinematic 3D browser-based space exploration game built with Three.js and WebGL. Play 6 scientific space missions (Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Transit Hunter Telescope) in single-player or 4-player multiplayer using smartphones as wireless QR controllers.",
         "genre": ["Space Exploration", "Science Simulation", "Multiplayer"],
         "applicationCategory": "Game",
         "operatingSystem": "Web Browser (Desktop, iOS, Android)",
@@ -1210,10 +1210,9 @@
       <div class="profile-modal-chassis">
         <header class="profile-modal-header">
           <div class="profile-modal-tabs font-mono">
-            <button class="profile-tab-btn active" data-tab="tab-profile-record">EXPEDITION RECORD</button>
-            <button class="profile-tab-btn" data-tab="tab-achievements">ACHIEVEMENTS</button>
-            <button class="profile-tab-btn" data-tab="tab-friends">FRIENDS</button>
-            <button class="profile-tab-btn" data-tab="tab-settings">SETTINGS</button>
+            <button class="profile-tab-btn active" data-tab="tab-profile-record">Profile</button>
+            <button class="profile-tab-btn" data-tab="tab-achievements">Achievements</button>
+            <button class="profile-tab-btn" data-tab="tab-settings">Settings</button>
           </div>
           <button id="btn-profile-modal-close" class="profile-modal-close-btn" aria-label="Close Profile">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1228,39 +1227,19 @@
               <div class="profile-details-col">
                 <div class="profile-name-row">
                   <span id="profile-strip-name" class="profile-display-name">EXPLORER</span>
-                  <span id="profile-strip-id" class="profile-id-badge font-mono">AXIS-8421</span>
+                  <span id="profile-strip-id" class="profile-id-badge font-mono"></span>
                 </div>
                 <div class="profile-level-line">
-                  <span>LEVEL 03 // SENIOR EXPLORER</span>
-                  <div class="xp-bar-container">
-                    <div class="xp-bar-fill" style="width: 68%;"></div>
-                  </div>
-                  <span>850 / 1200 XP</span>
+                  <span id="rank-name"></span>
+                  <div class="xp-bar-container"><div class="xp-bar-fill" id="rank-fill"></div></div>
+                  <span id="rank-progress"></span>
                 </div>
               </div>
             </div>
 
-            <!-- Stats Grid -->
-            <div class="profile-stats-grid">
-              <div class="profile-stat-card">
-                <span class="stat-card-label font-mono">Missions Completed</span>
-                <span id="profile-stat-missions" class="stat-card-value font-mono">2 / 6</span>
-              </div>
-              <div class="profile-stat-card">
-                <span class="stat-card-label font-mono">Total Playtime</span>
-                <span class="stat-card-value font-mono">48 MIN</span>
-              </div>
-              <div class="profile-stat-card">
-                <span class="stat-card-label font-mono">Rover Matches</span>
-                <span class="stat-card-value font-mono">5 PLAYED</span>
-              </div>
-              <div class="profile-stat-card">
-                <span class="stat-card-label font-mono">Rover Victories</span>
-                <span class="stat-card-value font-mono text-gold">4 WINS</span>
-              </div>
-            </div>
+            <div id="career-stats"></div>
+            <div id="identity-status" role="status"></div>
 
-            <!-- Edit Identity Section -->
             <div class="form-field-group">
               <label class="form-label font-mono">CALLSIGN / USERNAME</label>
               <div style="display: flex; gap: 10px;">
@@ -1277,84 +1256,10 @@
             </div>
           </div>
 
-          <!-- TAB 2: Achievements Badges -->
           <div id="tab-achievements" class="profile-tab-pane">
-            <div class="achievements-grid">
-              <div class="achievement-card unlocked">
-                <div class="badge-icon-box">★</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">FIRST EXPEDITION</span>
-                  <span class="badge-desc">Launch your first deep space exploration mission.</span>
-                </div>
-              </div>
-              <div class="achievement-card unlocked">
-                <div class="badge-icon-box">☼</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">SOLAR OBSERVER</span>
-                  <span class="badge-desc">Execute Parker Solar Probe heliospheric insertion.</span>
-                </div>
-              </div>
-              <div class="achievement-card unlocked">
-                <div class="badge-icon-box">☽</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">LUNAR TOUCHDOWN</span>
-                  <span class="badge-desc">Complete Earth-Moon orbital transfer and soft landing.</span>
-                </div>
-              </div>
-              <div class="achievement-card">
-                <div class="badge-icon-box">♂</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">JEZERO ROVER RACER</span>
-                  <span class="badge-desc">Complete Mars Jezero crater rock sample rally.</span>
-                </div>
-              </div>
-              <div class="achievement-card">
-                <div class="badge-icon-box">☄</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">ASTEROID DEFENDER</span>
-                  <span class="badge-desc">Successfully calculate and execute kinetic asteroid deflection.</span>
-                </div>
-              </div>
-              <div class="achievement-card">
-                <div class="badge-icon-box">🔭</div>
-                <div class="badge-info-col">
-                  <span class="badge-title">DEEP FIELD CARTOGRAPHER</span>
-                  <span class="badge-desc">Align cryogenic infrared mirror array at Lagrange Point 2.</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 3: Friends -->
-          <div id="tab-friends" class="profile-tab-pane">
-            <div class="friends-pane-container">
-              <div class="add-friend-bar">
-                <input id="input-friend-id" class="input-cyber" type="text" placeholder="ENTER PILOT ID OR CALLSIGN" style="flex: 1;" />
-                <button id="btn-add-friend" class="axis-pill-cta">ADD FRIEND</button>
-              </div>
-              <div class="friends-list">
-                <div class="friend-item">
-                  <div class="friend-user-meta">
-                    <img class="friend-avatar-sm" src="/avatars/commander_02.png" alt="Friend" />
-                    <div>
-                      <div class="friend-name">COMMANDER ARUN</div>
-                      <div class="friend-status font-mono">ONLINE // READY FOR ROVER CO-OP</div>
-                    </div>
-                  </div>
-                  <button class="axis-pill font-mono">INVITE</button>
-                </div>
-                <div class="friend-item">
-                  <div class="friend-user-meta">
-                    <img class="friend-avatar-sm" src="/avatars/scientist_03.png" alt="Friend" />
-                    <div>
-                      <div class="friend-name">DR. MAYA</div>
-                      <div class="friend-status font-mono offline">OFFLINE // LAST SEEN 2H AGO</div>
-                    </div>
-                  </div>
-                  <span class="font-mono text-faint">STANDBY</span>
-                </div>
-              </div>
-            </div>
+            <h2>Mission patches</h2>
+            <p id="patch-count"></p>
+            <div id="patches"></div>
           </div>
 
           <!-- TAB 4: Game Settings -->
@@ -1365,29 +1270,29 @@
                 <div style="display: flex; gap: 10px;">
                   <button class="axis-pill font-mono" id="btn-gfx-low">LOW</button>
                   <button class="axis-pill font-mono" id="btn-gfx-med">BALANCED</button>
-                  <button class="axis-pill font-mono active" id="btn-gfx-high">HIGH (60 FPS)</button>
+                  <button class="axis-pill font-mono active" id="btn-gfx-high">HIGH</button>
                   <button class="axis-pill font-mono" id="btn-gfx-ultra">ULTRA</button>
                 </div>
               </div>
 
               <div class="form-field-group">
-                <label class="form-label font-mono">AUDIO VOLUMES</label>
+                <label class="form-label font-mono">AUDIO</label>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                   <div style="display: flex; justify-content: space-between; font-size: 0.84rem;">
                     <span>MASTER VOLUME</span>
                     <span id="label-master-vol" class="font-mono">85%</span>
                   </div>
-                  <input id="slider-prof-master-vol" type="range" min="0" max="100" value="85" style="accent-color: var(--axis-gold);" />
+                  <input aria-label="Master volume" id="slider-prof-master-vol" type="range" min="0" max="100" value="85" style="accent-color: var(--axis-gold);" />
                 </div>
               </div>
 
               <div class="form-field-group">
-                <label class="form-label font-mono">CONTROLS REFERENCE</label>
+                <label class="form-label font-mono">CONTROLS</label>
                 <div style="font-size: 0.86rem; color: var(--axis-text-muted); line-height: 1.6;">
                   <div>• <strong>Arrow keys:</strong> Drive the rover. P opens the camera, S selects sampling and C confirms.</div>
                   <div>• <strong>Mouse Drag:</strong> Orbital camera pitch & yaw inspection</div>
-                  <div>• <strong>E Key:</strong> Sensor analysis and surface sampling</div>
-                  <div>• <strong>ESC Key:</strong> Toggle mission pause menu</div>
+                  <div>• <strong>Mercury:</strong> Steer with ← → and brake with Space.</div>
+                  <div>• <strong>Telescope:</strong> Select a star, then time your exposure.</div>
                 </div>
               </div>
             </div>
@@ -1726,123 +1631,7 @@
       </div>
     </div>
     
-    <!-- MISSION 4: TELESCOPE OBSERVATION & MEMORY RECONSTRUCTION SCREEN -->
-    <section id="telescope-screen" class="ui-screen font-mono">
-      <!-- 1. PLANET SELECTION VIEW -->
-      <div id="telescope-planet-selection" class="telescope-view active">
-        <div class="selection-header text-center">
-          <h2 class="panel-header" style="font-size: 1.8rem; letter-spacing: 2px;">CHOOSE A PLANET TO OBSERVE</h2>
-          <p style="color: #94a3b8; font-size: 0.95rem; margin-top: 4px;">Select one planet for your telescope observation.</p>
-        </div>
-
-        <div id="telescope-planet-grid" class="telescope-planet-grid">
-          <!-- 8 Planet Observation Cards populated via JS -->
-        </div>
-
-        <div class="selection-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-          <button id="btn-tel-back" class="game-btn btn-secondary">BACK TO MISSIONS</button>
-          <button id="btn-tel-begin-obs" class="game-btn btn-primary disabled" disabled>BEGIN OBSERVATION</button>
-        </div>
-      </div>
-
-      <!-- 2. TELESCOPE OBSERVATION VIEW -->
-      <div id="telescope-observation-view" class="telescope-view hidden">
-        <div class="obs-header text-center">
-          <div style="font-size: 0.85rem; color: #38bdf8; letter-spacing: 3px; font-weight: 800;">TELESCOPE OBSERVATION</div>
-          <h2 id="tel-obs-planet-name" style="font-size: 2.2rem; color: #fff; margin: 4px 0; text-transform: uppercase;">MARS</h2>
-          <div id="tel-obs-phase-tracker" class="phase-badge" style="display: inline-block; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 800;">
-            VIEW 1 / 5
-          </div>
-        </div>
-
-        <!-- CIRCULAR TELESCOPE LENS VIEWPORT WITH NEXT VIEW ARROW BUTTON -->
-        <div class="telescope-viewport-container">
-          <div class="telescope-lens-frame">
-            <img id="telescope-2d-img" class="telescope-2d-view-img" src="" alt="Telescope Observation View">
-            <div class="lens-glass-overlay"></div>
-            <div class="lens-reticle-crosshair"></div>
-            <div class="lens-aperture-ring"></div>
-          </div>
-          <button id="btn-tel-next-phase" class="circular-arrow-btn" title="Next Observation View">
-            <span class="arrow-icon">
-              <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </span>
-          </button>
-        </div>
-
-        <div id="tel-obs-badge" class="obs-status-badge text-center">
-          <span id="tel-obs-badge-text">SETTLING TELESCOPE APERTURE...</span>
-        </div>
-      </div>
-
-      <!-- 3. RECONSTRUCTION SCREEN -->
-      <div id="telescope-reconstruction-view" class="telescope-view hidden">
-        <div class="reconstruct-header text-center">
-          <h2 style="font-size: 1.8rem; color: #38bdf8; margin-bottom: 4px;">RECONSTRUCT THE OBSERVATION</h2>
-          <p style="color: #cbd5e1; font-size: 0.95rem;">Arrange the planet views in the order you observed them.</p>
-        </div>
-
-        <!-- 5 GREY DROP TARGET BOXES -->
-        <div class="drop-boxes-container">
-          <div class="drop-boxes-row font-mono">
-            <div class="drop-box" data-slot="0"><span class="box-slot-num">1</span></div>
-            <div class="drop-box" data-slot="1"><span class="box-slot-num">2</span></div>
-            <div class="drop-box" data-slot="2"><span class="box-slot-num">3</span></div>
-            <div class="drop-box" data-slot="3"><span class="box-slot-num">4</span></div>
-            <div class="drop-box" data-slot="4"><span class="box-slot-num">5</span></div>
-          </div>
-          <div class="east-west-indicator">
-            <span>EAST</span>
-            <span class="arrow-line" style="display: inline-flex; align-items: center; gap: 4px;">
-              <span style="display:inline-block; height: 1px; width: 100px; background: rgba(255,255,255,0.3);"></span>
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </span>
-            <span>WEST</span>
-          </div>
-        </div>
-
-        <!-- DRAGGABLE CARDS STACK CONTAINER -->
-        <div class="reconstruct-deck-area">
-          <div class="deck-label">OBSERVATION CARDS DECK:</div>
-          <div id="telescope-cards-stack" class="cards-stack">
-            <!-- Phase Cards populated dynamically -->
-          </div>
-        </div>
-
-        <!-- GREEN GOOEY LIQUID SUBMIT BUTTON (BOTTOM-RIGHT) -->
-        <button id="btn-tel-submit" class="gooey-submit-btn disabled" disabled>
-          <span class="btn-glow"></span>
-          <span class="btn-text">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            SUBMIT
-          </span>
-        </button>
-      </div>
-
-      <!-- VERIFICATION TOAST FEEDBACK -->
-      <div id="telescope-toast" class="telescope-toast hidden">
-        <div id="telescope-toast-content" class="toast-content text-center">
-          <!-- Text inserted via JS -->
-        </div>
-      </div>
-
-      <!-- MISSION COMPLETE MODAL -->
-      <div id="telescope-complete-modal" class="modal hidden">
-        <div class="modal-content minimal-panel text-center font-mono" style="border: 2px solid #22c55e; background: #030712; color: #fff; max-width: 520px; padding: 30px;">
-          <div class="mission-outcome-header" style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.8rem; color: #22c55e; margin-bottom: 8px; font-weight: 900;">
-            <svg class="ui-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            <span>MISSION SUCCESSFUL</span>
-          </div>
-          <h2 style="font-size: 1.4rem; color: #38bdf8; margin-bottom: 12px;">FIRST-TRY MASTERY ACHIEVED</h2>
-          <div id="tel-complete-planet" style="font-size: 1.1rem; color: #fef08a; font-weight: 800; margin-bottom: 6px;">PLANET OBSERVED: MARS</div>
-          <div style="font-size: 0.95rem; color: #94a3b8; margin-bottom: 24px;">5 / 5 OBSERVATIONS RECONSTRUCTED ON FIRST TRY</div>
-          <div style="display: flex; gap: 12px; margin-top: 10px;">
-            <button id="btn-tel-complete-restart" class="game-btn btn-secondary" style="flex: 1; padding: 12px;">RESTART MISSION</button>
-            <button id="btn-tel-complete-continue" class="game-btn btn-primary" style="flex: 1.5; padding: 12px;">CONTINUE TO MISSIONS TAB</button>
-          </div>
-        </div>
-      </div>
-    </section>
+    <section id="telescope-screen" class="ui-screen" aria-label="Transit Hunter"></section>
 
     <!-- MISSION 5: PLANETARY DEFENSE — THE ASTEROID DECISION SCREEN -->
     <section id="planetary-defense-screen" class="ui-screen font-mono">
@@ -1909,7 +1698,7 @@
       <!-- Character Dialogue & Expression Overlay (Bottom Center) -->
       <div id="pd-dialogue-panel" class="pd-dialogue-panel hidden" style="z-index: 100;">
         <div class="pd-portrait-wrapper">
-          <img id="pd-char-portrait-img" src="" alt="Character Portrait">
+          <div id="pd-char-portrait-img" role="img"></div>
         </div>
         <div class="pd-dialogue-content">
           <div class="pd-speaker-header">
@@ -1917,7 +1706,7 @@
             <span id="pd-speaker-role" class="pd-speaker-role">MISSION COMMANDER</span>
             <span class="pd-audio-indicator">
               <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-              AUDIO SYNC
+              COMMS
             </span>
           </div>
           <div id="pd-dialogue-text" class="pd-dialogue-text">
@@ -1966,7 +1755,7 @@
       </div>
     </section>
 
-    <!-- Campaign 04 retains the original Mercury save ID. -->
+    <!-- Mission 04 · Mercury Descent -->
     <section id="mission6-screen" class="ui-screen font-mono" aria-label="Mercury Descent"></section>
 
     <!-- PC GAME SETTINGS MODAL (GRAPHICS, AUDIO, PLAYERS CAPACITY) -->
@@ -1976,7 +1765,7 @@
         <div class="pc-settings-header">
           <div class="pc-settings-title-wrap">
             <span class="pc-cyan-bullet" aria-hidden="true"></span>
-            <h3>SYSTEM SETTINGS // CONTROL STATION</h3>
+            <h3>Game settings</h3>
           </div>
           <button id="btn-pc-settings-close" class="pc-settings-close-btn" title="Close" aria-label="Close">X</button>
         </div>
@@ -1986,7 +1775,7 @@
           <div class="pc-setting-item">
             <div class="pc-setting-info">
               <div class="pc-setting-label">GRAPHICS QUALITY</div>
-              <div id="pc-graphics-val" class="pc-setting-value">HIGH (60 FPS)</div>
+              <div id="pc-graphics-val" class="pc-setting-value">HIGH</div>
             </div>
             <div class="pc-slider-container">
               <input type="range" id="slider-graphics-level" min="1" max="4" step="1" value="3" class="pc-tech-slider" />

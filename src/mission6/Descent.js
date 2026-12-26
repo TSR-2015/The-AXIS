@@ -88,7 +88,7 @@ class Descent {
       this.message('Touchdown',detail,'Next site',()=>{this.level++; this.prepare(); this.fly()});
     } else {
       const time = String(Math.floor(this.time/60)).padStart(2,'0')+':'+(this.time%60).toFixed(2).padStart(5,'0');
-      this.progress.completeMission('mission_6',this.score,3,time);
+      this.progress.completeMission('mission_4',this.score,3,time);
       this.message('All sites secured',detail+' · Flight time '+time,'Fly again',()=>{
         this.level = this.score = this.time = 0;
         this.prepare();

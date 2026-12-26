@@ -35,7 +35,7 @@ class AudioManager {
       
       // Master Gain Node set to healthy 70% level
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.volume ?? .7, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
 
       this.createNoiseBuffer();
@@ -69,6 +69,7 @@ class AudioManager {
   }
 
   setMasterVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val)));
     if (this.masterGain && this.ctx) {
       const v = Math.max(0, Math.min(1, Number(val)));
       this.masterGain.gain.setValueAtTime(v, this.ctx.currentTime);

@@ -1,6 +1,5 @@
 import { PlanetaryDefenseMissionInstance } from '../missions/PlanetaryDefenseMission.js';
 import { PlanetaryDefenseSceneInstance } from '../scene/PlanetaryDefenseScene.js';
-import { PlanetaryDefenseVisualsInstance } from '../scene/PlanetaryDefenseVisuals.js';
 import { AudioInstance } from '../managers/AudioManager.js';
 import { GameStateInstance } from '../managers/GameStateManager.js';
 
@@ -9,7 +8,6 @@ class PlanetaryDefenseUI {
     this.currentDialogueIndex = 0;
     this.currentSceneData = null;
     this.dialogueTimer = null;
-    this.mouthAnimInterval = null;
     this.activeAudio = null;
     this.isMuted = false;
     this.isVoicePlaying = false;
@@ -146,7 +144,8 @@ class PlanetaryDefenseUI {
     const dialogueTextEl = document.getElementById('pd-dialogue-text');
 
     if (portraitImg) {
-      portraitImg.src = PlanetaryDefenseVisualsInstance.drawCharacterPortrait(charId, item.expression, 240, false, 0);
+      portraitImg.dataset.crew = charId;
+      portraitImg.setAttribute('aria-label', item.role);
     }
     if (speakerNameEl) speakerNameEl.textContent = item.speaker.replace('_', ' ').toUpperCase();
     if (speakerRoleEl) speakerRoleEl.textContent = item.role.toUpperCase();
@@ -167,10 +166,12 @@ class PlanetaryDefenseUI {
     }
 
     this.isVoicePlaying = true;
-    this.startMouthAnimation(item);
+    this.startTransmission(item);
 
     const audioUrl = `audio/mission5/${item.audioId}.wav`;
     const audio = new Audio(audioUrl);
+    audio.volume = AudioInstance.masterLevel ?? .85;
+
     this.activeAudio = audio;
 
     let hasFinished = false;
@@ -178,7 +179,7 @@ class PlanetaryDefenseUI {
       if (hasFinished) return;
       hasFinished = true;
       this.isVoicePlaying = false;
-      this.stopMouthAnimation(item);
+      this.stopTransmission(item);
       this.activeAudio = null;
       if (onFinish) onFinish();
     };
@@ -220,15 +221,16 @@ class PlanetaryDefenseUI {
           utterance.rate = 1.0;
         }
 
+        utterance.volume = AudioInstance.masterLevel ?? .85;
         utterance.onend = () => {
           this.isVoicePlaying = false;
-          this.stopMouthAnimation(item);
+          this.stopTransmission(item);
           if (onFinish) onFinish();
         };
 
         utterance.onerror = () => {
           this.isVoicePlaying = false;
-          this.stopMouthAnimation(item);
+          this.stopTransmission(item);
           if (onFinish) onFinish();
         };
 
@@ -244,43 +246,21 @@ class PlanetaryDefenseUI {
     const readingDuration = Math.max(2200, words * 380);
     this.dialogueTimer = setTimeout(() => {
       this.isVoicePlaying = false;
-      this.stopMouthAnimation(item);
+      this.stopTransmission(item);
       if (onFinish) onFinish();
     }, readingDuration);
   }
 
-  startMouthAnimation(item) {
-    if (this.mouthAnimInterval) clearInterval(this.mouthAnimInterval);
-    const charId = item.speaker.toLowerCase();
-    const portraitImg = document.getElementById('pd-char-portrait-img');
-    if (!portraitImg) return;
-
-    this.speechAnimTick = 0;
-    this.mouthAnimInterval = setInterval(() => {
-      this.speechAnimTick += 0.2;
-      portraitImg.src = PlanetaryDefenseVisualsInstance.drawCharacterPortrait(
-        charId,
-        item.expression,
-        240,
-        this.isVoicePlaying,
-        this.speechAnimTick
-      );
-    }, 120);
+  startTransmission() {
+    document.getElementById('pd-dialogue-panel').classList.add('transmitting');
   }
 
-  stopMouthAnimation(item) {
-    if (this.mouthAnimInterval) {
-      clearInterval(this.mouthAnimInterval);
-      this.mouthAnimInterval = null;
-    }
-    const charId = item.speaker.toLowerCase();
-    const portraitImg = document.getElementById('pd-char-portrait-img');
-    if (portraitImg) {
-      portraitImg.src = PlanetaryDefenseVisualsInstance.drawCharacterPortrait(charId, item.expression, 240, false, 0);
-    }
+  stopTransmission() {
+    document.getElementById('pd-dialogue-panel').classList.remove('transmitting');
   }
 
   stopCurrentVoice() {
+    this.stopTransmission();
     if (this.dialogueTimer) {
       clearTimeout(this.dialogueTimer);
       this.dialogueTimer = null;
@@ -296,10 +276,7 @@ class PlanetaryDefenseUI {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
     this.isVoicePlaying = false;
-    if (this.mouthAnimInterval) {
-      clearInterval(this.mouthAnimInterval);
-      this.mouthAnimInterval = null;
-    }
+
   }
 
   skipCurrentDialogue() {

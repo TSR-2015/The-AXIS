@@ -1,0 +1,110 @@
+#telescope-screen.active { padding:0; min-height:0; background:#050b15; color:#edf5ff; }
+.survey { width:min(100%,1440px); height:100%; display:grid; grid-template-rows:auto 1fr; font:500 16px Manrope,sans-serif; }
+.survey header { display:flex; align-items:center; justify-content:space-between; padding:2vh 4vw; border-bottom:1px solid #243044; }
+.survey :is(header,small,output) { font:500 clamp(11px,1.5vw,14px) 'DM Mono',monospace; color:#90e5dc; }
+.survey main { display:grid; grid-template-columns:56% 44%; min-height:0; align-items:center; }
+.survey canvas { width:100%; max-height:100%; object-fit:contain; background:radial-gradient(ellipse,#15233566,transparent 70%); }
+.survey section { padding:4vh 5vw 4vh 1vw; max-height:100%; overflow:auto; text-align:left; }
+.survey h2,#tab-achievements h2 { font:700 clamp(25px,3.4vw,54px)/1.04 'Space Grotesk',sans-serif; letter-spacing:-.045em; margin:12px 0; }
+.survey p,#patch-count { color:#bdcadd; line-height:1.55; margin:0 0 2vh; }
+.survey button { cursor:pointer; padding:12px 18px; background:#122035; border:1px solid #344961; color:white; font:inherit; border-radius:10px; }
+.survey button:is(:hover,:focus-visible) { background:#1c3747; border-color:#90e5dc; }
+.survey button:disabled { opacity:.4; }
+.survey .choices { display:grid; gap:1vh; }
+.survey .choices button:has(svg) { display:grid; grid-template-columns:26% 1fr; align-items:center; text-align:left; gap:8px; }
+.survey svg { width:100%; max-height:9vh; }
+.survey output { display:block; min-height:2.5em; margin-top:10px; color:#ffc58e; }
+#player-profile-modal .profile-modal-chassis,#pc-game-settings-modal .pc-settings-box {
+  background:#0b1320; border:1px solid #334159; border-radius:20px; max-height:93dvh; color:#edf4ff;
+  box-shadow:0 24px 90px #01061090; font-family:Manrope,sans-serif;
+}
+#player-profile-modal .profile-modal-chassis { max-width:810px; }
+#player-profile-modal .profile-modal-header { background:#0b1320; padding:12px 20px; }
+#player-profile-modal .profile-modal-tabs { display:flex; flex-wrap:nowrap; gap:6px; }
+#player-profile-modal .profile-tab-btn { font:600 14px Manrope,sans-serif; text-transform:capitalize; letter-spacing:0; padding:10px 14px; color:#adbed5; }
+#player-profile-modal .profile-tab-btn.active,#tab-settings button.active { color:#081c21; background:#95e9d7; border-radius:8px; }
+#player-profile-modal .profile-tab-pane.active { gap:16px; }
+#player-profile-modal .profile-hero-strip { background:linear-gradient(95deg,#101d30 32%,#101d3070),url('/images/galactic-earth-hero.jpg') center 48%/cover; border-radius:14px; padding:20px; }
+#player-profile-modal .profile-avatar-large { border:2px solid #92ebd5; box-shadow:none; }
+#player-profile-modal .profile-display-name { font:700 clamp(19px,3vw,32px) 'Space Grotesk',sans-serif; overflow-wrap:anywhere; }
+#player-profile-modal .profile-details-col { min-width:0; }
+#player-profile-modal .profile-name-row,#player-profile-modal .profile-level-line { flex-wrap:wrap; }
+#player-profile-modal #rank-fill { background:#95e9d7; }
+#career-stats { display:grid; grid-template-columns:repeat(3,1fr); color:#a7bbd2; font-size:13px; gap:12px; }
+#career-stats div { padding:12px 0; border-bottom:1px solid #2a3b51; }
+#career-stats b { display:block; font:500 clamp(20px,3vw,29px) 'DM Mono',monospace; color:white; }
+#identity-status { font-size:13px; color:#95e9d7; }
+#identity-status:empty { display:none; }
+#profile-avatars-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+#profile-avatars-grid button { padding:0; width:100%; aspect-ratio:1.35; height:auto; border-radius:10px; background:#111f33; overflow:hidden; }
+#profile-avatars-grid button.selected { border:2px solid #95e9d7; box-shadow:none; }
+#profile-avatars-grid img { width:100%; height:100%; object-fit:cover; }
+#profile-avatars-grid .avatar-tag { display:none; }
+#input-profile-username { min-width:0; }
+#tab-settings .form-field-group { background:#111f32; border:1px solid #293950; padding:18px; border-radius:12px; }
+#tab-settings .form-field-group>div { flex-wrap:wrap; }
+#tab-settings input { width:100%; accent-color:#95e9d7!important; }
+#patches article { display:flex; align-items:center; gap:16px; padding:12px 0; border-top:1px solid #293950; font-size:13px; color:#a8bbd5; }
+#patches strong { color:white; font-size:16px; }
+#patches small { margin-left:auto; text-align:right; font:13px 'DM Mono',monospace; }
+#patches span { display:grid; place-items:center; width:46px; flex:none; height:48px; background:#263549; clip-path:polygon(50% 0,96% 23%,96% 76%,50% 100%,4% 76%,4% 23%); font:bold 17px monospace; }
+#patches .earned span { color:#0c2630; background:#95e9d7; }
+#patches .earned small { color:#95e9d7; }
+#pc-game-settings-modal .pc-setting-item { border-bottom:1px solid #354257; padding:12px 0; }
+#pc-game-settings-modal .pc-setting-value { color:#95e9d7; }
+#pc-game-settings-modal .pc-settings-body { overflow-y:auto; }
+#pd-dialogue-panel { background:linear-gradient(105deg,#13263bfa,#080f1dfc); border:1px solid #506782; border-radius:18px; box-shadow:0 16px 45px #0008; padding:14px; gap:22px; max-width:1000px; }
+#pd-dialogue-panel .pd-portrait-wrapper { width:clamp(95px,15vh,158px); height:clamp(95px,15vh,158px); border-radius:12px; overflow:hidden; border:1px solid #7999ad; box-shadow:none; flex:none; }
+#pd-char-portrait-img { width:100%; height:100%; background:url('/images/defense-crew.png') 0 0/200% 200%; }
+#pd-char-portrait-img[data-crew=maya] {background-position:100% 0}
+#pd-char-portrait-img[data-crew=leo] {background-position:0 100%}
+#pd-char-portrait-img[data-crew=mission_control] {background-position:100% 100%}
+#pd-speaker-name { color:#95e9d7; font:700 19px 'Space Grotesk',sans-serif; }
+#pd-speaker-role { color:#b9c8d9; font:12px 'DM Mono',monospace; }
+#pd-dialogue-text { font:500 clamp(15px,2.2vh,21px)/1.48 Manrope,sans-serif; color:#f5f8ff; }
+#pd-dialogue-panel .pd-audio-indicator { display:none; }
+#pd-dialogue-panel.transmitting .pd-audio-indicator { display:flex; color:#95e9d7; border:none; background:none; }
+@media(max-height:540px) {
+  .survey header { padding:6px 3vw; }
+  .survey main {grid-template-columns:50% 50%}
+  .survey section {padding:8px 3vw 8px 0; font-size:13px}
+  .survey h2 {margin:5px 0}
+  .survey button {padding:6px 10px; min-height:38px}
+  .survey svg {max-height:30px}
+  #pd-dialogue-panel {padding:8px;gap:12px;bottom:12px}
+  #pd-dialogue-panel .pd-portrait-wrapper {width:82px;height:82px}
+}
+@media(max-width:600px) {
+  #player-profile-modal .profile-modal-header,#player-profile-modal .profile-modal-body { padding:12px; }
+  #player-profile-modal .profile-tab-btn {font-size:11px;padding:9px 5px}
+  #player-profile-modal .profile-hero-strip {gap:10px;padding:12px}
+  #player-profile-modal .profile-avatar-large {width:60px;height:60px}
+  #profile-avatars-grid button {aspect-ratio:1}
+  #patches article {gap:9px}
+  #patches small {max-width:90px}
+}
+
+#player-profile-modal .profile-tab-btn.active::after {display:none}
+#career-stats div {display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#tab-settings .form-field-group:first-child>div {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px!important}
+#tab-settings .form-field-group:first-child button {padding:10px 2px;font-size:clamp(10px,1.4vw,13px);letter-spacing:0}
+body:has(#planetary-defense-screen.active) #audio-toggle {top:72px;bottom:auto;left:10px}
+#player-profile-modal .profile-avatar-large {object-fit:cover}
+#player-profile-modal .profile-tab-pane {min-width:0}
+#player-profile-modal .profile-hero-strip {background-position:center}
+
+/* Telescope optics and live exposure control */
+#telescope-screen.active { background:radial-gradient(ellipse at 28% 49%,#111e33,#050a13 68%); }
+.survey main { grid-template-rows:minmax(0,1fr); }
+.survey canvas { mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-composite:intersect; }
+.survey section small { color:var(--star); letter-spacing:.12em; }
+.survey .choices button:has(svg) { background:linear-gradient(105deg,#182539,#0a1422); border-color:#304058; }
+.survey .choices button:has(svg):is(:hover,:focus-visible) { border-color:var(--star); }
+.survey .choices button.ready { background:#8ef4d1; color:#062923; border-color:#bcffec; font-weight:700; box-shadow:0 0 28px #56e5bd33; }
+.survey .choices svg { overflow:visible; }
+.survey .choices polyline { filter:drop-shadow(0 0 2px var(--star)); }
+@media(max-height:540px) {
+  .survey canvas {max-height:calc(100dvh - 55px)}
+  .survey section {padding-right:4vw}
+}
+body:has(#telescope-screen.active) #audio-toggle { top:auto; bottom:12px; left:12px; }

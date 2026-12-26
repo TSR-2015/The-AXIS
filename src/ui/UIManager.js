@@ -4,12 +4,11 @@ import { AudioInstance } from '../managers/AudioManager.js';
 import { CameraInstance } from '../camera/CameraManager.js';
 import { MissionInstance } from '../missions/MissionManager.js';
 import { EngineInstance } from '../core/Engine.js';
-import { ProgressInstance } from '../managers/ProgressManager.js';
+import { ProgressInstance, titles } from '../managers/ProgressManager.js';
 import { EarthToMoonMissionInstance } from '../missions/EarthToMoonMission.js';
 import { MarsRoverMissionInstance } from '../missions/MarsRoverMission.js';
 import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
-import { TelescopeMissionInstance } from '../missions/TelescopeMission.js';
-import { TelescopeVisualsInstance } from '../scene/TelescopeVisuals.js';
+import { startSurvey } from '../missions/TransitHunter.js';
 import { MultiplayerInstance } from '../network/MultiplayerManager.js';
 import { AboutPaperScene } from './AboutPaperScene.js';
 import { ProfileInstance } from '../managers/ProfileManager.js';
@@ -33,11 +32,6 @@ class UIManager {
   }
 
   init() {
-    ProfileInstance.init();
-    ProfileInstance.onProfileChange = (prof) => {
-      MultiplayerInstance.updateLocalProfile(prof);
-    };
-
     this.aboutPaperScene = new AboutPaperScene();
     this.aboutPaperScene.init('about-paper-modal');
 
@@ -200,11 +194,21 @@ class UIManager {
       if (stored) savedSettings = { ...savedSettings, ...JSON.parse(stored) };
     } catch (_) {}
 
+    this.preferences = savedSettings;
+    this.savePreferences = changes => {
+      Object.assign(savedSettings, changes);
+      localStorage.setItem('ito_game_settings', JSON.stringify(savedSettings));
+      EngineInstance.setQuality(savedSettings.graphics);
+      AudioInstance.masterLevel = savedSettings.masterVolume / 100;
+      AudioInstance.setMasterVolume(savedSettings.masterVolume * savedSettings.sfxVolume / 10000);
+      this.refreshPreferences?.();
+    };
+
     const updateGraphicsLabel = (lvl) => {
       const labels = {
         1: 'LOW (PERFORMANCE)',
         2: 'MEDIUM (BALANCED)',
-        3: 'HIGH (RECOMMENDED / 60 FPS)',
+        3: 'HIGH',
         4: 'ULTRA (MAX FIDELITY)'
       };
       if (valGraphics) valGraphics.textContent = labels[lvl] || 'HIGH';
@@ -236,7 +240,7 @@ class UIManager {
       sliderMaster.addEventListener('input', (e) => {
         const vol = parseInt(e.target.value);
         if (valMaster) valMaster.textContent = `${vol}%`;
-        try { AudioInstance.setMasterVolume(vol / 100); } catch (_) {}
+        AudioInstance.setMasterVolume(vol * sliderSfx.value / 10000);
       });
     }
 
@@ -246,6 +250,7 @@ class UIManager {
       sliderSfx.addEventListener('input', (e) => {
         const vol = parseInt(e.target.value);
         if (valSfx) valSfx.textContent = `${vol}%`;
+        AudioInstance.setMasterVolume(sliderMaster.value * vol / 10000);
       });
     }
 
@@ -255,11 +260,19 @@ class UIManager {
       sliderPlayers.addEventListener('input', (e) => {
         const count = parseInt(e.target.value);
         updatePlayersLabel(count);
-        try { MultiplayerInstance.setActivePlayers(count); } catch (_) {}
+
       });
     }
 
     const openSettings = () => {
+      sliderGraphics.value = savedSettings.graphics;
+      updateGraphicsLabel(savedSettings.graphics);
+      sliderMaster.value = savedSettings.masterVolume;
+      valMaster.textContent = savedSettings.masterVolume + '%';
+      sliderSfx.value = savedSettings.sfxVolume;
+      valSfx.textContent = savedSettings.sfxVolume + '%';
+      sliderPlayers.value = savedSettings.playersCount;
+      updatePlayersLabel(savedSettings.playersCount);
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('active');
@@ -269,6 +282,9 @@ class UIManager {
     };
 
     const closeSettings = () => {
+      EngineInstance.setQuality(savedSettings.graphics);
+      AudioInstance.masterLevel = savedSettings.masterVolume / 100;
+      AudioInstance.setMasterVolume(savedSettings.masterVolume * savedSettings.sfxVolume / 10000);
       if (modal) {
         modal.classList.remove('active');
         modal.classList.add('hidden');
@@ -285,9 +301,7 @@ class UIManager {
 
       const newSettings = { graphics: g, masterVolume: m, sfxVolume: s, playersCount: p };
       try {
-        localStorage.setItem('ito_game_settings', JSON.stringify(newSettings));
-        EngineInstance.setQuality(g);
-        AudioInstance.setMasterVolume(m / 100);
+        this.savePreferences(newSettings);
         MultiplayerInstance.setActivePlayers(p);
       } catch (_) {}
 
@@ -306,7 +320,8 @@ class UIManager {
     // Apply initial settings
     try {
       EngineInstance.setQuality(savedSettings.graphics);
-      AudioInstance.setMasterVolume(savedSettings.masterVolume / 100);
+      AudioInstance.masterLevel = savedSettings.masterVolume / 100;
+      AudioInstance.setMasterVolume(savedSettings.masterVolume * savedSettings.sfxVolume / 10000);
     } catch (_) {}
   }
 
@@ -1173,7 +1188,7 @@ class UIManager {
         }
       },
       {
-        id: 'mission_6',
+        id: 'mission_4',
         num: '04',
         category: 'PRECISION LANDING',
         title: 'MERCURY DESCENT',
@@ -1219,36 +1234,33 @@ class UIManager {
         }
       },
       {
-        id: 'mission_4',
+        id: 'mission_6',
         num: '06',
-        category: 'DEEP FIELD / INFRARED',
-        title: 'TELESCOPE',
-        sub: 'DEEP COSMIC OBSERVATION',
-        desc: 'Observe the planets and uncover their unique features.',
-        tag: 'OBSERVE / ANALYZE',
+        category: 'TELESCOPE / EXOPLANETS',
+        title: 'TRANSIT HUNTER',
+        sub: 'DEEP SPACE TELESCOPE',
+        desc: 'Search distant stars for hidden planets. Catch their silhouettes as they cross the starlight.',
+        tag: 'OBSERVE / CAPTURE / DISCOVER',
         briefHero: '/images/missions/telescope_brief.jpg',
-        dest: 'Sun-Earth L2 Point',
-        duration: '~ 15 mins',
-        difficulty: 'Medium',
-        agency: 'NASA / ESA / CSA',
+        dest: 'Deep space observatory',
+        duration: '~ 3 mins',
+        difficulty: 'Advanced',
+        agency: 'THE AXIS',
         objectives: [
-          'Choose a planet to observe',
-          'Capture a sequence of telescope images',
-          'Reconstruct the planet from your observations'
+          'Find a star with regularly spaced dips in brightness.',
+          'Take an exposure while a planet crosses the star.',
+          'Measure the time between dips in three star systems.'
         ],
-        discover: 'First-generation stellar formation, red-shift cosmological expansion, and infrared spectroscopic astronomy.',
+        discover: 'The transit method uses repeating dips in starlight to estimate orbital periods.',
         action: () => {
           GameStateInstance.changeState('TELESCOPE');
         }
       }
     ];
 
-    missionConfigs.sort((a,b) => a.id.localeCompare(b.id));
     missionConfigs.forEach((cfg, idx) => {
-      cfg.num = String(idx + 1).padStart(2,'0');
       const m = progressData[cfg.id] || { unlocked: false, completed: false, score: 0 };
       const isUnlocked = !!m.unlocked;
-      const isCompleted = !!m.completed;
       const isFirst = (idx === 0);
 
       const card = document.createElement('div');
@@ -1342,9 +1354,9 @@ class UIManager {
       mission_1: 'Select a probe, choose a camera and press Capture Photo.',
       mission_2: 'Follow the flight and answer each checkpoint question.',
       mission_3: touch ? 'Steer with the joystick. Tap A for photos, B for samples and C to confirm.' : 'Drive with W, A, D or the arrow keys. Down reverses. P opens photo mode, S opens sampling and C confirms either action.',
-      mission_4: 'Choose a planet, capture each view and drag the images into place.',
+      mission_6: 'Select a light curve, capture the crossing and choose the orbital period.',
       mission_5: 'Read the team’s advice and choose a response at each decision.',
-      mission_6: 'Steer with left and right. Hold Up or Space to brake, or use the touch controls.'
+      mission_4: 'Steer with left and right. Hold Up or Space to brake, or use the touch controls.'
     };
     if (controls) controls.textContent = hints[cfg.id];
     const numEl = document.getElementById('briefing-num');
@@ -1452,11 +1464,14 @@ class UIManager {
     if (saveNameBtn && nameInput) {
       saveNameBtn.addEventListener('click', async () => {
         const newName = nameInput.value.trim();
-        if (newName) {
-          await ProfileInstance.applyProfileUpdate({ name: newName.toUpperCase().slice(0, 16) });
-          this.syncProfileDOM();
-          AudioInstance.playClick();
+        const notice = document.getElementById('identity-status');
+        if (!newName) {
+          notice.textContent = 'Enter a callsign to save.';
+          return;
         }
+        ProfileInstance.applyProfileUpdate({ name: newName.toUpperCase().slice(0, 16) });
+        notice.textContent = 'Callsign saved on this device.';
+        AudioInstance.playClick();
       });
     }
 
@@ -1475,8 +1490,7 @@ class UIManager {
             const el = document.getElementById(g.id);
             if (el) el.classList.remove('active');
           });
-          b.classList.add('active');
-          try { EngineInstance.setQuality(lvl); } catch (_) {}
+          this.savePreferences({graphics:lvl});
           AudioInstance.playClick();
         });
       }
@@ -1489,27 +1503,23 @@ class UIManager {
       profVolSlider.addEventListener('input', (e) => {
         const val = parseInt(e.target.value);
         if (profVolLabel) profVolLabel.textContent = `${val}%`;
-        try { AudioInstance.setMasterVolume(val / 100); } catch (_) {}
+        this.savePreferences({masterVolume:val});
       });
     }
 
-    // Add friend interaction
-    const addFriendBtn = document.getElementById('btn-add-friend');
-    const friendInput = document.getElementById('input-friend-id');
-    if (addFriendBtn && friendInput) {
-      addFriendBtn.addEventListener('click', () => {
-        if (friendInput.value.trim()) {
-          AudioInstance.playClick();
-          friendInput.value = '';
-          alert('Friend request transmitted across deep space network.');
-        }
-      });
-    }
+    this.refreshPreferences = () => {
+      const prefs = this.preferences;
+      gfxBtns.forEach(({id,lvl}) => document.getElementById(id).classList.toggle('active',lvl === prefs.graphics));
+      profVolSlider.value = prefs.masterVolume;
+      profVolLabel.textContent = prefs.masterVolume + '%';
+    };
   }
 
   openPlayerProfileModal() {
     const modal = document.getElementById('player-profile-modal');
     if (!modal) return;
+    this.refreshPreferences();
+    document.getElementById('identity-status').textContent = '';
     this.syncProfileDOM();
     this.renderProfileAvatars();
     modal.classList.add('active');
@@ -1544,11 +1554,32 @@ class UIManager {
     const nameInput = document.getElementById('input-profile-username');
     if (nameInput) nameInput.value = prof.name;
 
-    const completedVal = document.getElementById('completed-missions-val');
-    const statMissions = document.getElementById('profile-stat-missions');
-    if (statMissions && completedVal) {
-      statMissions.textContent = completedVal.textContent;
-    }
+    const data = ProgressInstance.loadProgress();
+    const ids = Object.keys(titles);
+    const count = ids.filter(id => data[id].completed).length;
+    const total = key => ids.reduce((sum,id) => sum + Number(data[id][key] || 0),0);
+    document.getElementById('profile-strip-id').textContent = prof.id;
+    document.getElementById('rank-name').textContent = ['Cadet','Explorer','Navigator','Commander'][Math.floor(count/2)];
+    document.getElementById('rank-progress').textContent = count + ' of 6 missions';
+    document.getElementById('rank-fill').style.width = count/6*100+'%';
+    document.getElementById('career-stats').innerHTML = [
+      ['Campaign', Math.round(count/6*100)+'%'], ['Best scores combined', total('score').toLocaleString()],
+      ['Stars earned',total('stars')+' / 18']
+    ].map(([label,value]) => '<div>'+label+'<b>'+value+'</b></div>').join('');
+    document.getElementById('patch-count').textContent = count+' of 6 earned · Complete a mission to earn its patch.';
+    const patches = document.getElementById('patches');
+    patches.replaceChildren();
+    const badges = ['Solar scout','Lunar navigator','Field geologist','Precision pilot','Earth guardian','Planet finder'];
+    ids.forEach((id,i) => {
+      const record = data[id];
+      const row = document.createElement('article');
+      row.classList.toggle('earned',record.completed);
+      row.innerHTML = '<span>0'+(i+1)+'</span><div><strong>'+badges[i]+'</strong><br>'+titles[id]+'</div><small></small>';
+      row.querySelector('small').textContent = record.completed
+        ? '★ '+record.stars+'/3 · '+Number(record.score).toLocaleString()+' pts · '+record.bestTime
+        : record.unlocked ? 'Available' : 'Locked';
+      patches.append(row);
+    });
   }
 
   renderProfileAvatars() {
@@ -1560,7 +1591,7 @@ class UIManager {
     const currentAvId = currentProf ? currentProf.avatarId : 'astronaut_01';
 
     ProfileInstance.avatars.forEach(av => {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
       const isSelected = av.id === currentAvId;
       card.className = `onboarding-avatar-thumb ${isSelected ? 'selected' : ''}`;
       card.dataset.id = av.id;
@@ -1573,8 +1604,11 @@ class UIManager {
       card.addEventListener('click', async () => {
         grid.querySelectorAll('.onboarding-avatar-thumb').forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');
-        await ProfileInstance.applyProfileUpdate({ avatarId: av.id, avatarUrl: av.image });
-        this.syncProfileDOM();
+        const input = document.getElementById('input-profile-username');
+        const draft = input.value;
+        ProfileInstance.applyProfileUpdate({ avatarId: av.id });
+        input.value = draft;
+        document.getElementById('identity-status').textContent = 'Avatar saved on this device.';
         AudioInstance.playClick();
       });
 
@@ -2243,420 +2277,9 @@ class UIManager {
   }
 
   // -----------------------------------------
-  // MISSION 4: TELESCOPE & RECONSTRUCTION UI
-  // -----------------------------------------
   setupTelescopeUI() {
-    const tm = TelescopeMissionInstance;
-    tm.resetMission(false);
-
-    const gridEl = document.getElementById('telescope-planet-grid');
-    const beginBtn = document.getElementById('btn-tel-begin-obs');
-    const backBtn = document.getElementById('btn-tel-back');
-    const submitBtn = document.getElementById('btn-tel-submit');
-    const continueBtn = document.getElementById('btn-tel-complete-continue');
-
-    // Show planet selection view initially
-    this.showTelescopeView('telescope-planet-selection');
-
-    if (backBtn) {
-      backBtn.onclick = () => {
-        AudioInstance.playClick();
-        GameStateInstance.changeState('PROGRESS');
-      };
-    }
-
-    const restartBtn = document.getElementById('btn-tel-complete-restart');
-    if (restartBtn) {
-      restartBtn.onclick = () => {
-        AudioInstance.playClick();
-        this.toggleModal('telescope-complete-modal', false);
-        tm.resetMission(true);
-        this.setupTelescopeUI();
-      };
-    }
-
-    if (continueBtn) {
-      continueBtn.onclick = () => {
-        AudioInstance.playClick();
-        this.toggleModal('telescope-complete-modal', false);
-        GameStateInstance.changeState('PROGRESS');
-      };
-    }
-
-    // Render 8 Planet Cards with Real 2D Planet Pictures
-    if (gridEl) {
-      gridEl.innerHTML = '';
-      tm.planets.forEach(planet => {
-        const card = document.createElement('div');
-        const isCompleted = tm.completedPlanetIds.has(planet.id);
-        card.className = `obs-planet-card font-mono ${isCompleted ? 'completed' : ''}`;
-        card.dataset.planetId = planet.id;
-
-        const thumbUrl = TelescopeVisualsInstance.getPlanetThumbnail(planet.id);
-
-        card.innerHTML = `
-          <div class="planet-thumb-wrapper" style="background: url('${thumbUrl}') center/cover no-repeat;"></div>
-          <div class="planet-card-title">${planet.name}</div>
-          <div class="planet-card-detail">${planet.detail}</div>
-          <div class="planet-card-badge ${isCompleted ? '' : 'hidden'}">${isCompleted ? `${Icons.check(12)} DONE` : Icons.check(12)}</div>
-        `;
-
-        card.onclick = () => {
-          if (isCompleted) {
-            AudioInstance.playScienceBeep();
-            return;
-          }
-          const selected = tm.selectPlanet(planet.id);
-          if (selected) {
-            // Update UI card selection styling
-            const allCards = gridEl.querySelectorAll('.obs-planet-card');
-            allCards.forEach(c => {
-              if (!c.classList.contains('completed')) {
-                c.classList.remove('selected');
-                c.classList.add('subdued');
-                const b = c.querySelector('.planet-card-badge');
-                if (b) b.classList.add('hidden');
-              }
-            });
-
-            card.classList.remove('subdued');
-            card.classList.add('selected');
-            const badge = card.querySelector('.planet-card-badge');
-            if (badge) badge.classList.remove('hidden');
-
-            if (beginBtn) {
-              beginBtn.classList.remove('disabled');
-              beginBtn.removeAttribute('disabled');
-            }
-          }
-        };
-
-        gridEl.appendChild(card);
-      });
-    }
-
-    // BEGIN OBSERVATION CLICK
-    if (beginBtn) {
-      beginBtn.disabled = true;
-      beginBtn.classList.add('disabled');
-
-      beginBtn.onclick = () => {
-        if (!tm.selectedPlanet) return;
-        AudioInstance.playClick();
-
-        this.showTelescopeView('telescope-observation-view');
-
-        const planetNameEl = document.getElementById('tel-obs-planet-name');
-        if (planetNameEl) planetNameEl.textContent = tm.selectedPlanet.name.toUpperCase();
-
-        const viewportImg = document.getElementById('telescope-2d-img');
-
-        // Callbacks for observation steps
-        tm.onPhaseChange = (phaseIdx, imgUrl) => {
-          const phaseTracker = document.getElementById('tel-obs-phase-tracker');
-          const badgeText = document.getElementById('tel-obs-badge-text');
-
-          if (viewportImg) viewportImg.src = imgUrl;
-          if (phaseTracker) phaseTracker.textContent = `VIEW ${phaseIdx + 1} / 5`;
-          if (badgeText) badgeText.textContent = `OBSERVING ${tm.selectedPlanet.name.toUpperCase()} — PHASE ${phaseIdx + 1} RECORDED`;
-        };
-
-        tm.onObservationComplete = () => {
-          const badgeText = document.getElementById('tel-obs-badge-text');
-          if (badgeText) badgeText.textContent = `OBSERVATION COMPLETE! PREPARING RECONSTRUCTION...`;
-
-          setTimeout(() => {
-            this.showTelescopeView('telescope-reconstruction-view');
-            this.renderReconstructionBoard();
-          }, 1200);
-        };
-
-        tm.startObservation(document.getElementById('telescope-2d-img'));
-      };
-    }
-
-    // CIRCULAR RIGHT-ARROW NEXT PHASE BUTTON CLICK
-    const nextPhaseBtn = document.getElementById('btn-tel-next-phase');
-    if (nextPhaseBtn) {
-      nextPhaseBtn.onclick = () => {
-        if (tm.stage === 'OBSERVING') {
-          tm.nextPhase();
-        }
-      };
-    }
-
-    // SUBMIT BUTTON CLICK
-    if (submitBtn) {
-      submitBtn.onclick = () => {
-        if (submitBtn.classList.contains('disabled')) return;
-
-        const res = tm.submitVerification();
-        const toast = document.getElementById('telescope-toast');
-        const toastContent = document.getElementById('telescope-toast-content');
-
-        if (res.success) {
-          if (res.isFirstTry) {
-            // First-try victory: Full mission complete!
-            if (toastContent) {
-              toastContent.innerHTML = `
-                <div style="color: #22c55e; font-size: 1.2rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 6px;">${Icons.check(18)} FIRST-TRY MASTERY ACHIEVED!</div>
-                <div style="color: #cbd5e1; font-size: 0.9rem;">You reconstructed ${tm.selectedPlanet.name} perfectly on your first try!</div>
-              `;
-            }
-            if (toast) toast.classList.remove('hidden');
-
-            const compPlanet = document.getElementById('tel-complete-planet');
-            if (compPlanet) compPlanet.textContent = `PLANET OBSERVED: ${tm.selectedPlanet.name.toUpperCase()}`;
-
-            setTimeout(() => {
-              if (toast) toast.classList.add('hidden');
-              this.toggleModal('telescope-complete-modal', true);
-            }, 800);
-          } else {
-            // Multi-try victory on this planet: return to selection screen to pick an uncompleted planet
-            if (toastContent) {
-              toastContent.innerHTML = `
-                <div style="color: #f59e0b; font-size: 1.2rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 6px;">${Icons.check(18)} ${res.planetName.toUpperCase()} RECONSTRUCTED</div>
-                <div style="color: #cbd5e1; font-size: 0.9rem;">Since this required retries, select a NEW planet to achieve First-Try Mastery!</div>
-              `;
-            }
-            if (toast) toast.classList.remove('hidden');
-
-            setTimeout(() => {
-              if (toast) toast.classList.add('hidden');
-              this.setupTelescopeUI();
-            }, 2500);
-          }
-        } else {
-          if (toastContent) {
-            toastContent.innerHTML = `
-              <div style="color: #ef4444; font-size: 1.2rem; margin-bottom: 4px;">OBSERVATION MISMATCH</div>
-              <div style="color: #cbd5e1; font-size: 0.9rem;">The sequence does not match your recorded observation. Try again!</div>
-            `;
-          }
-          if (toast) toast.classList.remove('hidden');
-
-          // Highlight drop boxes red
-          const boxes = document.querySelectorAll('.drop-box');
-          boxes.forEach(b => b.classList.add('incorrect'));
-
-          setTimeout(() => {
-            if (toast) toast.classList.add('hidden');
-            boxes.forEach(b => b.classList.remove('incorrect'));
-          }, 2000);
-        }
-      };
-    }
-  }
-
-  showTelescopeView(viewId) {
-    const views = document.querySelectorAll('.telescope-view');
-    views.forEach(v => {
-      if (v.id === viewId) {
-        v.classList.remove('hidden');
-        v.classList.add('active');
-      } else {
-        v.classList.add('hidden');
-        v.classList.remove('active');
-      }
-    });
-  }
-
-  renderReconstructionBoard() {
-    const tm = TelescopeMissionInstance;
-    const stackEl = document.getElementById('telescope-cards-stack');
-    const boxes = document.querySelectorAll('.drop-box');
-
-    // Clear boxes
-    boxes.forEach(box => {
-      box.classList.remove('occupied', 'drag-over', 'incorrect');
-      box.innerHTML = `<span class="box-slot-num">${parseInt(box.dataset.slot) + 1}</span>`;
-    });
-
-    // Render ONLY the top card in deck stack
-    if (stackEl) {
-      stackEl.innerHTML = '';
-      if (tm.deckCards.length > 0) {
-        const topCardObj = tm.deckCards[0];
-        const cardEl = this.createPhaseCardDOM(topCardObj);
-        stackEl.appendChild(cardEl);
-      } else {
-        stackEl.innerHTML = `<div class="cards-stack-empty-msg">ALL CARDS PLACED</div>`;
-      }
-    }
-
-    this.updateSubmitButtonState();
-    this.setupDragAndDrop();
-  }
-
-  createPhaseCardDOM(cardObj) {
-    const cardEl = document.createElement('div');
-    cardEl.className = 'phase-card font-mono';
-
-    // Store reference object on element
-    cardEl._cardData = cardObj;
-
-    cardEl.innerHTML = `
-      <img class="phase-card-img" src="${cardObj.imgUrl}" alt="${cardObj.planetName}">
-      <div class="phase-card-title">${cardObj.planetName}</div>
-    `;
-
-    return cardEl;
-  }
-
-  setupDragAndDrop() {
-    const tm = TelescopeMissionInstance;
-    const boxes = document.querySelectorAll('.drop-box');
-
-    let draggedCard = null;
-    let dragProxy = null;
-
-    const onPointerDown = (e) => {
-      const cardEl = e.target.closest('.phase-card');
-      if (!cardEl) return;
-
-      e.preventDefault();
-      draggedCard = cardEl;
-
-      // Create floating drag proxy with solitaire card dimensions (135x190)
-      dragProxy = cardEl.cloneNode(true);
-      dragProxy.classList.add('dragging');
-      dragProxy.style.position = 'fixed';
-      dragProxy.style.pointerEvents = 'none';
-      dragProxy.style.zIndex = '10000';
-      dragProxy.style.left = `${e.clientX - 67}px`;
-      dragProxy.style.top = `${e.clientY - 95}px`;
-      dragProxy.style.transform = 'scale(1.08)';
-      document.body.appendChild(dragProxy);
-
-      cardEl.style.opacity = '0.35';
-    };
-
-    const onPointerMove = (e) => {
-      if (!dragProxy || !draggedCard) return;
-      e.preventDefault();
-
-      dragProxy.style.left = `${e.clientX - 67}px`;
-      dragProxy.style.top = `${e.clientY - 95}px`;
-
-      // Check drop box under pointer
-      const elemBelow = document.elementFromPoint(e.clientX, e.clientY);
-      boxes.forEach(b => b.classList.remove('drag-over'));
-      if (elemBelow) {
-        const dropBox = elemBelow.closest('.drop-box');
-        if (dropBox) dropBox.classList.add('drag-over');
-      }
-    };
-
-    const onPointerUp = (e) => {
-      if (!dragProxy || !draggedCard) return;
-
-      const cardObj = draggedCard._cardData;
-      const elemBelow = document.elementFromPoint(e.clientX, e.clientY);
-      boxes.forEach(b => b.classList.remove('drag-over'));
-
-      let droppedSlotIdx = -1;
-      if (elemBelow) {
-        const dropBox = elemBelow.closest('.drop-box');
-        if (dropBox) {
-          droppedSlotIdx = parseInt(dropBox.dataset.slot);
-        }
-      }
-
-      // Cleanup drag proxy
-      if (dragProxy && dragProxy.parentNode) {
-        dragProxy.parentNode.removeChild(dragProxy);
-      }
-      dragProxy = null;
-      if (draggedCard) {
-        draggedCard.style.opacity = '1';
-      }
-
-      if (droppedSlotIdx !== -1) {
-        this.handleCardDrop(cardObj, droppedSlotIdx);
-      } else {
-        // Also support click-to-place: if clicked deck card, place in first empty slot
-        const deckIdx = tm.deckCards.indexOf(cardObj);
-        if (deckIdx !== -1) {
-          const emptySlotIdx = tm.placedSlots.findIndex(s => s === null);
-          if (emptySlotIdx !== -1) {
-            this.handleCardDrop(cardObj, emptySlotIdx);
-          }
-        }
-      }
-      draggedCard = null;
-    };
-
-    // Remove old listeners and attach global pointer events
-    if (this._telPointerMove) window.removeEventListener('pointermove', this._telPointerMove);
-    if (this._telPointerUp) window.removeEventListener('pointerup', this._telPointerUp);
-
-    this._telPointerMove = onPointerMove;
-    this._telPointerUp = onPointerUp;
-
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-
-    // Attach pointerdown to deck cards & placed cards
-    document.querySelectorAll('.phase-card').forEach(c => {
-      c.onpointerdown = onPointerDown;
-    });
-  }
-
-  handleCardDrop(cardObj, slotIdx, cardDomEl) {
-    const tm = TelescopeMissionInstance;
-    const success = tm.placeCardInSlot(cardObj, slotIdx);
-
-    if (success) {
-      // Re-render placed slots
-      const boxes = document.querySelectorAll('.drop-box');
-      boxes.forEach((box, idx) => {
-        const slotCard = tm.placedSlots[idx];
-        box.innerHTML = '';
-
-        if (slotCard) {
-          box.classList.add('occupied');
-          const dom = this.createPhaseCardDOM(slotCard);
-          box.appendChild(dom);
-        } else {
-          box.classList.remove('occupied');
-          box.innerHTML = `<span class="box-slot-num">${idx + 1}</span>`;
-        }
-      });
-
-      // Update stack deck (render top card only)
-      const stackEl = document.getElementById('telescope-cards-stack');
-      if (stackEl) {
-        stackEl.innerHTML = '';
-        if (tm.deckCards.length > 0) {
-          const topCardObj = tm.deckCards[0];
-          const dom = this.createPhaseCardDOM(topCardObj);
-          stackEl.appendChild(dom);
-        } else {
-          stackEl.innerHTML = `<div class="cards-stack-empty-msg">ALL CARDS PLACED</div>`;
-        }
-      }
-
-      this.updateSubmitButtonState();
-      this.setupDragAndDrop();
-    }
-  }
-
-  updateSubmitButtonState() {
-    const tm = TelescopeMissionInstance;
-    const submitBtn = document.getElementById('btn-tel-submit');
-    if (!submitBtn) return;
-
-    // Enable SUBMIT button ONLY when all 5 slots are filled with cards
-    const allFilled = tm.placedSlots.every(slot => slot !== null);
-
-    if (allFilled) {
-      submitBtn.classList.remove('disabled');
-      submitBtn.removeAttribute('disabled');
-    } else {
-      submitBtn.classList.add('disabled');
-      submitBtn.setAttribute('disabled', 'true');
-    }
+    this.stopSurvey = startSurvey(document.getElementById('telescope-screen'),
+      () => GameStateInstance.changeState('PROGRESS'), ProgressInstance);
   }
 }
 

@@ -42,10 +42,12 @@ function bootstrap() {
     new CosmicBackground('landing-cosmic-canvas');
 
     // 5c. Initialize Player Profile System
-    ProfileInstance.init();
     ProfileInstance.onProfileChange = (profile) => {
+      UIInstance.syncProfileDOM();
+      UIInstance.renderProfileAvatars();
       MultiplayerInstance.updateLocalProfile(profile);
     };
+    ProfileInstance.init();
 
     // 5d. Initialize Unified Device & Input Manager (Keyboard + Virtual Touchscreen Joystick)
     InputManagerInstance.init();
@@ -70,3 +72,5 @@ if (document.readyState === 'loading') {
   bootstrap();
 }
 import './ui/navigation.css';
+
+import './ui/expedition.css';

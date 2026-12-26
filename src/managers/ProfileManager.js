@@ -42,7 +42,7 @@ export class ProfileManager {
     this.userId = uid;
 
     // 2. Load Avatars Catalog
-    await this.loadAvatarsCatalog();
+    const catalog = this.loadAvatarsCatalog();
 
     // 3. Check existing profile in localStorage
     const cached = localStorage.getItem('ito_user_profile');
@@ -58,13 +58,17 @@ export class ProfileManager {
       this.isNewUser = true;
     }
 
+    await catalog;
+    this.onProfileChange?.(this.getProfile());
+    const initial = this.profile;
     // 4. Background sync with backend API
     try {
       const res = await fetch(`/api/profile/${this.userId}`);
       if (res.ok) {
         const data = await res.json();
-        if (data && data.user) {
+        if (data?.user?.profile && this.profile === initial && !cached) {
           this.profile = data.user.profile;
+          this.onProfileChange?.(this.getProfile());
           this.isNewUser = false;
           localStorage.setItem('ito_user_profile', JSON.stringify(this.profile));
         }
@@ -123,7 +127,7 @@ export class ProfileManager {
       id: this.userId,
       name: this.profile.name || 'EXPLORER',
       avatarId: this.profile.avatarId || 'astronaut_01',
-      avatarUrl: this.profile.avatarUrl || `/avatars/${this.profile.avatarId || 'astronaut_01'}.png`,
+      avatarUrl: this.avatars.find(a => a.id === this.profile.avatarId)?.image || `/avatars/${this.profile.avatarId || 'astronaut_01'}.png`,
       interests: this.profile.interests || ['mars', 'rovers']
     };
   }
@@ -358,6 +362,10 @@ export class ProfileManager {
   // APPLY & PERSIST PROFILE
   // -------------------------------------------------------------
   async applyProfileUpdate({ name, avatarId, interests }) {
+    const current = this.getProfile();
+    name = name?.trim() || current.name;
+    avatarId ??= current.avatarId;
+    interests ??= current.interests;
     this.isNewUser = false;
     this.profile = {
       name,
@@ -367,6 +375,8 @@ export class ProfileManager {
     };
 
     localStorage.setItem('ito_user_profile', JSON.stringify(this.profile));
+
+    this.onProfileChange?.(this.getProfile());
 
     // Save to server
     try {
@@ -384,10 +394,6 @@ export class ProfileManager {
       console.warn('[ProfileManager] Failed to post profile to backend, cached locally:', e);
     }
 
-    // Trigger local listeners
-    if (typeof this.onProfileChange === 'function') {
-      this.onProfileChange(this.getProfile());
-    }
   }
 
   async recordMissionComplete(missionId, title, score) {

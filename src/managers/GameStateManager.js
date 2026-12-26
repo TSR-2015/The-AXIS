@@ -72,6 +72,7 @@ class GameStateManager {
       PlanetaryDefenseUIInstance.stopCurrentVoice();
       PlanetaryDefenseSceneInstance.destroy();
     }
+    if (this.currentState === 'TELESCOPE') UIInstance.stopSurvey?.();
     this.currentState = newState;
     EngineInstance.menuCovered = false;
     // Only reveal the shared WebGL canvas after the next scene has rendered.
