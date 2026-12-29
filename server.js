@@ -1,3 +1,4 @@
+import {operations} from './quiz/operations.js';
 import {quizService} from './quiz/rooms.js';
 import {teamOf, standings} from './src/missions/RoverRace.js';
 import { REGION_IDS, REGION_POINTS, FINISH_SCORE } from './src/missions/RoverRace.js';
@@ -292,7 +293,7 @@ function recordSinglePlayerComplete(userId, { missionId, title, score }) {
 
 // In-Memory Room Store
 // rooms[roomId] = { roomId, masterPlayerId, currentMission, screenState, activePlayerCount, players: [ ... ], bigScreenWs }
-const rooms = {};
+const rooms = Object.create(null);
 
 const DEFAULT_PALETTES = [
   '#00f0ff', // Cyan (P1)
@@ -349,6 +350,7 @@ async function startServer() {
   });
 
   app.use(express.json({ limit: '10mb' }));
+  operations(app,rooms,quiz,loadUsers);
 
   // API endpoints for users
   app.get('/api/users', (req, res) => {
@@ -458,6 +460,7 @@ async function startServer() {
       }
     });
 
+    app.get('/quiz.html',async (req,res)=>res.send(await vite.transformIndexHtml(req.url,fs.readFileSync(path.join(__dirname,'quiz.html'),'utf8'))));
     app.get('/', async (req, res, next) => {
       try {
         const indexPath = path.join(__dirname, 'index.html');
@@ -588,10 +591,31 @@ async function startServer() {
       const owner = current?.players?.find(p=>p.ws===ws && p.id===playerId);
       if (!owner || (type!=='SET_STATE' && (owner.spectator || owner.playerNumber>current.activePlayerCount))) return;
     }
+    if (['GAME_STATE_PAUSE','GAME_STATE_RESUME'].includes(type) && current?.bigScreenWs!==ws &&
+        !current?.players?.some(p=>p.ws===ws&&p.id===current.masterPlayerId&&!p.spectator))return sendToSocket(ws,{type:'ERROR',code:'UNAUTHORIZED_HOST',message:'Host only'});
     if (['SET_SCREEN_STATE','SET_CONTROLLERS_VIEW','SET_ACTIVE_PLAYERS'].includes(type) && current?.bigScreenWs!==ws) return;
     switch (type) {
       // 1. BIG SCREEN CREATES ROOM
+      case 'RACE_MANAGE': {
+        if(current?.bigScreenWs!==ws || current.currentMission!=='LOBBY')return;
+        if(typeof msg.locked==='boolean')current.locked=msg.locked;
+        const target=current.players.find(p=>p.id===msg.kick);
+        if(target) {
+          current.players.splice(current.players.indexOf(target),1);
+          clearTimeout(target.reconnectTimer);
+          if(target.isMaster){
+            const next=current.players.find(p=>p.connected&&!p.spectator);
+            current.masterPlayerId=next?.id||null;
+            if(next) next.isMaster=next.state.isHost=true;
+          }
+          target.ws?.close(4003,'Removed');
+          seatLobby(current);
+        }
+        broadcastToRoom(roomId,{type:'ROOM_SYNC',room:serializeRoom(current)});
+        break;
+      }
       case 'ROOM_CREATE': {
+        if(ws.roomId)return;
         const newCode = generateRoomCode();
         rooms[newCode] = {
           secret:randomUUID(),
@@ -627,6 +651,7 @@ async function startServer() {
       // 2. BIG SCREEN RECONNECTS TO EXISTING ROOM
       case 'ROOM_RECONNECT': {
         if (roomId && rooms[roomId] && rooms[roomId].secret===msg.secret) {
+          clearTimeout(rooms[roomId].expiry);
           rooms[roomId].bigScreenWs = ws;
           ws.roomId = roomId;
           ws.isBigScreen = true;
@@ -668,7 +693,7 @@ async function startServer() {
       }
 
       case 'PROFILE_GET': {
-        const targetId = payload.id || playerId || ws.playerId;
+        const targetId = payload.id || playerId || ws.playerId || msg.userId;
         const user = getUserById(targetId);
         sendToSocket(ws, {
           type: 'PROFILE_DATA',
@@ -678,7 +703,7 @@ async function startServer() {
       }
 
       case 'PROFILE_UPDATE': {
-        const targetId = payload.id || playerId || ws.playerId;
+        const targetId = payload.id || playerId || ws.playerId || msg.userId;
         const saved = saveUser({
           id: targetId,
           name: payload.name,
@@ -714,6 +739,7 @@ async function startServer() {
       // 4. PHONE JOINS ROOM
       case 'ROOM_JOIN': {
         const normalizedRoomId = (roomId || '').toUpperCase().trim();
+        if(ws.roomId)return;
         const targetRoom = rooms[normalizedRoomId];
         if (!targetRoom) {
           sendToSocket(ws, {
@@ -732,13 +758,15 @@ async function startServer() {
           effectiveUserId = 'usr_' + randomUUID();
         }
         const returning = targetRoom.players.find(p=>p.id===effectiveUserId);
+        if(returning && payload.token!==returning.token)return sendToSocket(ws,{type:'ERROR',message:'Reconnect token required'});
+        if(!returning && targetRoom.locked)return sendToSocket(ws,{type:'ERROR',message:'Room locked'});
         const spectator = payload.spectator===true;
         if (!returning && !spectator && (targetRoom.currentMission!=='LOBBY' ||
             targetRoom.players.filter(p=>!p.spectator).length + Number(!!targetRoom.localDriver)>=targetRoom.activePlayerCount)) {
           return sendToSocket(ws,{type:'ERROR',code:'ROOM_FULL',message:'No driver seats available. Join as spectator.'});
         }
         const user = saveUser({
-          id: effectiveUserId,
+          id: effectiveUserId || 'usr_'+randomUUID(),
           name: payload.name,
           avatarId: payload.avatarId,
           interests: payload.interests
@@ -779,12 +807,12 @@ async function startServer() {
             player.state.playerName = user.profile.name;
             player.state.avatarId = user.profile.avatarId;
             player.state.avatarUrl = user.profile.avatarUrl;
-            player.state.view = 'LOBBY';
+            player.state.view = targetRoom.currentMission==='MARS_ROVER'?'MISSION_CONTROL':targetRoom.currentMission==='RESULTS'?'RESULTS':'LOBBY';
             player.state.isHost = player.isMaster;
           }
         } else {
           // New player joining
-          const playerNumber = Math.max(Number(!!targetRoom.localDriver), ...targetRoom.players.map(p => p.playerNumber)) + 1;
+          const playerNumber = Math.max(spectator?4:Number(!!targetRoom.localDriver), ...targetRoom.players.map(p => p.playerNumber)) + 1;
           const isMaster = !spectator && !targetRoom.masterPlayerId;
 
           player = {
@@ -793,7 +821,7 @@ async function startServer() {
             avatarId: user.profile.avatarId,
             avatarUrl: user.profile.avatarUrl,
             interests: user.profile.interests,
-            playerNumber, spectator,
+            playerNumber, spectator, token:randomUUID(),
             isMaster,
             score: 0,
             rank: playerNumber,
@@ -809,7 +837,7 @@ async function startServer() {
               avatarUrl: user.profile.avatarUrl,
               color: payload.color || DEFAULT_PALETTES[(playerNumber - 1) % DEFAULT_PALETTES.length],
               isReady: false,
-              view: 'LOBBY',
+              view: targetRoom.currentMission==='MARS_ROVER'?'MISSION_CONTROL':'LOBBY',
               isHost: isMaster,
               role: playerNumber <= (targetRoom.activePlayerCount || 2) ? 'active' : 'spectator',
               connected: true
@@ -835,7 +863,7 @@ async function startServer() {
 
         // Notify joined phone
         sendToSocket(ws, {
-          type: 'JOIN_SUCCESS',
+          type: 'JOIN_SUCCESS', token:player.token,
           roomId: normalizedRoomId,
           isReconnection,
           player: serializePlayer(player),
@@ -888,8 +916,12 @@ async function startServer() {
         const player = room.players.find(p => p.id === playerId);
         if (!player) return;
 
-        const diff = {...(payload.state || msg.state || {})};
-        delete diff.role; delete diff.team; delete diff.isHost;
+        const requested=payload.state||msg.state||{};
+        const diff={};
+        if(typeof requested.isReady==='boolean')diff.isReady=requested.isReady;
+        if(/^#[a-f0-9]{6}$/i.test(requested.color))diff.color=requested.color;
+        if(typeof requested.playerName==='string')diff.playerName=requested.playerName.trim().slice(0,24);
+        if(requested.view==='LOBBY')diff.view='LOBBY';
         player.state = { ...(player.state || {}), ...diff };
 
         if (diff.playerName) {
@@ -943,6 +975,10 @@ async function startServer() {
         const missionId = payload.missionId || msg.missionId || null;
 
         if (room.bigScreenWs !== ws && targetView === 'MISSION_CONTROL') return;
+        if(targetView==='LOBBY' && ((msg.alpha && (![ '12','13','14'].includes(msg.alpha)||msg.capacity!==4)) ||
+            (msg.capacity!==undefined && ![2,3,4].includes(msg.capacity)))) {
+          return sendToSocket(ws,{type:'ERROR',code:'INVALID_FORMAT',message:'Invalid capacity or Alpha assignment'});
+        }
         if (targetView==='MISSION_CONTROL' && missionId==='MARS_ROVER') {
           const seats = room.players.filter(p=>p.connected && !p.spectator && p.playerNumber<=room.activePlayerCount);
           if (room.currentMission!=='LOBBY' || seats.length+Number(!!room.localDriver)!==room.activePlayerCount ||
@@ -951,6 +987,8 @@ async function startServer() {
         room.currentMission = targetView === 'LOBBY' ? 'LOBBY' : (missionId || 'MISSION');
         if (targetView === 'LOBBY') {
           room.localDriver = !!msg.localDriver;
+          room.localId=room.localDriver?msg.localId:null;
+          if(room.localId&&!getUserById(room.localId))saveUser({id:room.localId,name:String(msg.localName||'Explorer')});
           if ([2,3,4].includes(msg.capacity)) room.activePlayerCount=msg.capacity;
           room.pair = room.activePlayerCount===4 && ['12','13','14'].includes(msg.alpha) ? [...msg.alpha].map(Number) : null;
           room.screenState.activePlayerCount=room.activePlayerCount;
@@ -959,6 +997,8 @@ async function startServer() {
         if (targetView === 'MISSION_CONTROL' && missionId === 'MARS_ROVER') {
           room.raceScores = Array(room.activePlayerCount+1).fill(0);
           room.visits = room.raceScores.map(()=>new Set());
+          room.matchId=randomUUID();
+          room.started=Date.now();
           room.winner = null;
           for (const driver of room.players) {
             driver.completed = false;
@@ -1125,9 +1165,9 @@ async function startServer() {
           return;
         }
 
-        const rawKeys = payload.keys || {};
+        const rawKeys = payload.keys || payload;
         const sanitizedKeys = {};
-        ['up', 'down', 'left', 'right', 'boost', 'brake'].forEach(dir => {
+        ['forward', 'backward', 'left', 'right', 'boost', 'brake'].forEach(dir => {
           if (typeof rawKeys[dir] === 'boolean') {
             sanitizedKeys[dir] = rawKeys[dir];
           }
@@ -1250,6 +1290,13 @@ async function startServer() {
         break;
       }
 
+      case 'RACE_FEED': {
+        if(current?.bigScreenWs===ws && current.currentMission==='MARS_ROVER' &&
+            Array.isArray(msg.drivers) && msg.drivers.length===current.activePlayerCount) {
+          broadcastToRoom(roomId,{type,drivers:msg.drivers},ws.socketId);
+        }
+        break;
+      }
       case 'PLAYER_PROGRESS': {
         const room = rooms[roomId];
         if (room?.bigScreenWs !== ws) return;
@@ -1262,10 +1309,34 @@ async function startServer() {
         const n = payload.playerNumber;
         if (!room || room.bigScreenWs !== ws || room.currentMission !== 'MARS_ROVER' ||
             room.winner || !(Number.isInteger(n) && n>=1 && n<=room.activePlayerCount) || room.raceScores?.[n] !== FINISH_SCORE) return;
+        if(room.pair && ![1,2,3,4].filter(i=>teamOf(i,room.pair)===teamOf(n,room.pair))
+            .every(i=>payload.totals?.some(t=>t.num===i && t.photos>=1)))return;
         room.winner = n;
+        const duration=Date.now()-room.started;
+        const order=standings(room.raceScores.slice(1),n);
+        for(const number of order){
+          const driver=room.players.find(p=>p.playerNumber===number);
+          const user=getUserById(driver?.id || (number===1 && room.localId));
+          if(!user) continue;
+          const results=user.roverHistory??=[];
+          if(results.some(m=>m.match===room.matchId)) continue;
+          const team=teamOf(number,room.pair);
+          const win=team?team===teamOf(n,room.pair):n===number;
+          const contribution=payload.totals?.find?.(x=>x.num===number);
+          const photos=Math.min(999,Math.max(0,Number(contribution?.photos)||0));
+          const samples=Math.min(3,Math.max(0,Number(contribution?.samples)||0));
+          results.push({match:room.matchId,date:Date.now(),duration,rank:order.indexOf(number)+1,team,win,
+            capacity:room.activePlayerCount,score:room.raceScores[number],samples,photos});
+          const badges=user.roverBadges??={};
+          const award=(key,yes)=>{if(yes&&!badges[key])badges[key]=Date.now()};
+          award('First Tracks',true);award('Sample Collector',samples>0);award('Photographer',photos>0);
+          award('Team Spirit',team&&win);award('Martian Champion',win);award('Mars Explorer',samples===3);
+          award('Four-Way Champion',!team&&room.activePlayerCount===4&&win);
+        }
+        queueUsersWrite();
         room.currentMission = 'RESULTS';
         room.players.forEach(driver => {
-          driver.completed = driver.playerNumber === n || !!room.pair && teamOf(driver.playerNumber,room.pair)===teamOf(n,room.pair);
+          driver.completed = !driver.spectator && (driver.playerNumber === n || !!room.pair && teamOf(driver.playerNumber,room.pair)===teamOf(n,room.pair));
           if (driver.playerNumber <= room.activePlayerCount) driver.rank = standings(room.raceScores.slice(1),n).indexOf(driver.playerNumber)+1;
           driver.state.view = 'RESULTS';
         });
@@ -1362,7 +1433,12 @@ async function startServer() {
 
     if (ws.isBigScreen) {
       console.log(`[Big Screen Disconnected] from room ${roomId}`);
+      if(room.bigScreenWs!==ws)return;
       room.bigScreenWs = null;
+      room.expiry=setTimeout(()=>{
+        for(const p of room.players){clearTimeout(p.reconnectTimer);p.ws?.close(4003,'Room closed')}
+        delete rooms[roomId];
+      },60000);
       return;
     }
 
@@ -1403,7 +1479,8 @@ async function startServer() {
         player.isMaster = false;
         if (player.state) player.state.isHost = false;
 
-        const nextMaster = room.players.find(p => p.connected && p.id !== player.id);
+        room.masterPlayerId=null;
+        const nextMaster = room.players.find(p => p.connected && !p.spectator && p.id !== player.id);
         if (nextMaster) {
           nextMaster.isMaster = true;
           if (nextMaster.state) nextMaster.state.isHost = true;
@@ -1435,7 +1512,8 @@ async function startServer() {
 
           // If no master left and players remain, promote first connected
           if (!currentRoom.masterPlayerId && currentRoom.players.length > 0) {
-            const firstConn = currentRoom.players.find(p => p.connected) || currentRoom.players[0];
+            const firstConn = currentRoom.players.find(p => p.connected && !p.spectator);
+            if(!firstConn)return;
             firstConn.isMaster = true;
             if (firstConn.state) firstConn.state.isHost = true;
             currentRoom.masterPlayerId = firstConn.id;
@@ -1481,7 +1559,7 @@ async function startServer() {
     return {
       roomId: room.roomId,
       masterPlayerId: room.masterPlayerId,
-      currentMission: room.currentMission,
+      currentMission: room.currentMission, locked:!!room.locked,
       activePlayerCount: room.activePlayerCount || 2,
       screenState: room.screenState || {
         view: 'LANDING',

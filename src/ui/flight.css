@@ -288,3 +288,6 @@ body:has(#mars-pause-modal.active, #mars-data-modal.active, #mars-discovery-toas
 .driver-panel footer{position:absolute;bottom:0;color:white}
 .driver-panel canvas{position:absolute;right:2%;bottom:16%;width:min(18%,12vh);border-radius:50%;outline:1px solid currentColor}
 @media(max-width:760px){.driver-panel footer{bottom:24%}}
+#mars-hud.split-active #btn-mars-pause{left:auto;right:12px;top:12px;transform:none}
+#mars-hud.split-active #btn-mars-pause .pause-text{display:none}
+#rover-camera-toggle{pointer-events:auto;cursor:pointer;position:absolute;z-index:46;top:max(64px,env(safe-area-inset-top));right:12px;padding:9px;border-radius:12px;color:#fff;background:#071527cd;border:1px solid #ffffff55}

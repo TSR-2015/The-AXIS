@@ -1,3 +1,4 @@
+import {matchHistory} from './MatchHistory.js';
 import {viewports} from '../missions/RoverRace.js';
 import { SatellitesList } from '../data/SatelliteData.js';
 import { GameStateInstance } from '../managers/GameStateManager.js';
@@ -256,8 +257,9 @@ class UIManager {
     }
 
     if (sliderPlayers) {
-      sliderPlayers.value = savedSettings.playersCount;
-      updatePlayersLabel(savedSettings.playersCount);
+      sliderPlayers.value = GameStateInstance.currentState==='LOBBY'?MultiplayerInstance.capacity:savedSettings.playersCount;
+      sliderPlayers.disabled=GameStateInstance.currentState==='LOBBY'&&!!MultiplayerInstance.alpha;
+      updatePlayersLabel(Number(sliderPlayers.value));
       sliderPlayers.addEventListener('input', (e) => {
         const count = parseInt(e.target.value);
         updatePlayersLabel(count);
@@ -272,8 +274,9 @@ class UIManager {
       valMaster.textContent = savedSettings.masterVolume + '%';
       sliderSfx.value = savedSettings.sfxVolume;
       valSfx.textContent = savedSettings.sfxVolume + '%';
-      sliderPlayers.value = savedSettings.playersCount;
-      updatePlayersLabel(savedSettings.playersCount);
+      sliderPlayers.value = GameStateInstance.currentState==='LOBBY'?MultiplayerInstance.capacity:savedSettings.playersCount;
+      sliderPlayers.disabled=GameStateInstance.currentState==='LOBBY'&&!!MultiplayerInstance.alpha;
+      updatePlayersLabel(Number(sliderPlayers.value));
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('active');
@@ -303,7 +306,10 @@ class UIManager {
       const newSettings = { graphics: g, masterVolume: m, sfxVolume: s, playersCount: p };
       try {
         this.savePreferences(newSettings);
-        MultiplayerInstance.setActivePlayers(p);
+        if(GameStateInstance.currentState==='LOBBY'&&!MultiplayerInstance.alpha&&p>=2){
+          document.getElementById('race-format').value=String(p);
+          MultiplayerInstance.setControllersView('LOBBY');
+        }
       } catch (_) {}
 
       closeSettings();
@@ -395,9 +401,13 @@ class UIManager {
       if (audioBtn) audioBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
     });
 
-    bindBtn('nav-btn-settings', () => {
-      this.toggleModal('howto-modal', true);
+    for(const id of ['nav-awards','mob-awards']) bindBtn(id,()=>{
+      if(id==='mob-awards')document.getElementById('btn-mobile-drawer-close').click();
+      this.openPlayerProfileModal();
+      document.querySelector('[data-tab=tab-achievements]').click();
     });
+    bindBtn('nav-btn-settings', () => this.openPCSettingsModal());
+    bindBtn('mob-settings',()=>{document.getElementById('btn-mobile-drawer-close').click();this.openPCSettingsModal()});
 
     // 4. Play Mode Gooey Liquid Transition
     const playModeOverlay = document.getElementById('play-mode-overlay');
@@ -1498,6 +1508,13 @@ class UIManager {
     });
 
     // Master volume slider in Settings Tab
+    const musicSlider=document.getElementById('music-level');
+    musicSlider.value=AudioInstance.musicVolume*100;
+    musicSlider.oninput=()=>{
+      localStorage.axisMusic=musicSlider.value;
+      AudioInstance.musicVolume=Number(musicSlider.value)/100;
+      AudioInstance.syncMusic();
+    };
     const profVolSlider = document.getElementById('slider-prof-master-vol');
     const profVolLabel = document.getElementById('label-master-vol');
     if (profVolSlider) {
@@ -1517,6 +1534,7 @@ class UIManager {
   }
 
   openPlayerProfileModal() {
+    matchHistory(ProfileInstance.userId);
     const modal = document.getElementById('player-profile-modal');
     if (!modal) return;
     this.refreshPreferences();
@@ -2042,8 +2060,9 @@ class UIManager {
 
   updateRaceHUD(m) {
     const root=document.getElementById('mars-hud');
-    const boxes=viewports(m.playerCount,innerWidth,innerHeight);
+    const boxes=viewports(m.localCamera?1:m.playerCount,innerWidth,innerHeight);
     for(const p of m.active) {
+      if(m.localCamera&&p.num!==1)continue;
       let card=document.getElementById('driver-'+p.num);
       if(!card) {
         card=document.createElement('section');
@@ -2060,7 +2079,7 @@ class UIManager {
       if(img.getAttribute('src')!==avatar) img.src=avatar;
       const online=MultiplayerInstance.players.find(d=>d.playerNumber===p.num)?.connected!==false;
       card.querySelector('strong').textContent=p.symbol+' 0'+p.num+' '+p.name+' · '+(p.team||'#'+p.rank)+' · '+p.score+(online?'':' · OFFLINE');
-      card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+' photos';
+      card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
       this.drawSingleMinimap('radar-'+p.num,p.num);
     }
   }

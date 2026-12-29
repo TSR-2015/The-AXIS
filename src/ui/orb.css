@@ -1,0 +1,20 @@
+@view-transition{navigation:auto}
+#landing-page a{text-decoration:none}
+#quiz-orb{--size:clamp(64px,7vw,104px);position:fixed;z-index:80;bottom:max(6vh,env(safe-area-inset-bottom));right:max(5vw,env(safe-area-inset-right));width:var(--size);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;color:#fff;background:radial-gradient(circle at 30% 12%,#fff9,transparent 16%),radial-gradient(circle at 36% 20%,#edac68,#743e33 42%,#121123 72%);border:1px solid var(--signal);box-shadow:0 0 36px #ffa95c55,inset 0 -5px 13px #ffab6566;animation:floatOrb 5s ease-in-out infinite;view-transition-name:crown}
+#quiz-orb b{font:normal calc(.41 * var(--size))/1 Georgia;color:#ffe8b2;animation:floatOrb 3s infinite}
+#quiz-orb small{font:800 11px Manrope,sans-serif}
+#quiz-orb i,#quiz-orb:before{content:"";position:absolute;inset:-18%;border:1px solid #ffc581aa;border-radius:50%;transform:rotate(-25deg) scaleY(.42);pointer-events:none}
+#quiz-orb i{animation:orbitQuiz 12s linear infinite}
+#quiz-orb i:before{content:"";position:absolute;left:48%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 12px white,32px 11px 2px #ffbd70}
+#quiz-orb span{display:none;position:absolute;right:112%;bottom:0;background:#101620ee;border:1px solid #ffffff38;border-radius:16px;padding:16px;width:min(215px,55vw);font:500 14px/1.4 Manrope,sans-serif;text-align:left}
+#quiz-orb span :is(em,strong){display:block;font:800 15px Manrope,sans-serif;margin:5px 0;color:var(--signal)}
+#quiz-orb:is(:focus-visible,.open) span{display:block}
+@media(hover:hover){#quiz-orb:hover span{display:block}#quiz-orb:hover i{animation-duration:4s}}
+#quiz-orb.launch{animation:launchOrb .46s ease-in forwards}
+#quiz-orb.launch span{display:none}
+#quiz-orb.sleep,#quiz-orb.sleep *{animation-play-state:paused}
+@keyframes launchOrb{to{transform:scale(16);opacity:0}}
+@keyframes floatOrb{50%{translate:0 -5px}}
+@keyframes orbitQuiz{to{transform:rotate(335deg) scaleY(.42)}}
+@media(prefers-reduced-motion:reduce),(update:slow){#quiz-orb,#quiz-orb *{animation:none!important}}
+@media(max-width:1140px){#landing-page .nav-pills-left{display:none}#landing-page #btn-mobile-nav-toggle{display:flex}}

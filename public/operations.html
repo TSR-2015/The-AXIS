@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE AXIS · Operations</title>
+<style>
+body{font:16px/1.6 system-ui;color:#ebf1ff;background:#08111e;margin:4vw auto;width:min(920px,92vw)}
+input,button{color:inherit;background:#13223b;padding:12px;border:1px solid #536484;border-radius:12px;margin:5px}
+button{color:#ffbd76;cursor:pointer}p{border-bottom:1px solid #ffffff28;padding:8px}
+</style>
+<h1>THE AXIS · Operations</h1>
+<form><label>Operator token <input required type="password" autocomplete="off"></label><button>Refresh</button></form>
+<main aria-live="polite"></main>
+<script type="module">
+const main=document.querySelector('main');
+function line(tag,text) {
+  const el=document.createElement(tag);el.textContent=text;main.append(el);return el;
+}
+async function update(event){
+  event.preventDefault();
+  const headers={Authorization:'Bearer '+document.querySelector('input').value,'Content-Type':'application/json'};
+  try {
+    const response=await fetch('/api/operations',{headers});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    main.replaceChildren();
+    line('p',data.uptime+' seconds online · '+data.memory+' MiB resident memory');
+    line('h2','Live rooms · '+data.rooms.length);
+    for(const r of data.rooms){
+      const row=line('p',[r.code,r.mode,r.title,r.phase,r.participants+'/'+r.capacity].filter(Boolean).join(' · '));
+      const button=document.createElement('button');button.textContent=r.locked?'Unlock':'Lock';row.append(button);
+      button.onclick=async e=>{
+        const result=await fetch('/api/operations/lock',{method:'POST',headers,body:JSON.stringify({code:r.code,locked:!r.locked})});
+        if(result.ok)update(e);else line('p','Room update failed');
+      };
+    }
+    line('h2','Recent matches');
+    for(const m of data.history)line('p',new Date(m.date).toLocaleString()+' · '+m.title+' · '+m.count+' pilots');
+    line('h2','Awards');
+    for(const [key,count] of Object.entries(data.badges))line('p',key+' · '+count);
+  }catch{main.textContent='Access unavailable. Check server configuration and operator token.'}
+}
+document.querySelector('form').onsubmit=update;
+</script></html>

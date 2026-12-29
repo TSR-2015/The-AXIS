@@ -232,6 +232,7 @@ class MultiplayerManager {
           GameStateInstance.changeState('MARS_ROVER');
         }
         break;
+      case 'LOCK_CHANGED':this.locked=msg.locked;this.updateLobbyUI();break;
       case 'ROOM_SYNC':
         this.updateRoomState(room);
         break;
@@ -408,6 +409,7 @@ class MultiplayerManager {
     if (!room) return;
     this.roomId = room.roomId;
     this.masterPlayerId = room.masterPlayerId;
+    this.locked=room.locked;
     this.players = room.players || [];
 
     // Mirror each player's state
@@ -597,6 +599,26 @@ class MultiplayerManager {
     // Update Player 4 (Emerald)
     updatePlayerSlot('p4', player4, 'PLAYER 04', '/avatars/rover_operator_04.png', 'emerald');
 
+    const lock=document.getElementById('race-lock');
+    document.querySelector('#lobby-screen .meta-desc').textContent=this.alpha?
+      'Alpha '+[...this.alpha].join(' + ')+' vs Bravo '+[1,2,3,4].filter(n=>!this.alpha.includes(n)).join(' + ')+'. Each teammate must take a photo. Share three samples, then reach the gold hut.':
+      'Collect three samples for 5,000 points each. First to the gold hut with 15,000 points wins.';
+    lock.textContent=this.locked?'Unlock room':'Lock room';
+    lock.onclick=()=>this.send({type:'RACE_MANAGE',roomId:this.roomId,locked:!this.locked});
+    for(const d of this.drivers) {
+      const label=document.getElementById('lobby-p'+d.playerNumber+'-name');
+      if(!label)continue;
+      const team=this.alpha?(this.alpha.includes(String(d.playerNumber))?'Alpha':'Bravo'):'';
+      label.textContent='0'+d.playerNumber+' '+team+' '+d.name;
+      if(d.id) {
+        const remove=document.createElement('button');
+        remove.textContent='×';
+        remove.setAttribute('aria-label','Remove '+d.name);
+        remove.onclick=()=>this.send({type:'RACE_MANAGE',roomId:this.roomId,kick:d.id});
+        label.append(remove);
+      }
+    }
+
     // Update Spectators Card
     const specCountEl = document.getElementById('lobby-spectators-count');
     if (specCountEl) {
@@ -620,7 +642,7 @@ class MultiplayerManager {
         type: 'PROFILE_UPDATE',
         roomId: this.roomId,
         userId: profile.id,
-        profile: {
+        payload: {
           name: profile.name,
           avatarId: profile.avatarId,
           avatarUrl: profile.avatarUrl,
@@ -642,7 +664,7 @@ class MultiplayerManager {
   setControllersView(view, missionId = null) {
     this.send({
       type: 'SET_CONTROLLERS_VIEW',
-      localDriver: this.localDriver, capacity:this.capacity, alpha:this.alpha,
+      localName:ProfileInstance.getProfile().name, localId:ProfileInstance.userId, localDriver: this.localDriver, capacity:this.capacity, alpha:this.alpha,
       roomId: this.roomId,
       view,
       missionId
@@ -684,7 +706,9 @@ class MultiplayerManager {
     this.send({
       type: 'MISSION_COMPLETE',
       roomId: this.roomId,
-      payload: { playerNumber, winnerPlayerNumber }
+      payload: { playerNumber, winnerPlayerNumber, totals:MarsRoverMissionInstance.active.map(p=>({
+        num:p.num,photos:p.photosCaptured.length,samples:p.samplesCollected.length
+      })) }
     });
   }
 

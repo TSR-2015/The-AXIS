@@ -5,6 +5,52 @@ class AudioManager {
     this.masterGain = null;
     this.muted = globalThis.localStorage?.getItem('axisMuted') === 'true';
     this.noiseBuffer = null;
+    this.sources=new Set();
+    this.musicVolume=Number(globalThis.localStorage?.getItem('axisMusic')??30)/100;
+  }
+
+  source(method) {
+    const node=this.ctx[method]();
+    this.sources.add(node);
+    node.addEventListener('ended',()=>{
+      this.sources.delete(node);
+      node.disconnect();
+    },{once:true});
+    return node;
+  }
+
+  stopEffects() {
+    for(const source of this.sources) {
+      try {source.stop()} catch {}
+      source.disconnect();
+    }
+    this.sources.clear();
+  }
+
+  setTrack(track) {
+    if(!this.music) {
+      this.music=new Audio();
+      this.music.loop=true;
+      const sync=()=>this.syncMusic();
+      document.addEventListener('visibilitychange',sync);
+      window.addEventListener('pagehide',()=>{this.music.pause();this.stopEffects()});
+      window.addEventListener('pageshow',sync);
+      window.addEventListener('pointerdown',sync);
+      window.addEventListener('keydown',sync);
+    }
+    if(track!==this.track) {
+      this.music.pause();
+      this.track=track;
+      if(track) this.music.src='/audio/'+track+'.mp3';
+    }
+    this.syncMusic();
+  }
+
+  syncMusic() {
+    if(!this.music)return;
+    this.music.volume=Math.min(1,Math.max(0,(this.masterLevel??.85)*this.musicVolume));
+    if(!this.track||this.muted||document.hidden||!this.music.volume) this.music.pause();
+    else if(this.music.paused) this.music.play().catch(()=>{});
   }
 
   ensureContext() {
@@ -56,8 +102,10 @@ class AudioManager {
   toggleMute() {
     this.muted = !this.muted;
     localStorage.setItem('axisMuted', String(this.muted));
+    this.syncMusic();
     if (this.ctx) {
       if (this.muted) {
+        this.stopEffects();
         this.ctx.suspend();
       } else {
         this.ctx.resume();
@@ -68,6 +116,7 @@ class AudioManager {
   }
 
   setMasterVolume(val) {
+    this.syncMusic();
     this.volume = Math.max(0, Math.min(1, Number(val)));
     if (this.masterGain && this.ctx) {
       const v = Math.max(0, Math.min(1, Number(val)));
@@ -92,7 +141,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sine";
@@ -113,7 +162,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sine";
@@ -134,7 +183,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "triangle";
@@ -154,8 +203,8 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
+    const osc1 = this.source('createOscillator');
+    const osc2 = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc1.type = "sine";
@@ -182,7 +231,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
@@ -211,7 +260,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sawtooth";
@@ -236,7 +285,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sine";
@@ -260,7 +309,7 @@ class AudioManager {
     const now = this.ctx.currentTime;
     
     const playNote = (freq, start, duration) => {
-      const osc = this.ctx.createOscillator();
+      const osc = this.source('createOscillator');
       const gain = this.ctx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, now + start);
@@ -290,7 +339,7 @@ class AudioManager {
     const now = this.ctx.currentTime;
 
     const playNote = (freq, start, duration) => {
-      const osc = this.ctx.createOscillator();
+      const osc = this.source('createOscillator');
       const gain = this.ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(freq, now + start);
@@ -319,7 +368,7 @@ class AudioManager {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
     
-    const noiseSource = this.ctx.createBufferSource();
+    const noiseSource = this.source('createBufferSource');
     noiseSource.buffer = this.noiseBuffer;
     
     const filter = this.ctx.createBiquadFilter();
@@ -344,7 +393,7 @@ class AudioManager {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
 
-    const noiseSource = this.ctx.createBufferSource();
+    const noiseSource = this.source('createBufferSource');
     noiseSource.buffer = this.noiseBuffer;
     noiseSource.loop = true;
     
@@ -371,7 +420,7 @@ class AudioManager {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
 
-    const noiseSource = this.ctx.createBufferSource();
+    const noiseSource = this.source('createBufferSource');
     noiseSource.buffer = this.noiseBuffer;
 
     const filter = this.ctx.createBiquadFilter();
@@ -395,7 +444,7 @@ class AudioManager {
     const now = this.ctx.currentTime;
 
     // Metallic chime
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(523.25, now);
@@ -410,7 +459,7 @@ class AudioManager {
 
     // Soft thump
     if (this.noiseBuffer) {
-      const noise = this.ctx.createBufferSource();
+      const noise = this.source('createBufferSource');
       noise.buffer = this.noiseBuffer;
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -431,7 +480,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "triangle";
@@ -452,7 +501,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "sawtooth";
@@ -473,7 +522,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "sine";
@@ -494,7 +543,7 @@ class AudioManager {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
 
-    const noiseSource = this.ctx.createBufferSource();
+    const noiseSource = this.source('createBufferSource');
     noiseSource.buffer = this.noiseBuffer;
     
     const filter = this.ctx.createBiquadFilter();
@@ -521,7 +570,7 @@ class AudioManager {
     const now = this.ctx.currentTime;
     
     // Mechanical shutter click part 1
-    const osc1 = this.ctx.createOscillator();
+    const osc1 = this.source('createOscillator');
     const gain1 = this.ctx.createGain();
     osc1.type = "square";
     osc1.frequency.setValueAtTime(2200, now);
@@ -534,7 +583,7 @@ class AudioManager {
     osc1.stop(now + 0.06);
 
     // Mechanical shutter click part 2
-    const osc2 = this.ctx.createOscillator();
+    const osc2 = this.source('createOscillator');
     const gain2 = this.ctx.createGain();
     osc2.type = "sine";
     osc2.frequency.setValueAtTime(2800, now + 0.08);
@@ -551,7 +600,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "sine";
@@ -572,7 +621,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sawtooth";
@@ -595,7 +644,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
     
     osc.type = "sine";
@@ -617,7 +666,7 @@ class AudioManager {
     const now = this.ctx.currentTime;
 
     const playNote = (freq, start, duration) => {
-      const osc = this.ctx.createOscillator();
+      const osc = this.source('createOscillator');
       const gain = this.ctx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now + start);
@@ -637,7 +686,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "sawtooth";
@@ -658,7 +707,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "sine";
@@ -679,7 +728,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "square";
@@ -700,7 +749,7 @@ class AudioManager {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
-    const osc = this.ctx.createOscillator();
+    const osc = this.source('createOscillator');
     const gain = this.ctx.createGain();
 
     osc.type = "triangle";

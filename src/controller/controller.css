@@ -1796,3 +1796,26 @@ body { background: radial-gradient(circle at 50% 0%, #252a2c 0, var(--axis-contr
 .action-btn, .ctrl-action-btn { background: radial-gradient(circle at 32% 24%, #f0ce91, var(--axis-controller-amber) 47%, #80521d 100%) !important; border-color: #f4d79f !important; color: #17130d !important; box-shadow: inset 0 2px rgba(255,255,255,.35), 0 5px 0 #513515 !important; }
 .action-btn:active, .ctrl-action-btn:active { transform: translateY(3px) !important; box-shadow: inset 0 3px 6px rgba(0,0,0,.25), 0 2px 0 #513515 !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (orientation:portrait){
+  #orientation-rotate-overlay{display:none!important}
+  #view-mission .cockpit-left-deck{left:50%!important;bottom:44%!important;transform:translateX(-50%) scale(.82)}
+  #view-mission .cockpit-right-deck{right:50%!important;bottom:3%!important;transform:translateX(50%) scale(.84)}
+}
+@media (orientation:portrait) and (max-height:670px){
+  #view-mission .cockpit-left-deck{bottom:39%!important;transform:translateX(-50%) scale(.68)}
+  #view-mission .cockpit-right-deck{bottom:0!important;transform:translateX(50%) scale(.7)}
+}
+#view-mission #driver-gamepad-deck.hidden{display:none!important}
+@media (orientation:portrait){
+  .ctrl-top-strip {flex-wrap:wrap}
+  #rover-info{background:#101620dd;padding:6px;border-radius:8px;top:5%!important}
+}
+@media(orientation:portrait){
+  .ctrl-top-strip{gap:4px;padding:6px 8px}
+  .ctrl-pilot-pod{max-width:100%;gap:5px;padding-right:12px}
+  .ctrl-pilot-meta{min-width:0;flex-direction:column!important;align-items:start!important}
+  .ctrl-pilot-name{max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctrl-hud-right{flex-direction:row}
+  .ctrl-telemetry-pill{display:none}
+  #rover-info{top:19%!important;max-width:98vw;white-space:normal!important;font-size:11px!important}
+}

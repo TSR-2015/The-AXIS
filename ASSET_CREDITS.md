@@ -73,3 +73,6 @@ All external 2D character assets, space environment graphics, spacecraft vectors
 ---
 
 *Verified CC0 Public Domain / Open Source Compliance for IN THE OUTER Game Suite.*
+
+### Expansion audio
+Original instrumental loops generated with OpenAI Sound for this project and encoded to MP3 using FFmpeg. Horizon accompanies navigation and exploration, Tracks accompanies the Mars drive, and Orbit accompanies K.O.A.Q. Existing mission dialogue and synthesized sound effects retain their existing attribution.

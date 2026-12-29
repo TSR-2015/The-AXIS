@@ -6,7 +6,7 @@
 
 import WebSocket from 'ws';
 
-const WS_URL = 'ws://localhost:3000/ws';
+const WS_URL = process.env.WS_URL || 'ws://localhost:3000/ws';
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -141,12 +141,15 @@ async function runTests() {
     screenWs.send(JSON.stringify({
       type: 'SET_ACTIVE_PLAYERS',
       roomId,
-      count: 1
+      count: 2
     }));
     const activeChanged = await activeChangedPromise;
-    assert(activeChanged.activePlayerCount === 1, 'setActivePlayers(1) correctly partitions active vs spectator devices');
+    assert(activeChanged.activePlayerCount === 2, 'setActivePlayers(2) enables both drivers');
 
     // TEST 9: View-Switching Coordination
+    const ready=waitForMessage(screenWs,m=>m.type==='DEVICE_STATE_CHANGE'&&m.deviceId===p2Id&&m.state.isReady);
+    phone2Ws.send(JSON.stringify({type:'SET_STATE',roomId,playerId:p2Id,state:{isReady:true}}));
+    await ready;
     const viewChangedPromise = waitForMessage(phone1Ws, m => m.type === 'CONTROLLERS_VIEW_CHANGED');
     screenWs.send(JSON.stringify({
       type: 'SET_CONTROLLERS_VIEW',
@@ -182,7 +185,7 @@ async function runTests() {
       type: 'ROOM_JOIN',
       roomId,
       playerId: p2Id,
-      payload: { name: 'BRAVO' }
+      payload: { token:p2Join.token,name: 'BRAVO' }
     }));
     const reconnectedMsg = await reconnectSuccessPromise;
     assert(reconnectedMsg.isReconnection === true && reconnectedMsg.player.playerNumber === 2, 'Reconnecting phone immediately rehydrates slot and state');

@@ -65,6 +65,7 @@ class GameStateManager {
     }
     this.pendingFlight = null;
     if (this.currentState && this.currentState !== 'LOADING') {
+      AudioInstance.stopEffects();
       AudioInstance.playTransition();
     }
     if (this.currentState === 'MISSION6') descent.stop();
@@ -73,7 +74,12 @@ class GameStateManager {
       PlanetaryDefenseSceneInstance.destroy();
     }
     if (this.currentState === 'TELESCOPE') UIInstance.stopSurvey?.();
+    if(this.currentState==='MARS_ROVER' && MarsRoverMissionInstance.stage==='EXPLORING'){
+      MarsRoverMissionInstance.stage='INACTIVE';
+      MarsRoverMissionInstance.active.forEach(p=>MarsRoverMissionInstance.handleRemoteStop(p.num));
+    }
     this.currentState = newState;
+    AudioInstance.setTrack(newState==='MARS_ROVER'?'tracks':newState==='PLANETARY_DEFENSE'?null:'horizon');
     EngineInstance.menuCovered = false;
     // Only reveal the shared WebGL canvas after the next scene has rendered.
     const viewport = document.getElementById('canvas-container');
@@ -465,6 +471,16 @@ class GameStateManager {
     marsHud?.querySelectorAll(".driver-panel").forEach(el=>el.remove());
     const divider = document.getElementById('mars-split-divider');
     const p2Hud = document.getElementById('mars-hud-p2');
+    const view=document.getElementById('rover-camera-toggle');
+    mission.localCamera=isSplit && MultiplayerInstance.localDriver;
+    view.hidden=!mission.localCamera;
+    const refresh=()=>{
+      view.textContent=mission.localCamera?'All cameras':'My camera';
+      marsHud.querySelectorAll('.driver-panel').forEach(el=>el.remove());
+      if(isSplit)UIInstance.updateMarsHUD();
+    };
+    view.onclick=()=>{mission.localCamera=!mission.localCamera;refresh()};
+    refresh();
 
     if (isSplit) {
       if (marsHud) marsHud.classList.add('split-active');
@@ -557,8 +573,17 @@ class GameStateManager {
       EarthToMoonSceneInstance.update(delta, time);
       EarthToMoonMissionInstance.update(delta);
     } else if (this.currentState === 'MARS_ROVER') {
-      MarsRoverSceneInstance.update(delta, time);
+      MarsRoverSceneInstance.update(Math.min(delta,.15), time);
       MarsRoverMissionInstance.update(delta);
+      const mission=MarsRoverMissionInstance;
+      if(this.isMultiplayer && time>=(this.nextFeed||0)) {
+        this.nextFeed=time+.3;
+        const drivers=mission.active.map(p=>({
+          num:p.num,name:p.name,team:p.team,color:p.color,symbol:p.symbol,
+          score:p.score,x:p.roverX,z:p.roverZ,objective:mission.getPlayerObjective(p.num)
+        }));
+        MultiplayerInstance.send({type:'RACE_FEED',roomId:MultiplayerInstance.roomId,drivers});
+      }
     } else if (this.currentState === 'MISSION6') {
       descent.update(delta);
     } else if (this.currentState === 'COMPLETE') {

@@ -108,3 +108,8 @@ body:has(#planetary-defense-screen.active) #audio-toggle {top:72px;bottom:auto;l
   .survey section {padding-right:4vw}
 }
 body:has(#telescope-screen.active) #audio-toggle { top:auto; bottom:12px; left:12px; }
+#player-profile-modal .profile-modal-tabs{flex-wrap:wrap}
+#player-profile-modal .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
+#player-profile-modal .result-grid article{border:1px solid #ffffff29;padding:14px;border-radius:14px;background:#ffffff08;color:#adbed5;font:500 14px Manrope,sans-serif}
+#player-profile-modal .result-grid strong{display:block;color:white;font-size:18px;margin-top:8px}
+#player-profile-modal .result-grid article.earned{border-color:#95e9d780;color:#95e9d7}

@@ -74,3 +74,23 @@ if (document.readyState === 'loading') {
 import './ui/navigation.css';
 
 import './ui/expedition.css';
+import { AudioInstance } from './managers/AudioManager.js';
+import './ui/orb.css';
+const portal=document.querySelector('#quiz-orb');
+new IntersectionObserver(([entry])=>portal.classList.toggle('sleep',!entry.isIntersecting)).observe(portal);
+portal.onpointerenter=()=>AudioInstance.playHover();
+document.addEventListener('pointerdown',event=>{
+  if(!portal.contains(event.target)) portal.classList.remove('open');
+});
+portal.onkeydown=e=>{if(e.key==='Escape')portal.classList.remove('open')};
+portal.onclick=e=>{
+  if(e.ctrlKey||e.metaKey) return;
+  e.preventDefault();
+  if(e.detail && matchMedia('(hover:none)').matches && !portal.classList.contains('open')){
+    portal.classList.add('open');return;
+  }
+  AudioInstance.playTransition();
+  portal.classList.add('launch');
+  setTimeout(()=>location.assign(portal.href),matchMedia('(prefers-reduced-motion:reduce)').matches?0:430);
+};
+window.addEventListener('pageshow',()=>portal.classList.remove('launch','open'));

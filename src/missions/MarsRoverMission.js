@@ -376,10 +376,12 @@ class MarsRoverMission {
     if (this.onPhotoCaptured) this.onPhotoCaptured(photoData, playerNum);
 
     setTimeout(() => {
+      if(p!==this.players[playerNum]||this.stage!=='EXPLORING')return;
       AudioInstance[p.viewfinderMode === 'sky' ? 'playScienceBeep' : 'playWaterPing']();
     }, 180);
 
     setTimeout(() => {
+      if(p!==this.players[playerNum]||this.stage!=='EXPLORING')return;
       p.isCapturing = false;
       p.inViewfinder = false;
       this.checkPlayerObjectiveProgress(playerNum);
@@ -488,6 +490,7 @@ class MarsRoverMission {
   // =========================================================
   update(delta) {
     if (this.stage !== 'EXPLORING' || this.isPaused) return;
+    delta=Math.min(delta,.15);
     this.elapsedTime += delta;
 
     // Update active players
@@ -496,6 +499,11 @@ class MarsRoverMission {
       this.updatePlayerRover(i, delta);
       if (this.stage !== "EXPLORING") return;
     }
+
+    if(this.active.some(p=>Math.abs(p.speed)>.5)) {
+      this.driveAudioTimer+=delta;
+      if(this.driveAudioTimer>.8){this.driveAudioTimer=0;AudioInstance.playRoverDrive()}
+    } else this.driveAudioTimer=0;
 
     // Environmental Wind
     this.windAudioTimer += delta;
@@ -591,13 +599,6 @@ class MarsRoverMission {
       p.roverX = Math.max(-110, Math.min(110, p.roverX));
       p.roverZ = Math.max(-110, Math.min(110, p.roverZ));
 
-      if (playerNum === 1 && Math.abs(p.speed) > 0.5) {
-        this.driveAudioTimer += delta;
-        if (this.driveAudioTimer > 0.8) {
-          this.driveAudioTimer = 0;
-          AudioInstance.playRoverDrive();
-        }
-      }
     } else {
       p.speed = 0;
     }
@@ -664,6 +665,7 @@ class MarsRoverMission {
     if (this.stage !== 'EXPLORING' || this.isPaused || this.winnerPlayerNumber) return;
     const p = this.players[playerNum];
     if (!canFinish(p)) return;
+    if(p.team && !this.active.filter(d=>d.team===p.team).every(d=>d.photosCaptured.length))return;
     this.winnerPlayerNumber = playerNum;
     this.stage = 'COMPLETE';
     this.completionTriggered = true;
@@ -687,6 +689,8 @@ class MarsRoverMission {
     const p = this.players[num];
     if (!p) return '';
     if (p.completed) return 'Finished · 15,000 points';
+    if(p.team && p.visited.size===3 && !this.active.filter(d=>d.team===p.team).every(d=>d.photosCaptured.length))
+      return p.photosCaptured.length?'Await teammate photo':'Take a survey photo · A then C';
     const target = this.sampleZones.filter(z => !p.visited.has(z.id))
       .sort((a,b) => distanceTo(p,a) - distanceTo(p,b))[0] || HUT;
     const distance = Math.ceil(Math.max(0,distanceTo(p,target)-target.radius));

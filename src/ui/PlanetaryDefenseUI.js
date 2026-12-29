@@ -73,7 +73,7 @@ class PlanetaryDefenseUI {
     if (muteBtn) {
       muteBtn.onclick = () => {
         this.isMuted = !this.isMuted;
-        if (this.isMuted) {
+        if (this.isMuted || AudioInstance.muted) {
           this.stopCurrentVoice();
           muteBtn.textContent = 'VOICE: OFF';
           muteBtn.classList.add('muted');
@@ -157,7 +157,7 @@ class PlanetaryDefenseUI {
   }
 
   playVoiceAudio(item, onFinish) {
-    if (this.isMuted) {
+    if (this.isMuted || AudioInstance.muted) {
       // Calculate reading duration based on word count (approx 200 words/min)
       const words = item.text.split(' ').length;
       const readingDuration = Math.max(2200, words * 380);

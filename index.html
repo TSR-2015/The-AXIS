@@ -92,6 +92,7 @@
 
     <!-- LANDING PAGE (GALACTIC PRIMARY VISUAL REFERENCE 1:1) -->
     <section id="landing-page" class="ui-screen">
+      <a id="quiz-orb" href="/quiz.html" aria-label="Play K.O.A.Q."><i></i><b>♛</b><small>K.O.A.Q.</small><span><strong>King of All Quiz</strong>Race the clock with up to 55 pilots.<em>Play quiz →</em></span></a>
       <div class="landing-viewport-chassis">
         <!-- Subtle Dynamic Cosmic Canvas Overlay (Shooting Stars / Dust) -->
         <canvas id="landing-cosmic-canvas" class="landing-cosmic-canvas"></canvas>
@@ -101,8 +102,9 @@
         <header class="galactic-top-nav">
           <div class="nav-pills-left">
             <button id="nav-btn-explore" class="axis-pill">Explore <span class="pill-plus">+</span></button>
-            <button id="nav-btn-missions" class="axis-pill">Missions <span class="pill-plus">+</span></button>
+            <button id="nav-btn-missions" class="axis-pill">Singleplayer <span class="pill-plus">+</span></button>
             <button id="nav-btn-multiplayer" class="axis-pill">Multiplayer <span class="pill-plus">+</span></button>
+            <a class="axis-pill" href="/quiz.html">K.O.A.Q.</a><button class="axis-pill" id="nav-awards">Achievements</button><button id="nav-btn-settings" class="axis-pill">Settings</button>
             <button id="nav-btn-about" class="axis-pill">About <span class="pill-plus">+</span></button>
           </div>
 
@@ -251,7 +253,7 @@
                 </svg>
               </div>
               <h3 class="choice-title">Multiplayer</h3>
-              <p class="choice-desc">Race another rover across Mars. Drive on this device or use your phone as a controller.</p>
+              <p class="choice-desc">Race up to three other rovers across Mars. Drive on this device or use your phone as a controller.</p>
               <div class="choice-specs font-mono">
                 <span>SMARTPHONE QR LINK</span>
                 <span class="choice-status text-gold">&lt; 15MS LATENCY</span>
@@ -282,6 +284,7 @@
               <span>MISSIONS</span>
               <span class="pill-plus">+</span>
             </button>
+            <a class="drawer-link-btn" href="/quiz.html">K.O.A.Q.</a><button class="drawer-link-btn" id="mob-awards">Achievements</button><button class="drawer-link-btn" id="mob-settings">Settings</button>
             <button id="mob-btn-multiplayer" class="drawer-link-btn">
               <span>MULTIPLAYER</span>
               <span class="pill-plus">+</span>
@@ -500,9 +503,9 @@
                 <span class="cyan-dash"></span> MULTIPLAYER MISSION
               </div>
               <h2 class="meta-title">PLANETARY ROVER RACE</h2>
-              <div class="meta-sub font-mono">2 players</div>
+              <div class="meta-sub font-mono">2–4 players <button id="race-lock" type="button">Lock room</button></div>
               <p class="meta-desc">
-                Share the room code with a friend. Collect samples at all three blue beacons for 5,000 points each. First to the gold hut with 15,000 wins.
+                Share the room code with your crew. Collect samples at all three blue beacons for 5,000 points each. First to the gold hut with 15,000 wins.
               </p>
               
               <div class="meta-pills-row font-mono">
@@ -1214,6 +1217,7 @@
         <header class="profile-modal-header">
           <div class="profile-modal-tabs font-mono">
             <button class="profile-tab-btn active" data-tab="tab-profile-record">Profile</button>
+            <button class="profile-tab-btn" data-tab="tab-matches">Results</button>
             <button class="profile-tab-btn" data-tab="tab-achievements">Achievements</button>
             <button class="profile-tab-btn" data-tab="tab-settings">Settings</button>
           </div>
@@ -1259,14 +1263,17 @@
             </div>
           </div>
 
+          <div id="tab-matches" class="profile-tab-pane"></div>
           <div id="tab-achievements" class="profile-tab-pane">
             <h2>Mission patches</h2>
             <p id="patch-count"></p>
             <div id="patches"></div>
+            <h2>Multiplayer awards</h2><div id="match-awards" class="result-grid"></div>
           </div>
 
           <!-- TAB 4: Game Settings -->
           <div id="tab-settings" class="profile-tab-pane">
+            <label>Music volume <input id="music-level" type="range" min="0" max="100"></label>
             <div style="display: flex; flex-direction: column; gap: 20px;">
               <div class="form-field-group">
                 <label class="form-label font-mono">GRAPHICS FIDELITY</label>
@@ -1377,6 +1384,7 @@
     
     <!-- MARS ROVER HUD OVERLAY (MISSION 3 - SUPPORTS 1-PLAYER & 2-PLAYER SPLIT-SCREEN) -->
     <div id="mars-hud" class="hud-overlay hidden font-mono">
+      <button type="button" hidden id="rover-camera-toggle">All cameras</button>
       <!-- Mars Pause Button (Centered in split-screen, or inline right in single-player) -->
       <button id="btn-mars-pause" class="mars-pause-btn font-mono" title="Pause Game (ESC / P)">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">

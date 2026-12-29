@@ -40,6 +40,9 @@ class MarsRoverScene {
   init(parentScene) {
     this.group = new THREE.Group();
     this.group.name = "orbit_elements";
+    this.slowFrames=0;
+    this.originalRatio=EngineInstance.renderer.getPixelRatio();
+    this.originalShadows=EngineInstance.renderer.shadowMap.enabled;
     this.sky = marsSky();
     this.group.add(this.sky);
 
@@ -58,8 +61,8 @@ class MarsRoverScene {
     sunLight.castShadow = true;
     sunLight.shadow.normalBias = 0.035;
     sunLight.shadow.radius = 2.5;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    const resolution=MarsRoverMissionInstance.playerCount>2?1024:2048;
+    sunLight.shadow.mapSize.set(resolution,resolution);
     sunLight.shadow.camera.near = 0.5;
     sunLight.shadow.camera.far = 300;
     const d = 120;
@@ -109,6 +112,9 @@ class MarsRoverScene {
     EngineInstance.setCustomRenderCallback(null);
     if (EngineInstance.renderer) {
       try {
+        if(this.originalRatio)EngineInstance.renderer.setPixelRatio(this.originalRatio);
+        this.originalRatio=null;
+        if(this.originalShadows!=null)EngineInstance.renderer.shadowMap.enabled=this.originalShadows;
         EngineInstance.renderer.setScissorTest(false);
         EngineInstance.renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
       } catch (_) {}
@@ -118,7 +124,9 @@ class MarsRoverScene {
         this.group.parent.remove(this.group);
       }
       this.group.traverse((child) => {
-        if (child.isMesh) {
+        if (child.isSprite) {child.material.map?.dispose();child.material.dispose();}
+        if (child.isLight) child.dispose?.();
+        if (child.isMesh || child.isPoints) {
           if (child.geometry) child.geometry.dispose();
           if (child.material) {
             if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
@@ -142,17 +150,17 @@ class MarsRoverScene {
   // PROCEDURAL MARS TERRAIN WITH 4 REGIONS & HEIGHTFIELD
   buildMarsTerrain() {
     const size = 260;
-    const segments = 224;
+    const segments = EngineInstance.quality===1?104:MarsRoverMissionInstance.playerCount>2?160:224;
     const geom = new THREE.PlaneGeometry(size, size, segments, segments);
     geom.rotateX(-Math.PI / 2);
 
     const posAttr = geom.attributes.position;
     const colors = new Float32Array(posAttr.count * 3);
 
-    const cBase = new THREE.Color(0xb84b29); // Mars rust red base
-    const cDune = new THREE.Color(0xd97441); // Dune orange
-    const cCrater = new THREE.Color(0x732918); // Dark crater basalt
-    const cResearch = new THREE.Color(0x9e3c20); // Research clay
+    const cBase = new THREE.Color(0x9c614b); // Mars rust red base
+    const cDune = new THREE.Color(0xd39b70); // Dune orange
+    const cCrater = new THREE.Color(0x593e37); // Dark crater basalt
+    const cResearch = new THREE.Color(0x88503c); // Research clay
 
     for (let i = 0; i < posAttr.count; i++) {
       const x = posAttr.getX(i);
@@ -207,7 +215,7 @@ class MarsRoverScene {
     const rockCount = 200;
     const baseRockGeom = new THREE.DodecahedronGeometry(1, 1);
     const rockMat = flightMaterial({
-      color: 0x5a2315,
+      color: 0x60443a,
       roughness: 0.95,
       metalness: 0.05
     });
@@ -489,7 +497,7 @@ class MarsRoverScene {
 
     const fillGeom = new THREE.CylinderGeometry(0.038, 0.038, 0.28, 12);
     fillGeom.translate(0, -0.12, 0);
-    const testTubeFillMesh = new THREE.Mesh(fillGeom, flightMaterial({ color: 0xd97441, roughness: 0.95 }));
+    const testTubeFillMesh = new THREE.Mesh(fillGeom, flightMaterial({ color: 0xd39b70, roughness: 0.95 }));
     testTubeFillMesh.scale.set(1, 0.001, 1);
     testTubeGroup.add(testTubeFillMesh);
 
@@ -499,7 +507,11 @@ class MarsRoverScene {
     roverGroup.add(roboticArm);
 
     // 6 Wheels with Suspension Pivots
-    const wheelGeom = new THREE.CylinderGeometry(0.32, 0.32, 0.28, 16);
+    const wheelGeom = new THREE.CylinderGeometry(.303,.303,.28,32);
+    const rib = new THREE.BoxGeometry(.29,.032,.045);
+    const hub = new THREE.CylinderGeometry(.155,.155,.305,16).rotateZ(Math.PI/2);
+    const strut = new THREE.CylinderGeometry(.038,.038,1,8);
+    const alongY=new THREE.Vector3(0,1,0);
     wheelGeom.rotateZ(Math.PI / 2);
 
     const wheels = [];
@@ -520,7 +532,24 @@ class MarsRoverScene {
 
       const wheelMesh = new THREE.Mesh(wheelGeom, tireMat);
       wheelMesh.castShadow = true;
+      const treads=new THREE.InstancedMesh(rib,tireMat,18);
+      const matrix=new THREE.Matrix4();
+      for(let i=0;i<18;i++) {
+        const theta=i*Math.PI/9;
+        matrix.makeRotationX(theta).setPosition(0,.306*Math.cos(theta),.306*Math.sin(theta));
+        treads.setMatrixAt(i,matrix);
+      }
+      wheelMesh.add(treads,new THREE.Mesh(hub,darkMat));
       pivot.add(wheelMesh);
+      const anchor=new THREE.Vector3(.53*off.x,.71,.65*off.z);
+      const link=new THREE.Mesh(strut,darkMat);
+      roverGroup.add(link);
+      wheelMesh.userData.follow=()=>{
+        const direction=new THREE.Vector3().subVectors(pivot.position,anchor);
+        link.position.lerpVectors(anchor,pivot.position,.5);
+        link.scale.y=direction.length();
+        link.quaternion.setFromUnitVectors(alongY,direction.normalize());
+      };
 
       roverGroup.add(pivot);
       wheels.push(wheelMesh);
@@ -581,7 +610,7 @@ class MarsRoverScene {
     geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
     const mat = new THREE.PointsMaterial({
-      color: 0xd97441,
+      color: 0xd39b70,
       size: 0.35,
       transparent: true,
       opacity: 0.45,
@@ -690,21 +719,28 @@ class MarsRoverScene {
       const roll = Math.atan2(leftY - rightY, 1.8);
 
       r.group.position.set(rx, ry, rz);
+      r.group.rotation.order='YXZ';
       r.group.rotation.y = p.roverRotation;
-      r.group.rotation.x = THREE.MathUtils.lerp(r.group.rotation.x || 0, pitch, 0.25);
+      r.group.rotation.x = THREE.MathUtils.lerp(r.group.rotation.x || 0, -pitch, 0.25);
       r.group.rotation.z = THREE.MathUtils.lerp(r.group.rotation.z || 0, roll, 0.25);
 
       const bob = Math.sin((time + pNum * 2) * 8.0) * 0.015 * Math.min(1, Math.abs(p.speed) / 3.0);
       r.group.position.y += bob;
 
-      const speedPct = p.speed / 6.5;
+      const contact=new THREE.Vector3();
+      const inverse=r.group.quaternion.clone().invert();
       r.wheels.forEach(w => {
-        w.rotation.x += speedPct * delta * 12.0;
+        const pivot=w.parent;
+        contact.copy(pivot.position).applyQuaternion(r.group.quaternion).add(r.group.position);
+        contact.y=this.getTerrainHeight(contact.x,contact.z)+.321;
+        pivot.position.y=contact.sub(r.group.position).applyQuaternion(inverse).y;
+        w.userData.follow();
+        w.rotation.x+=p.speed*delta/.321;
       });
 
       const steerAngle = (p.keys.left ? 0.35 : 0) - (p.keys.right ? 0.35 : 0);
       r.frontSteerPivots.forEach(pivot => {
-        pivot.rotation.y = steerAngle;
+        pivot.rotation.y = Math.sign(pivot.position.z)*steerAngle;
       });
 
       if (r.cameraMast) {
@@ -801,12 +837,25 @@ class MarsRoverScene {
   // SPLIT SCREEN RENDER PASS HOOK
   renderSplitScreen(renderer, scene) {
     const {clientWidth:w,clientHeight:h}=renderer.domElement;
+    if(this.cameras.length>=3 && renderer.getPixelRatio()>1) {
+
+      renderer.setPixelRatio(1);
+    }
     if(!w || !h) return;
+    const now=performance.now();
+    this.slowFrames=now-this.previousFrame>48 ? this.slowFrames+1 : Math.max(0,this.slowFrames-1);
+    this.previousFrame=now;
+    if(this.slowFrames>=10 && this.cameras.length>1){
+      this.slowFrames=0;
+      renderer.shadowMap.enabled=false;
+      const ratio=renderer.getPixelRatio();
+      if(ratio>.625)renderer.setPixelRatio(Math.max(.625,ratio-.125));
+    }
     const shadow=renderer.shadowMap;
     const auto=shadow.autoUpdate;
     renderer.setScissorTest(true);
     try {
-      for(const [i,box] of viewports(this.cameras.length,w,h).entries()) {
+      for(const [i,box] of viewports(MarsRoverMissionInstance.localCamera?1:this.cameras.length,w,h).entries()) {
         const {x,y,width,height}=box;
         renderer.setViewport(x,y,width,height);
         renderer.setScissor(x,y,width,height);

@@ -397,6 +397,7 @@ export class ProfileManager {
   }
 
   async recordMissionComplete(missionId, title, score) {
+    if(!this.userId)return;
     try {
       await fetch('/api/profile/mission-complete', {
         method: 'POST',

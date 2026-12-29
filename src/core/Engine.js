@@ -149,7 +149,7 @@ class Engine {
 
   setQuality(level) {
     if (!this.renderer) return;
-    const lvl = Number(level);
+    const lvl = this.quality = Number(level);
     switch (lvl) {
       case 1: // LOW
         this.renderer.setPixelRatio(1);

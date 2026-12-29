@@ -203,6 +203,7 @@
 
     <!-- VIEW 3: MISSION CONTROL VIEW (Registered Per Mission: Mars Rover D-Pad + Actions) -->
     <section id="view-mission" class="ctrl-view">
+      <div id="rover-info" style="position:absolute;top:15%;left:50%;transform:translateX(-50%);font:700 12px monospace;pointer-events:none;white-space:nowrap;z-index:20"></div>
       <!-- Active Driver Gamepad Deck: True Sci-Fi Cockpit Console (Reference Image 2) -->
       <div id="driver-gamepad-deck" class="cockpit-console-deck">
         <!-- Cinematic Space Horizon Background Layer -->
@@ -338,23 +339,10 @@
 
       <!-- Spectator Overlay / Deck (Shown when player is spectating) -->
       <div id="spectator-deck" class="ctrl-spectator-deck hidden">
-        <div class="ctrl-spec-card">
-          <div class="ctrl-spec-radar">
-            <svg class="ui-icon text-cyan-400" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m12 2 4 10-4-3-4 3 4-10z"/></svg>
-          </div>
-          <h2 class="ctrl-spec-title">SPECTATING MISSION</h2>
-          <p class="ctrl-spec-sub">LIVE TELEMETRY STREAM LINKED TO BIG SCREEN</p>
-          <div class="ctrl-spec-stats">
-            <div class="ctrl-spec-stat-item">
-              <span class="ctrl-stat-label font-mono">CURRENT MISSION</span>
-              <strong class="ctrl-stat-val font-mono">MARS ROVER // RECON</strong>
-            </div>
-            <div class="ctrl-spec-stat-item">
-              <span class="ctrl-stat-label font-mono">ACTIVE ROVERS</span>
-              <strong class="ctrl-stat-val font-mono">2 UNITS DEPLOYED</strong>
-            </div>
-          </div>
-          <p class="ctrl-spec-hint font-mono">You will enter as driver in the next round.</p>
+        <div style="text-align:center;color:#fff">
+          <strong>LIVE · MARS ROVER</strong>
+          <canvas id="race-radar" width="320" height="320" style="display:block;width:min(76vw,44dvh);margin:auto"></canvas>
+          <div id="live-standings"></div>
         </div>
       </div>
     </section>

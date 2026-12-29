@@ -8,7 +8,8 @@ import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {viewports,REGION_IDS} from '../src/missions/RoverRace.js';
 const port=31000+Math.floor(Math.random()*10000);
-const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:port,DATA_DIR:mkdtempSync(tmpdir()+'/axis-')},stdio:['ignore','ignore','inherit']});
+const directory=mkdtempSync(tmpdir()+"/axis-");
+const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:port,AXIS_ADMIN_TOKEN:'test-only',DATA_DIR:directory},stdio:['ignore','ignore','inherit']});
 const clients=[];
 after(()=>{for(const c of clients)c.terminate();server.kill()});
 before(async()=>{
@@ -61,13 +62,13 @@ test('driver ownership, simultaneous input, checkpoints and team finish',async()
     host.post('SET_CONTROLLERS_VIEW',{roomId,view:'MISSION_CONTROL',missionId:'MARS_ROVER'});
     await host.next('CONTROLLERS_VIEW_CHANGED');
     const seen=phones.map((_,i)=>host.next('ROVER_MOVE_STATE',m=>m.playerNumber===i+1));
-    phones.forEach((p,i)=>p.post('ROVER_MOVE_STATE',{roomId,playerId:'driver'+(i+1),payload:{keys:{up:true}}}));
-    await Promise.all(seen);
+    phones.forEach((p,i)=>p.post('ROVER_MOVE_STATE',{roomId,playerId:'driver'+(i+1),payload:{keys:{forward:true}}}));
+    assert((await Promise.all(seen)).every(m=>m.keys.forward));
     for(let i=0;i<3;i++){
       host.post('ROVER_CHECKPOINT',{roomId,payload:{playerNumber:alpha?1+2*(i%2):capacity,zoneId:REGION_IDS[i],score:5000*(i+1)}});
       await host.next('SCORE_UPDATE');
     }
-    host.post('MISSION_COMPLETE',{roomId,payload:{playerNumber:alpha?3:capacity}});
+    host.post('MISSION_COMPLETE',{roomId,payload:{playerNumber:alpha?3:capacity,totals:[{num:1,photos:1},{num:3,photos:1}]}});
     const result=await host.next('MISSION_COMPLETE');
     assert.equal(result.players.filter(p=>p.completed).length,alpha?2:1);
   }
@@ -96,7 +97,8 @@ test('55 active quiz players, concurrency, timing, reconnect and rewards',async(
   const active=await host.next('Q_STATE',m=>m.phase==='QUESTION_ACTIVE');
   assert(!active.answer&&!active.question.answer);
   const data={index:0,pin,values:['Mercury']};
-  await Promise.all(phones.map(async p=>{p.post('Q_ANSWER',data);await p.next('Q_ACCEPTED')}));
+  const timings=await Promise.all(phones.map(async p=>{const sent=performance.now();p.post('Q_ANSWER',data);await p.next('Q_ACCEPTED');return performance.now()-sent}));
+  timings.sort((a,b)=>a-b);console.log("answer acknowledgement median and p95 ms",timings[27],timings[52]);
   phones[0].post('Q_ANSWER',data);await phones[0].next('Q_ERROR');
   const replacement=await connect();
   replacement.post('Q_JOIN',{pin,user:phones[0].user,token:phones[0].token});
@@ -109,4 +111,97 @@ test('55 active quiz players, concurrency, timing, reconnect and rewards',async(
   await host.next('Q_STATE',m=>m.phase==='PODIUM');
   host.post('Q_HISTORY',{user:phones[0].user});
   assert.equal((await host.next('Q_HISTORY')).history.length,1);
+});
+test('playing organizer consumes a seat, concurrent last seat, host recovery, room lock',async()=>{
+  const host=await connect();
+  host.post('Q_CREATE',{user:'playing-organizer',play:true,capacity:2});
+  const {pin,token}=await host.next('Q_JOINED');
+  const entrants=await Promise.all(Array.from({length:8},connect));
+  const responses=entrants.map((p,i)=>{
+    const ready=once(p,'message');
+    p.post('Q_JOIN',{pin,user:'challenger'+i});
+    return ready.then(([raw])=>JSON.parse(raw).type);
+  });
+  const types=await Promise.all(responses);
+  assert.equal(types.filter(t=>t==='Q_JOINED').length,1);
+  assert.equal(types.filter(t=>t==='Q_ERROR').length,7);
+  const guest=entrants[types.indexOf('Q_JOINED')];
+  guest.post('Q_START',{pin});
+  await guest.next('Q_ERROR');
+  host.close();
+  const back=await connect();
+  back.post('Q_JOIN',{pin,token,user:'playing-organizer'});
+  assert.equal((await back.next('Q_STATE')).host,true);
+  back.post('Q_LOCK',{pin});
+  assert.equal((await guest.next('Q_STATE',s=>s.locked)).players.length,2);
+  back.post('Q_CLOSE',{pin});
+  await guest.next('Q_STATE',s=>s.phase==='CLOSED');
+});
+
+test('invalid team selection and spectator steering rejected, reconnect retains seat',async()=>{
+  const host=await connect();
+  host.post('ROOM_CREATE');
+  const {roomId}=await host.next('ROOM_CREATED');
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'LOBBY',capacity:4,alpha:'11'});
+  assert.equal((await host.next('ERROR')).code,'INVALID_FORMAT');
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'LOBBY',capacity:2});
+  await host.next('CONTROLLERS_VIEW_CHANGED');
+  const a=await connect(),b=await connect(),spec=await connect();
+  async function enter(phone,playerId,spectator=false,token) {
+    phone.post('ROOM_JOIN',{roomId,playerId,payload:{name:playerId,spectator,token}});
+    return phone.next('JOIN_SUCCESS');
+  }
+  const first=await enter(a,'red');
+  await enter(b,'blue');
+  assert.equal((await enter(spec,'viewer',true)).player.state.role,'spectator');
+  b.post('SET_STATE',{roomId,playerId:'blue',state:{isReady:true}});
+  await host.next('DEVICE_STATE_CHANGE',m=>m.deviceId==='blue'&&m.state.isReady);
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'MISSION_CONTROL',missionId:'MARS_ROVER'});
+  await host.next('CONTROLLERS_VIEW_CHANGED');
+  const inputs=[];
+  host.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='ROVER_MOVE_STATE')inputs.push(m.playerNumber)});
+  for(const playerId of ['viewer','red'])spec.post('ROVER_MOVE_STATE',{roomId,playerId,payload:{keys:{forward:true}}});
+  await delay(50);
+  assert.deepEqual(inputs,[]);
+  a.close();
+  await host.next('PLAYER_LEFT');
+  const back=await connect();
+  const reply=await enter(back,'red',false,first.token);
+  assert.equal(reply.player.playerNumber,1);
+  assert.equal(reply.player.state.view,'MISSION_CONTROL');
+});
+for(const file of ['test_airconsole.js','test_multiplayer.js']) {
+  test(file,async()=>{
+    const child=spawn(process.execPath,['scripts/'+file],{
+      env:{...process.env,DATA_DIR:directory,WS_URL:'ws://localhost:'+port+'/ws'},
+      timeout:20000
+    });
+    let log='';
+    for(const pipe of [child.stdout,child.stderr])pipe.on('data',chunk=>log+=chunk);
+    const [status]=await once(child,'exit');
+    assert.equal(status,0,log);
+  });
+}
+test('operations access is restricted and returns aggregate results',async()=>{
+  const url='http://localhost:'+port+'/api/operations';
+  assert.equal((await fetch(url)).status,403);
+  const response=await fetch(url,{headers:{Authorization:'Bearer test-only'}});
+  const data=await response.json();
+  assert(data.history.some(match=>match.count===55));
+  assert(data.rooms.every(room=>!room.secret&&!room.questions));
+});
+test('custom pack enforces format and hides the key on the wire',async()=>{
+  const ws=await connect();
+  const q={text:'Select two',type:'multiple',options:['a','b','c'],answer:['a','b'],seconds:5,explanation:'Two correct answers'};
+  ws.post('Q_CREATE',{user:'custom',custom:[{...q,answer:['invalid']}]});
+  await ws.next('Q_ERROR');
+  ws.post('Q_CREATE',{user:'custom',custom:[q],play:true});
+  const {pin}=await ws.next('Q_JOINED');
+  ws.post('Q_START',{pin});
+  const s=await ws.next('Q_STATE',m=>m.phase==='QUESTION_ACTIVE');
+  assert.equal(JSON.stringify(s).includes(q.explanation),false);
+  ws.post('Q_ANSWER',{pin,index:0,values:['b','a']});
+  await ws.next('Q_ACCEPTED');
+  assert((await ws.next('Q_STATE',m=>m.phase==='ANSWER_REVEAL')).result.correct);
+  ws.post('Q_CLOSE',{pin});
 });

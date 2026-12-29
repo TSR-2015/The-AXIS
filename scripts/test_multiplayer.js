@@ -66,7 +66,7 @@ async function runTests() {
     phone1Ws.on('message', (data) => {
       const msg = JSON.parse(data.toString());
       if (msg.type === 'JOIN_SUCCESS') {
-        phone1Data = msg.player;
+        phone1Data = {...msg.player,token:msg.token};
         assert(msg.isMaster === true, 'Player 1 is assigned as MASTER');
         assert(phone1Data.name === 'JEEVAN', 'Player 1 name is JEEVAN');
         assert(phone1Data.playerNumber === 1, 'Assigned as Player Number 1');
@@ -178,6 +178,8 @@ async function runTests() {
   const start = () => screen('SET_CONTROLLERS_VIEW',{view:'MISSION_CONTROL',missionId:'MARS_ROVER'});
   const checkpoint = (zoneId,score) => screen('ROVER_CHECKPOINT',{playerNumber:2,zoneId,score});
   const finish = () => screen('MISSION_COMPLETE',{playerNumber:2});
+  phone2Ws.send(JSON.stringify({type:'SET_STATE',roomId:roomCode,playerId:phone2Data.id,state:{isReady:true}}));
+  await settle();
   start();
   await settle();
   for (const type of ['CAPTURE_PHOTO','COLLECT_SAMPLE','ROVER_CHECKPOINT']) {
@@ -233,7 +235,7 @@ async function runTests() {
   const returning = new WebSocket(WS_URL);
   const rejoined = await new Promise(resolve => {
     returning.on('open',()=>returning.send(JSON.stringify({
-      type:'ROOM_JOIN',roomId:roomCode,playerId:phone1Data.id,payload:{name:'JEEVAN'}
+      type:'ROOM_JOIN',roomId:roomCode,playerId:phone1Data.id,payload:{name:'JEEVAN',token:phone1Data.token}
     })));
     returning.on('message', data=>{
       const message=JSON.parse(data);
@@ -290,7 +292,7 @@ async function runTests() {
         type: 'ROOM_JOIN',
         roomId: roomCode.toLowerCase(), // join with lowercase code
         playerId: null,
-        payload: { name: 'CADET' }
+        payload: { name: 'CADET',spectator:true }
       }));
     });
     phone3Ws.on('message', (data) => {

@@ -31,7 +31,7 @@ export function quizService({getUser,save,commit,users}) {
         state.question={text:r.hide&&!state.host&&!reveal?'Watch the host screen':q.text,type:q.type,seconds:q.seconds,
           options:r.phase==='QUESTION_INTRO'?[]:q.options,media:q.media};
         if(reveal) Object.assign(state,{answer:q.answer,explanation:r.explain?q.explanation:'',distribution:q.options.map(x=>[...r.answers.values()].filter(a=>a.values.includes(x)).length),
-          result:r.answers.get(p.id),unanswered:r.players.length-r.answers.size});
+          correctCount:[...r.answers.values()].filter(x=>x.correct).length,result:r.answers.get(p.id),unanswered:r.players.length-r.answers.size});
       }
       send(p.ws,state);
     }
@@ -116,6 +116,7 @@ export function quizService({getUser,save,commit,users}) {
         if(m.type==='Q_CREATE') {
           const capacity=m.capacity??55;
           if(!Number.isInteger(capacity)||capacity<1||capacity>55) throw Error('Capacity must be 1–55');
+          if(m.custom?.length>55)throw Error('Use at most 55 questions');
           let questions=m.custom?.length?m.custom.map(validate):bank;
           if(m.difficulty && !m.custom?.length) questions=questions.filter(q=>q.difficulty===m.difficulty);
           if(m.random) questions=shuffle(questions);
@@ -159,6 +160,11 @@ export function quizService({getUser,save,commit,users}) {
         if(!r.batch) r.batch=setTimeout(()=>{r.batch=null;broadcast(r)},100);
         return;
       }
+      if(m.type==='Q_LEAVE'&&p!==r.host){
+        if(r.phase==='LOBBY') r.players=r.players.filter(x=>x!==p);
+        r.viewers=r.viewers.filter(x=>x!==p);
+        p.ws=null;ws.quiz=null;broadcast(r);return;
+      }
       if(p!==r.host) throw Error('Organizer only');
       if(m.type==='Q_CLOSE') return close(r);
       if(m.type==='Q_LOCK'){r.locked=!r.locked;return broadcast(r)}
@@ -182,9 +188,12 @@ export function quizService({getUser,save,commit,users}) {
     if(!ws.quiz)return;
     const {p,r}=ws.quiz;
     p.ws=null;
-    if(!rooms.has(r.pin))return;
+    if(rooms.get(r.pin)!==r)return;
     if(p===r.host)r.grace=setTimeout(()=>close(r),60000);
     broadcast(r);
   }
-  return {message,disconnect};
+  return {message,disconnect,
+    summary:()=>[...rooms.values()].map(r=>({code:r.pin,mode:"K.O.A.Q.",phase:r.phase,title:r.title,participants:r.players.length,capacity:r.capacity,locked:r.locked})),
+    lock(pin,locked){const r=rooms.get(pin);if(!r)return false;r.locked=locked;broadcast(r);return true}
+  };
 }

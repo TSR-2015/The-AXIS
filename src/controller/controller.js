@@ -27,6 +27,10 @@ class PhoneController {
     this.playerId = pidParam || sessionStorage.getItem('in_the_outer_player_id') || null;
     this.playerName = sessionStorage.getItem('in_the_outer_player_name') || localStorage.getItem('in_the_outer_player_name') || null;
     this.avatarId = sessionStorage.getItem('in_the_outer_avatar_id') || localStorage.getItem('in_the_outer_avatar_id') || 'astronaut_01';
+    this.playerId ||= localStorage.ito_user_id || localStorage.in_the_outer_player_id;
+    const saved=JSON.parse(localStorage.ito_user_profile||'null');
+    this.playerName ||= saved?.name;
+    if(saved?.avatarId)this.avatarId=saved.avatarId;
     this.avatarUrl = `/avatars/${this.avatarId}.png`;
     this.tempSelectedAvatarId = this.avatarId;
     this.playerNumber = 1;
@@ -340,6 +344,10 @@ class PhoneController {
 
     // 5. View 3: Mission Control (Active Driver vs Spectator)
     const isSpectating = s.role === 'spectator';
+    const ident=document.getElementById('rover-info');
+    const n=this.playerNumber;
+    ident.style.color=['#ff7381','#77cbff','#48df92','#ffce44'][s.team?Number(s.team==='Bravo'):n-1]||'white';
+    ident.textContent=isSpectating?'Spectating':('▲◆●■'[n-1]+' 0'+n+' '+(s.team||'')+' · '+s.score+' pts · '+s.missionMode);
     if (this.els.driverGamepadDeck) {
       this.els.driverGamepadDeck.classList.toggle('hidden', isSpectating);
     }
@@ -409,6 +417,7 @@ class PhoneController {
 
     if (this.ws) {
       try {
+        this.ws.onclose=null;
         this.ws.close();
       } catch (e) {}
     }
@@ -427,6 +436,7 @@ class PhoneController {
         roomId: this.roomId,
         playerId: this.playerId,
         payload: {
+          token:sessionStorage['rover-'+this.roomId],
           spectator: new URLSearchParams(location.search).has('spectator'),
           name: this.playerName,
           avatarId: this.state.avatarId,
@@ -461,7 +471,8 @@ class PhoneController {
       }
     };
 
-    this.ws.onclose = () => {
+    this.ws.onclose = event => {
+      if(event.code===4003){this.stopHeartbeat();location.replace("/controller");return}
       this.stopHeartbeat();
       const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 10000);
       this.reconnectAttempts++;
@@ -543,8 +554,30 @@ class PhoneController {
     const { type, player, isHost, masterPlayerId, players, payload } = msg;
 
     switch (type) {
+      case 'RACE_FEED': {
+        if (this.state.role!=='spectator') {
+          const mine=msg.drivers.find(d=>d.num===this.playerNumber);
+          if(mine)document.getElementById('rover-info').textContent=mine.symbol+' 0'+mine.num+' '+(mine.team||'')+' · '+mine.score+' · '+mine.objective;
+          break;
+        }
+        const ctx=document.getElementById('race-radar').getContext('2d');
+        ctx.fillStyle='#241e25';ctx.fillRect(0,0,320,320);
+        ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';
+        for(const [x,z] of [[25,25],[-55,45],[55,-50],[-75,-70]])ctx.fillText(x===-75?'⌂':'○',154+x*1.3,166+z*1.3);
+        const list=document.getElementById('live-standings');
+        list.replaceChildren();
+        for(const d of msg.drivers){
+          ctx.fillStyle=d.color;ctx.fillText(d.symbol,154+d.x*1.3,166+d.z*1.3);
+          const line=document.createElement('div');
+          line.style.color=d.color;line.textContent=d.symbol+' 0'+d.num+' '+d.name+' · '+d.score;
+          list.append(line);
+        }
+        break;
+      }
       case 'JOIN_SUCCESS': {
         this.playerId = player.id;
+        sessionStorage['rover-'+this.roomId]=msg.token;
+        localStorage.ito_user_id ||= player.id;
         this.playerName = player.name;
         this.playerNumber = player.playerNumber;
 
@@ -603,6 +636,7 @@ class PhoneController {
         if (driver) {
           this.playerNumber = driver.playerNumber;
           this.state.role = driver.state?.role;
+          this.state.team=driver.state?.team;
           this.state.score = driver.score;
           this.state.rank = driver.rank;
         }
@@ -623,7 +657,7 @@ class PhoneController {
 
       case 'ACTIVE_PLAYERS_CHANGED': {
         const me = msg.players?.find(p=>p.id === this.playerId);
-        if (me) this.playerNumber = me.playerNumber;
+        if (me) {this.playerNumber = me.playerNumber;this.state.team=me.state?.team;}
         const count = msg.activePlayerCount || 2;
         const newRole = this.playerNumber <= count ? 'active' : 'spectator';
         this.state.role = newRole;
@@ -728,7 +762,7 @@ class PhoneController {
         if (this.els.authErrorMsg) {
           this.els.authErrorMsg.textContent = msg.message || 'Error occurred';
         }
-        if (msg.code === 'ROOM_NOT_FOUND') {
+        if (msg.code === 'ROOM_NOT_FOUND'||msg.code==='ROOM_FULL') {
           this.showView('JOIN');
         }
         this.vibrate([40, 40]);
@@ -1059,8 +1093,8 @@ class PhoneController {
     }
 
     // Safety: Global release triggers to prevent stuck buttons
-    window.addEventListener('pointerup', () => {
-      if (this.dpadPointerId !== null) this.clearAllDirections();
+    window.addEventListener('pointerup', (event) => {
+      if (this.dpadPointerId === event.pointerId) this.clearAllDirections();
     });
     window.addEventListener('blur', () => this.clearAllDirections());
     document.addEventListener('visibilitychange', () => {
@@ -1296,13 +1330,9 @@ class PhoneController {
       type: 'ROVER_MOVE_STATE',
       roomId: this.roomId,
       playerId: this.playerId,
-      payload: keys
+      payload: {keys}
     });
 
-    // Secondary: individual direction events for backwards compatibility
-    for (const d of ['up', 'down', 'left', 'right']) {
-      this.sendRoverMove(d, this.activeDirections.has(d));
-    }
   }
 
   sendRoverStop() {
@@ -1312,10 +1342,6 @@ class PhoneController {
       playerId: this.playerId
     });
 
-    // Broadcast inactive state to all 4 directions as fallback
-    for (const d of ['up', 'down', 'left', 'right']) {
-      this.sendRoverMove(d, false);
-    }
   }
 
   sendRoverMove(direction, active) {
