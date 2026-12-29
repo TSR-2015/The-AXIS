@@ -76,6 +76,7 @@ import './ui/navigation.css';
 import './ui/expedition.css';
 import { AudioInstance } from './managers/AudioManager.js';
 import './ui/orb.css';
+import './ui/refresh.css';
 const portal=document.querySelector('#quiz-orb');
 new IntersectionObserver(([entry])=>portal.classList.toggle('sleep',!entry.isIntersecting)).observe(portal);
 portal.onpointerenter=()=>AudioInstance.playHover();

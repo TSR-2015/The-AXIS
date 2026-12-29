@@ -92,7 +92,7 @@
 
     <!-- LANDING PAGE (GALACTIC PRIMARY VISUAL REFERENCE 1:1) -->
     <section id="landing-page" class="ui-screen">
-      <a id="quiz-orb" href="/quiz.html" aria-label="Play K.O.A.Q."><i></i><b>♛</b><small>K.O.A.Q.</small><span><strong>King of All Quiz</strong>Race the clock with up to 55 pilots.<em>Play quiz →</em></span></a>
+      <a id="quiz-orb" href="/quiz.html" aria-label="Play K.O.A.Q."><i></i><b><img src="/crown.svg" alt=""></b><small>K.O.A.Q.</small><span><strong>King of All Quiz</strong>Race the clock with up to 55 pilots.<em>Play quiz →</em></span></a>
       <div class="landing-viewport-chassis">
         <!-- Subtle Dynamic Cosmic Canvas Overlay (Shooting Stars / Dust) -->
         <canvas id="landing-cosmic-canvas" class="landing-cosmic-canvas"></canvas>
@@ -323,13 +323,25 @@
         <div class="screen-select-header">
           <div class="screen-select-badge font-mono">
             <span class="status-pulse-dot"></span>
-            <span>MULTIPLAYER TOPOLOGY // DISPLAY SELECTION</span>
+            <span>MARS · MULTIPLAYER</span>
           </div>
           <h2 class="screen-select-title">Mars rover race</h2>
-          <p class="screen-select-sub"><label>Format <select id="race-format" style="color:white;background:#122338;padding:.6em;border-radius:.6em">
-<option value="2">Individual · 2 drivers</option><option value="3">Individual · 3 drivers</option><option value="4">Individual · 4 drivers</option>
-<option value="413">2v2 · Alpha 01 + 03</option><option value="412">2v2 · Alpha 01 + 02</option><option value="414">2v2 · Alpha 01 + 04</option></select></label>
-<a href="/controller?spectator=1" style="color:inherit">Spectator</a> · <a href="/controller" style="color:inherit">Join by PIN</a></p>
+          <div id="race-setup">
+            <div class="race-options" role="group" aria-label="Competition">
+              <button id="individual" aria-pressed="true">Individual</button>
+              <button id="teams" aria-pressed="false">2v2 Team Play</button>
+            </div>
+            <div class="race-options" id="race-seats" role="group" aria-label="Individual seats">
+              <span>Drivers</span>
+              <button data-size="2" aria-pressed="false">2</button><button data-size="3" aria-pressed="false">3</button><button data-size="4" aria-pressed="true">4</button>
+            </div>
+            <label id="race-pairs" hidden>Four drivers
+              <select id="team-pair" aria-label="Team assignments">
+                <option value="13">Alpha 1 + 3 · Bravo 2 + 4</option><option value="12">Alpha 1 + 2 · Bravo 3 + 4</option><option value="14">Alpha 1 + 4 · Bravo 2 + 3</option>
+              </select>
+            </label>
+            <a href="/controller?spectator=1">Spectate</a> · <a href="/controller">Join by PIN</a>
+          </div>
         </div>
 
         <div class="screen-select-grid">
@@ -503,7 +515,7 @@
                 <span class="cyan-dash"></span> MULTIPLAYER MISSION
               </div>
               <h2 class="meta-title">PLANETARY ROVER RACE</h2>
-              <div class="meta-sub font-mono">2–4 players <button id="race-lock" type="button">Lock room</button></div>
+              <div class="meta-sub font-mono"><span id="race-description"></span> <button id="race-lock" type="button">Lock room</button></div>
               <p class="meta-desc">
                 Share the room code with your crew. Collect samples at all three blue beacons for 5,000 points each. First to the gold hut with 15,000 wins.
               </p>
@@ -1268,7 +1280,9 @@
             <h2>Mission patches</h2>
             <p id="patch-count"></p>
             <div id="patches"></div>
-            <h2>Multiplayer awards</h2><div id="match-awards" class="result-grid"></div>
+            <div class="award-heading"><h2>Multiplayer awards</h2><span id="earned-count"></span></div>
+            <progress id="earned-progress" aria-label="Awards earned" value="0" max="16"></progress>
+            <div id="award-filter" role="group" aria-label="Filter awards"><button aria-pressed="true">All</button><button aria-pressed="false">Earned</button><button aria-pressed="false">Locked</button></div><div id="match-awards" class="result-grid"></div>
           </div>
 
           <!-- TAB 4: Game Settings -->
@@ -1837,16 +1851,15 @@
           <!-- 4. Max Players Capacity Slider -->
           <div class="pc-setting-item">
             <div class="pc-setting-info">
-              <div class="pc-setting-label">LOBBY PLAYERS CAPACITY</div>
-              <div id="pc-players-capacity-val" class="pc-setting-value">2 PLAYERS (CO-OP ROVER)</div>
+              <div class="pc-setting-label">INDIVIDUAL RACE SIZE</div>
+              <div id="pc-players-capacity-val" class="pc-setting-value">4 DRIVERS</div>
             </div>
             <div class="pc-slider-container">
-              <input type="range" id="slider-players-count" min="1" max="4" step="1" value="2" class="pc-tech-slider" />
+              <input type="range" id="slider-players-count" min="2" max="4" step="1" value="4" class="pc-tech-slider" />
               <div class="pc-slider-ticks">
-                <span>1 SOLO</span>
-                <span>2 CO-OP</span>
-                <span>3 EXPEDITION</span>
-                <span>4 SQUAD</span>
+                <span>2</span>
+                <span>3</span>
+                <span>4</span>
               </div>
             </div>
           </div>

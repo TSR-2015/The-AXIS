@@ -189,7 +189,7 @@ class UIManager {
       graphics: 3,
       masterVolume: 85,
       sfxVolume: 100,
-      playersCount: 2
+      playersCount: 4
     };
 
     try {
@@ -198,6 +198,7 @@ class UIManager {
     } catch (_) {}
 
     this.preferences = savedSettings;
+    MultiplayerInstance.configureRace(false,savedSettings.playersCount);
     this.savePreferences = changes => {
       Object.assign(savedSettings, changes);
       localStorage.setItem('ito_game_settings', JSON.stringify(savedSettings));
@@ -218,13 +219,7 @@ class UIManager {
     };
 
     const updatePlayersLabel = (count) => {
-      const labels = {
-        1: '1 PLAYER (SOLO RECON)',
-        2: '2 PLAYERS (CO-OP ROVER)',
-        3: '3 PLAYERS (EXPEDITION)',
-        4: '4 PLAYERS (FULL SQUAD)'
-      };
-      if (valPlayers) valPlayers.textContent = labels[count] || `${count} PLAYERS`;
+      if(valPlayers)valPlayers.textContent=count+' DRIVERS';
     };
 
     if (sliderGraphics) {
@@ -307,8 +302,9 @@ class UIManager {
       const newSettings = { graphics: g, masterVolume: m, sfxVolume: s, playersCount: p };
       try {
         this.savePreferences(newSettings);
+        if(GameStateInstance.currentState!=='LOBBY')MultiplayerInstance.configureRace(MultiplayerInstance.teamPlay,p);
         if(GameStateInstance.currentState==='LOBBY'&&!MultiplayerInstance.alpha&&p>=2){
-          document.getElementById('race-format').value=String(p);
+          MultiplayerInstance.configureRace(false,p);
           MultiplayerInstance.setControllersView('LOBBY');
         }
       } catch (_) {}
@@ -541,6 +537,13 @@ class UIManager {
       closeMultiplayerScreenSelect();
       openPlayMode();
     });
+
+
+    bindBtn('individual',()=>MultiplayerInstance.configureRace(false));
+    bindBtn('teams',()=>MultiplayerInstance.configureRace(true));
+    for(const b of document.querySelectorAll('#race-seats button')){
+      b.onclick=()=>MultiplayerInstance.configureRace(false,Number(b.dataset.size));
+    }
 
     // Option 1: PC AS SCREEN (Host on PC, scan phone QR)
     bindBtn('btn-choice-pc-screen', () => {
@@ -1466,6 +1469,7 @@ class UIManager {
         btn.classList.add('active');
         const targetPane = document.getElementById(tabTarget);
         if (targetPane) targetPane.classList.add('active');
+        modal.querySelector('.profile-modal-body').scrollTop=0;
         AudioInstance.playClick();
       });
     });
@@ -1539,6 +1543,7 @@ class UIManager {
     const modal = document.getElementById('player-profile-modal');
     if (!modal) return;
     this.refreshPreferences();
+    modal.querySelector('[data-tab="tab-profile-record"]').click();
     document.getElementById('identity-status').textContent = '';
     this.syncProfileDOM();
     this.renderProfileAvatars();

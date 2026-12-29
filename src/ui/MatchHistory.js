@@ -44,5 +44,16 @@ export async function matchHistory(id) {
       status.textContent=date?new Date(date).toLocaleDateString():'Locked';
       badge.append(status);awards.append(badge);
     }
+    const earned=awards.querySelectorAll('.earned').length;
+    const total=awards.childElementCount;
+    document.getElementById('earned-count').textContent=earned+' of '+total+' earned';
+    Object.assign(document.getElementById('earned-progress'),{max:total,value:earned});
+    const filter=document.getElementById('award-filter');
+    filter.onclick=e=>{
+      if(!e.target.matches('button'))return;
+      for(const btn of filter.children)btn.setAttribute('aria-pressed',btn===e.target);
+      awards.dataset.filter=e.target.textContent;
+      document.getElementById('earned-count').textContent=earned===0&&awards.dataset.filter==='Earned'?'No awards earned yet':earned+' of '+total+' earned';
+    };
   } catch {root.textContent='Results unavailable. Reopen your profile when connected.'}
 }

@@ -18,3 +18,20 @@
 @keyframes orbitQuiz{to{transform:rotate(335deg) scaleY(.42)}}
 @media(prefers-reduced-motion:reduce),(update:slow){#quiz-orb,#quiz-orb *{animation:none!important}}
 @media(max-width:1140px){#landing-page .nav-pills-left{display:none}#landing-page #btn-mobile-nav-toggle{display:flex}}
+
+/* Portal and navigation share the current landing accent. */
+#quiz-orb {
+  --size:clamp(76px,7.2vw,106px);
+  background:radial-gradient(ellipse at 30% 5%,#fff9,transparent 19%),radial-gradient(at 46% 0%,#634376,#201c42 56%,#070e22 76%);
+  box-shadow:inset 0 0 0 4px #131224,inset 0 -8px 15px var(--signal),0 0 0 4px #ffcf8144,0 0 34px #ba6eff65;
+  align-content:center;justify-items:center;
+}
+#quiz-orb b img{width:calc(.48 * var(--size));display:block;filter:drop-shadow(0 2px 6px #fd954483)}
+#quiz-orb small{letter-spacing:.09em;color:#ffedca;margin-bottom:4px}
+#quiz-orb:before{border:2px solid #ffda9f;border-top-color:transparent;transform:rotate(-26deg) scaleY(.46);inset:-23%}
+#quiz-orb i{border-color:#f9dca378}
+#quiz-orb:after{content:'✦';position:absolute;right:0;top:-12%;font-size:19px;color:#ffdf8e;text-shadow:-74px 23px 4px #ffdf8e,4px 74px 6px white;pointer-events:none}
+#quiz-orb span{right:108%;border-color:#ffdc9466;background:linear-gradient(130deg,#292645,#0b1023);box-shadow:0 15px 50px #0008}
+#quiz-orb span em{color:#101328;background:#ffce79;padding:8px 12px;border-radius:9px;text-align:center;margin:12px 0 0}
+#quiz-orb:is(:hover,:focus-visible,.open){scale:1.06}
+@media(max-width:600px){#quiz-orb{right:28px;bottom:max(32px,env(safe-area-inset-bottom));--size:70px}}

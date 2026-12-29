@@ -1,0 +1,78 @@
+#race-setup{font:600 14px/1.4 var(--interface);color:var(--soft);margin-top:20px;letter-spacing:0;text-transform:none}
+#race-setup a{color:var(--signal);padding:6px}
+#race-setup :is(.race-options,label):not([hidden]),#award-filter{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px auto}
+#race-setup [hidden]{display:none}
+#race-setup :is(button,select),#award-filter button,#player-profile-modal .profile-tab-btn{
+  border:1px solid #ffffff29;color:#e7edf8;background:#121a2d;border-radius:13px;min-height:44px;min-width:44px;
+  padding:10px 16px;cursor:pointer;font:700 14px/1.25 var(--interface);text-transform:none;letter-spacing:0;transition:background .18s;
+}
+#race-setup :is(button,select):hover,#award-filter button:hover{border-color:var(--signal)}
+#race-setup [aria-pressed=true],#award-filter [aria-pressed=true],#player-profile-modal .profile-tab-btn.active{
+  color:#24170c;background:linear-gradient(120deg,#ffe3ae,var(--signal));border-color:transparent
+}
+#lobby-screen .player-hud-slot{min-width:0;gap:10px}
+#lobby-screen .player-hud-slot.waiting{opacity:.9;border-style:dashed}
+#lobby-screen .slot-divider{display:none}
+#lobby-screen .slot-role-row{flex-wrap:wrap}
+#lobby-screen .slot-label{white-space:nowrap}
+#lobby-screen .slot-name button{background:#ffffff18;color:white;border:0;border-radius:50%;width:24px;height:24px;margin-left:5px;cursor:pointer}
+#lobby-screen .players-unified-bar{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));height:auto}
+#player-profile-modal .profile-modal-chassis,#pc-game-settings-modal .pc-settings-box {
+  width:min(94vw,760px);max-width:94vw;max-height:92dvh;overflow:auto;border:1px solid #abbdee40;border-radius:26px;
+  background:radial-gradient(ellipse at 96% 0%,#503f5c80,transparent 60%),linear-gradient(145deg,#151e34,#080e1c);
+  box-shadow:0 24px 80px #0009;color:#f1f5ff;font-family:var(--interface)
+}
+#pc-game-settings-modal .pc-settings-box{width:min(94vw,570px)}
+#player-profile-modal .profile-modal-header,#pc-game-settings-modal .pc-settings-header{padding:18px;background:#080f2080;border-bottom:1px solid var(--line);gap:8px}
+#player-profile-modal .profile-modal-tabs{gap:6px;flex-wrap:wrap}
+#player-profile-modal .profile-tab-btn.active:after{display:none}
+#player-profile-modal .profile-hero-strip{background:linear-gradient(115deg,#263654,#15182a);border:1px solid #9cb9ff38;padding:20px;border-radius:20px}
+#player-profile-modal .profile-avatar-large{border-radius:50%;border:2px solid var(--signal);box-shadow:0 0 0 6px #ffb66920}
+#player-profile-modal :is(.form-label,.profile-id-badge),#pc-game-settings-modal .pc-setting-value{color:#ffcb91}
+#player-profile-modal .xp-bar-fill,#pc-game-settings-modal .btn-pc-settings-apply{background:linear-gradient(120deg,#ffe3ae,var(--signal));color:#1b1931}
+#pc-game-settings-modal .pc-setting-item{padding:16px;border-radius:16px;background:#0a1021aa;border:1px solid var(--line)}
+#pc-game-settings-modal .pc-settings-body{gap:12px;padding:18px}
+#pc-game-settings-modal .pc-setting-label{color:#f5f6fa;letter-spacing:.06em}
+#pc-game-settings-modal :is(.pc-settings-header h3,.btn-pc-settings-apply){font:800 18px var(--interface);text-transform:none;letter-spacing:0}
+#pc-game-settings-modal #window-mode{background:#ffffff0c;border-color:var(--line);font:600 14px var(--interface)}
+.award-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#earned-count{font:600 14px var(--interface);color:var(--signal)}
+#earned-progress{width:100%;accent-color:var(--signal);height:10px;margin-top:10px}
+#match-awards,#tab-matches .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+#match-awards article,#tab-matches article{background:#111b30;border:1px solid #90aae22e;padding:16px;border-radius:15px;font:650 15px var(--interface);color:#dce5ff}
+#match-awards article.earned{background:linear-gradient(125deg,#65443180,#1b2032);border-color:#ffcd8266;color:#ffdb97}
+#match-awards article strong{display:block;font:500 13px var(--interface);color:#b6c1d7;margin-top:7px}
+#match-awards[data-filter=Earned] article:not(.earned),#match-awards[data-filter=Locked] article.earned{display:none}
+@media(max-width:640px){
+  #player-profile-modal .profile-modal-tabs{display:grid;grid-template-columns:1fr 1fr;flex:1}
+  #player-profile-modal .profile-tab-btn,#race-setup :is(select,button){padding:9px;font-size:13px;max-width:100%}
+  #player-profile-modal .profile-modal-body{padding:14px}
+  #player-profile-modal .profile-hero-strip{padding:12px;flex-wrap:wrap}
+  #lobby-screen .players-unified-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #lobby-screen .player-hud-slot{flex-direction:column;padding:10px}
+  #lobby-screen .spec-slot{grid-column:1/-1;flex-direction:row}
+}
+#tab-settings .form-field-group,#tab-settings>label{display:block;padding:16px;background:#10192b;border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+#tab-settings input{accent-color:var(--signal);width:100%}
+#tab-settings .form-field-group>div{flex-wrap:wrap}
+#player-profile-modal #patches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-bottom:24px}
+#player-profile-modal #patches article{background:linear-gradient(135deg,#1c2d49,#0e1527);border:1px solid var(--line);border-radius:17px;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+#player-profile-modal #patches small{grid-column:2;text-align:left;margin:0;color:#c6d3eb}
+#player-profile-modal #patches .earned{border-color:#8ce5d6}
+#player-profile-modal #patches span{grid-row:span 2;background:linear-gradient(#536587,#243454);font-weight:700;color:white}
+#player-profile-modal #patches .earned span{background:linear-gradient(#ffebc9,#e79042);color:#392332}
+#player-profile-modal #profile-avatars-grid button{aspect-ratio:1;border-radius:18px}
+#player-profile-modal #profile-avatars-grid button.selected{border:2px solid var(--signal);box-shadow:0 0 0 2px #ffb37638}
+#player-profile-modal #profile-avatars-grid button:hover img{scale:1.06}
+@media(max-width:640px){
+  #lobby-screen .lobby-stage-container{display:flex;flex-direction:column;align-items:stretch}
+  #lobby-screen .lobby-main-grid,#lobby-screen .lobby-info-col{display:contents}
+  #lobby-screen .lobby-headline{font-size:30px;margin:0}
+  #lobby-screen .lobby-players-strip{order:1}
+  #lobby-screen .lobby-hud-col{order:2}
+  #lobby-screen .lobby-mission-meta{order:3}
+  #lobby-screen #join-rover-room{order:4}
+  #lobby-screen .lobby-bottom-bar{order:5}
+  #lobby-screen .slot-role-row{justify-content:center}
+  #lobby-screen .player-slot-meta{text-align:center}
+}

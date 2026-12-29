@@ -437,12 +437,21 @@ class MultiplayerManager {
     return window.__screenSelectionMode === 'this_device';
   }
 
-  get capacity() {
-    return Number(document.querySelector('#race-format')?.value.slice(0,1)) || 2;
-  }
+  individualSeats = 4;
+  teamPlay = false;
+  get capacity() { return this.teamPlay ? 4 : this.individualSeats; }
+  get alpha() { return this.teamPlay ? document.getElementById('team-pair').value : ''; }
 
-  get alpha() {
-    return document.querySelector('#race-format')?.value.slice(1) || '';
+  configureRace(team, seats=this.individualSeats) {
+    this.teamPlay=team;
+    this.individualSeats=[2,3,4].includes(seats)?seats:4;
+    document.getElementById('individual').setAttribute('aria-pressed',!team);
+    document.getElementById('teams').setAttribute('aria-pressed',team);
+    document.getElementById('race-seats').hidden=team;
+    document.getElementById('race-pairs').hidden=!team;
+    for(const button of document.querySelectorAll('#race-seats [data-size]')){
+      button.setAttribute('aria-pressed',Number(button.dataset.size)===this.individualSeats);
+    }
   }
 
   get ready() {
@@ -497,7 +506,15 @@ class MultiplayerManager {
     }
 
     // 2. Map players into the 4-Player + Spectators Strip
-    const [hostPlayer,player2,player3,player4] = this.drivers;
+    const seats=this.drivers;
+    const [hostPlayer,player2,player3,player4] = [1,2,3,4].map(n=>seats.find(p=>p.playerNumber===n));
+    document.getElementById('race-description').textContent=this.alpha?'2v2 · Four drivers':'Individual · '+this.capacity+' drivers';
+    document.querySelector('#lobby-screen .players-strip-header').textContent=
+      (this.alpha?'2v2 Team Play':'Individual')+' · '+seats.length+' / '+this.capacity+' drivers';
+    for(let i=1;i<=this.capacity;i++){
+      document.querySelector('#lobby-card-p'+i+' .slot-label').textContent=
+        (this.alpha?(this.alpha.includes(String(i))?'Alpha':'Bravo'):'Rover')+' 0'+i;
+    }
     for (let i=2;i<=4;i++) document.getElementById('lobby-card-p'+i)?.style.setProperty('display',i>this.capacity?'none':'flex','important');
 
     // Update Player 1 (Host) Card
@@ -522,7 +539,7 @@ class MultiplayerManager {
       }
     } else {
       const localProfile = ProfileInstance.getProfile();
-      if (p1NameEl) p1NameEl.textContent = localProfile ? localProfile.name.toUpperCase() : 'HOST PILOT';
+      if (p1NameEl) p1NameEl.textContent = 'Open seat';
       if (p1AvatarImg) {
         p1AvatarImg.src = (localProfile && localProfile.avatarUrl) ? localProfile.avatarUrl : '/avatars/astronaut_01.png';
       }
@@ -608,8 +625,8 @@ class MultiplayerManager {
     for(const d of this.drivers) {
       const label=document.getElementById('lobby-p'+d.playerNumber+'-name');
       if(!label)continue;
-      const team=this.alpha?(this.alpha.includes(String(d.playerNumber))?'Alpha':'Bravo'):'';
-      label.textContent='0'+d.playerNumber+' '+team+' '+d.name;
+
+      label.textContent=d.name;
       if(d.id) {
         const remove=document.createElement('button');
         remove.textContent='×';
