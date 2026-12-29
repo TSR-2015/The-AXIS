@@ -1560,6 +1560,7 @@ async function startServer() {
       roomId: room.roomId,
       masterPlayerId: room.masterPlayerId,
       currentMission: room.currentMission, locked:!!room.locked,
+      display: room.localDriver ? "device" : "shared",
       activePlayerCount: room.activePlayerCount || 2,
       screenState: room.screenState || {
         view: 'LANDING',

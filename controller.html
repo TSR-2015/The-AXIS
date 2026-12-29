@@ -203,7 +203,10 @@
 
     <!-- VIEW 3: MISSION CONTROL VIEW (Registered Per Mission: Mars Rover D-Pad + Actions) -->
     <section id="view-mission" class="ctrl-view">
-      <div id="rover-info" style="position:absolute;top:15%;left:50%;transform:translateX(-50%);font:700 12px monospace;pointer-events:none;white-space:nowrap;z-index:20"></div>
+      <div id="pilot-camera"></div>
+      <div id="camera-status" role="status"></div>
+      <canvas width="260" height="260" id="pilot-map" aria-label="Mars survey map"></canvas>
+      <div id="rover-info"  style="position:absolute;top:15%;left:50%;transform:translateX(-50%);font:700 12px monospace;pointer-events:none;white-space:nowrap;z-index:20"></div>
       <!-- Active Driver Gamepad Deck: True Sci-Fi Cockpit Console (Reference Image 2) -->
       <div id="driver-gamepad-deck" class="cockpit-console-deck">
         <!-- Cinematic Space Horizon Background Layer -->

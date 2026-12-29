@@ -88,11 +88,15 @@ class MarsRoverScene {
     this.buildSampleBeacons();
 
     this.rovers={};
-    this.cameras=MarsRoverMissionInstance.active.map(p=>{
+    for (const p of MarsRoverMissionInstance.active) {
       const rover=this.buildRoverMesh(p.num);
       this.rovers[p.num]=rover;
       this.group.add(rover.group);
-      return new THREE.PerspectiveCamera(50,1,.1,1000);
+    }
+    this.cameras = MarsRoverMissionInstance.visibleDrivers.map(p=>{
+      const camera=new THREE.PerspectiveCamera(50,1,.1,1000);
+      camera.userData.seat=p.num;
+      return camera;
     });
 
     // 6. Build Green Bordered Soil Sampling Indicator Regions
@@ -783,7 +787,10 @@ class MarsRoverScene {
   updateCameras(delta) {
     const mission = MarsRoverMissionInstance;
 
-    this.cameras.forEach((camera,i)=>this.updateSingleCamera(camera,this.rovers[i+1].group,mission.players[i+1]));
+    for (const camera of this.cameras) {
+      const seat = camera.userData.seat;
+      this.updateSingleCamera(camera,this.rovers[seat].group,mission.players[seat]);
+    }
   }
 
   updateSingleCamera(camera, roverGroup, playerState) {
@@ -855,7 +862,7 @@ class MarsRoverScene {
     const auto=shadow.autoUpdate;
     renderer.setScissorTest(true);
     try {
-      for(const [i,box] of viewports(MarsRoverMissionInstance.localCamera?1:this.cameras.length,w,h).entries()) {
+      for(const [i,box] of viewports(this.cameras.length,w,h).entries()) {
         const {x,y,width,height}=box;
         renderer.setViewport(x,y,width,height);
         renderer.setScissor(x,y,width,height);

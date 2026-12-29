@@ -104,22 +104,6 @@ body:has(#mobile-touch-controls:not(.hidden)) #mars-hud {
 @media(max-width:570px) {
   body:has(#mobile-touch-controls:not(.hidden)) #mars-hud .mars-telem-chip:first-child {display:none}
 }
-#mars-driver-preview {display:none}
-body:has(#mobile-touch-controls:not(.hidden)) #mars-hud.split-active {
-  & #mars-hud-p1 {width:100%}
-  & #mars-hud-p2,& #mars-split-divider {display:none!important}
-  & #btn-mars-pause {left:auto;transform:none}
-  & #mars-driver-preview {
-    display:block;position:absolute;right:var(--edge-r);top:calc(var(--edge-t) + 50px);
-    width:min(30vw,36dvh);aspect-ratio:1.65;outline:2px solid #abf4e4;
-    z-index:45;pointer-events:none;
-  }
-  & #mars-driver-preview span {
-    position:absolute;bottom:0;left:0;background:#10212c;color:#abf4e4;
-    font:600 10px Manrope,sans-serif;padding:2px 6px;
-  }
-  & .p-minimap-panel {top:auto;bottom:var(--thumb);right:50%;transform:translateX(50%)}
-}
 @media(max-width:540px) {
   body:has(#mobile-touch-controls:not(.hidden)) #mars-hud.split-active .p-minimap-panel {
     top:calc(var(--edge-t) + 134px);bottom:auto;right:var(--edge-r);transform:none;
@@ -281,13 +265,13 @@ body:has(#mobile-touch-controls:not(.hidden)) #mars-hud.split-active {
 body:has(#mars-pause-modal.active, #mars-data-modal.active, #mars-discovery-toast.active) #mobile-touch-controls {
   visibility:hidden;
 }
-#mars-hud.split-active :is(#mars-hud-p1,#mars-hud-p2,#mars-driver-preview,#mars-split-divider){display:none!important}
+#mars-hud.split-active :is(#mars-hud-p1,#mars-hud-p2,#mars-split-divider){display:none!important}
 .driver-panel{position:absolute;box-sizing:border-box;border:1px solid #7898ad77;pointer-events:none;overflow:hidden;font:600 clamp(10px,1vw,16px) Manrope,sans-serif}
 .driver-panel header,.driver-panel footer{display:flex;align-items:center;gap:.5em;background:#091323e8;width:fit-content;max-width:92%;margin:1em;padding:.45em .8em;border-radius:10px;border-left:3px solid currentColor}
 .driver-panel img{width:2em;height:2em;border-radius:50%}
 .driver-panel footer{position:absolute;bottom:0;color:white}
-.driver-panel canvas{position:absolute;right:2%;bottom:16%;width:min(18%,12vh);border-radius:50%;outline:1px solid currentColor}
+.driver-panel canvas{position:absolute;right:2%;bottom:16%;width:clamp(84px,16%,165px);border-radius:12px;outline:1px solid currentColor}
 @media(max-width:760px){.driver-panel footer{bottom:24%}}
 #mars-hud.split-active #btn-mars-pause{left:auto;right:12px;top:12px;transform:none}
 #mars-hud.split-active #btn-mars-pause .pause-text{display:none}
-#rover-camera-toggle{pointer-events:auto;cursor:pointer;position:absolute;z-index:46;top:max(64px,env(safe-area-inset-top));right:12px;padding:9px;border-radius:12px;color:#fff;background:#071527cd;border:1px solid #ffffff55}
+#window-mode { background:#0b2235; border:1px solid #5896b2; border-radius:8px; color:#dbf8ff; padding:10px 16px; cursor:pointer; }

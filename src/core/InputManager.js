@@ -477,12 +477,6 @@ class InputManager {
       blocker.classList.remove('hidden');
       blocker.setAttribute('aria-hidden', 'false');
 
-      // Request landscape if supported
-      try {
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } catch (_) {}
     } else {
       blocker.classList.add('hidden');
       blocker.setAttribute('aria-hidden', 'true');

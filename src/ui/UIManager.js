@@ -1,3 +1,4 @@
+import {drawSurveyMap} from './SurveyMap.js';
 import {matchHistory} from './MatchHistory.js';
 import {viewports} from '../missions/RoverRace.js';
 import { SatellitesList } from '../data/SatelliteData.js';
@@ -2060,19 +2061,19 @@ class UIManager {
 
   updateRaceHUD(m) {
     const root=document.getElementById('mars-hud');
-    const boxes=viewports(m.localCamera?1:m.playerCount,innerWidth,innerHeight);
-    for(const p of m.active) {
-      if(m.localCamera&&p.num!==1)continue;
+    const visible=m.visibleDrivers;
+    const boxes=viewports(visible.length,innerWidth,innerHeight);
+    for(const [index,p] of visible.entries()) {
       let card=document.getElementById('driver-'+p.num);
       if(!card) {
         card=document.createElement('section');
         card.id='driver-'+p.num;
         card.className='driver-panel';
-        card.innerHTML='<header><img alt=""><strong></strong></header><canvas width="120" height="120"></canvas><footer></footer>';
+        card.innerHTML='<header><img alt=""><strong></strong></header><canvas width="260" height="260" aria-label="Mars survey map"></canvas><footer></footer>';
         card.querySelector('canvas').id='radar-'+p.num;
         root.append(card);
       }
-      const {x,top,width,height}=boxes[p.num-1];
+      const {x,top,width,height}=boxes[index];
       Object.assign(card.style,{left:x+'px',top:top+'px',width:width+'px',height:height+'px','color':p.color});
       const img=card.querySelector('img');
       const avatar=p.avatarUrl||'/avatars/astronaut_01.png';
@@ -2087,93 +2088,7 @@ class UIManager {
   drawSingleMinimap(canvasId, playerNum) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
-
-    // Clear canvas
-    ctx.fillStyle = '#090d14';
-    ctx.fillRect(0, 0, width, height);
-
-    const m = MarsRoverMissionInstance;
-    const p = m.players[playerNum];
-    if (!p) return;
-
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    // Radar Circles
-    ctx.strokeStyle = playerNum === 1 ? 'rgba(239, 68, 68, 0.25)' : 'rgba(56, 189, 248, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, 24, 0, Math.PI * 2);
-    ctx.arc(centerX, centerY, 48, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Crosshairs
-    ctx.beginPath();
-    ctx.moveTo(centerX, 0);
-    ctx.lineTo(centerX, height);
-    ctx.moveTo(0, centerY);
-    ctx.lineTo(width, centerY);
-    ctx.stroke();
-
-    const scale = Math.min(width,height) / 410;
-    const worldToCanvas = (wx, wz) => {
-      const px = centerX + (wx - p.roverX) * scale;
-      const py = centerY + (wz - p.roverZ) * scale;
-      return { px, py };
-    };
-
-    // Draw sample points
-    m.sampleZones.forEach(sp => {
-      const { px, py } = worldToCanvas(sp.x, sp.z);
-      if (px >= 0 && px <= width && py >= 0 && py <= height) {
-        const isCollected = p.visited.has(sp.id);
-        ctx.fillStyle = isCollected ? '#64748b' : '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(px, py, isCollected ? 3 : 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-
-    // Gold finish hut
-    const resZone = worldToCanvas(m.hut.x, m.hut.z);
-    if (resZone.px >= 0 && resZone.px <= width && resZone.py >= 0 && resZone.py <= height) {
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.rect(resZone.px-5,resZone.py-5,10,10);
-      ctx.stroke();
-    }
-
-    // Draw Other Player's Rover marker if in range
-    for(const otherP of m.active) {
-      if(otherP===p) continue;
-      const otherPos = worldToCanvas(otherP.roverX, otherP.roverZ);
-      if (otherPos.px >= 0 && otherPos.px <= width && otherPos.py >= 0 && otherPos.py <= height) {
-        ctx.fillStyle = otherP.color;
-        ctx.beginPath();
-        ctx.arc(otherPos.px, otherPos.py, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Draw Player's Own Rover Heading Arrow at Center
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.rotate(-p.roverRotation);
-
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(0, 7);
-    ctx.lineTo(-5, -6);
-    ctx.lineTo(0, -3);
-    ctx.lineTo(5, -6);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
+    drawSurveyMap(canvas,MarsRoverMissionInstance,playerNum,MarsRoverSceneInstance);
   }
 
   showMarsSplitOutcome(playerNum, won, finalScore) {

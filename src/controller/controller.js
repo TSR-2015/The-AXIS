@@ -1,7 +1,7 @@
 // =========================================================
 // IN THE OUTER // AIRCONSOLE-STYLE HANDHELD CONTROLLER CLIENT
 // Replicated Device State Engine, ViewManager, and Input Surface.
-// Zero 3D rendering on device — pure tactile input deck.
+// Shared screens use controls only. Device rooms load a seat-bound camera.
 // =========================================================
 
 import { Icons } from '../ui/Icons.js';
@@ -267,6 +267,7 @@ class PhoneController {
 
     // 1. Switch View
     this.showView(s.view);
+    if (s.view!=='MISSION_CONTROL' && s.view!=='PAUSED') this.stopDriverView();
 
     // 2. Update Dynamic CSS Theme Color
     document.documentElement.style.setProperty('--player-color', s.color || '#00f0ff');
@@ -472,6 +473,8 @@ class PhoneController {
     };
 
     this.ws.onclose = event => {
+      this.clearAllDirections();
+      this.stopDriverView();
       if(event.code===4003){this.stopHeartbeat();location.replace("/controller");return}
       this.stopHeartbeat();
       const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 10000);
@@ -550,6 +553,29 @@ class PhoneController {
     }
   }
 
+  stopDriverView() {
+    if (!this.driverView) return;
+    this.driverView.dispose?.();
+    this.driverView=null;
+    document.getElementById('view-mission').classList.remove('personal');
+  }
+
+  updateDriverView(drivers) {
+    if (this.driverView) {
+      this.driverView.latest=drivers;
+      return;
+    }
+    const session=this.driverView={latest:drivers,seat:this.playerNumber};
+    import('./DriverView.js').then(({mountDriverView})=>{
+      if(this.driverView!==session)return;
+      session.dispose=mountDriverView(session);
+      document.getElementById('view-mission').classList.add('personal');
+    }).catch(error=>{
+      console.error('Driver camera unavailable',error);
+      if(this.driverView===session)document.getElementById('camera-status').textContent='3D unavailable · reload to retry';
+    });
+  }
+
   handleMessage(msg) {
     const { type, player, isHost, masterPlayerId, players, payload } = msg;
 
@@ -557,6 +583,9 @@ class PhoneController {
       case 'RACE_FEED': {
         if (this.state.role!=='spectator') {
           const mine=msg.drivers.find(d=>d.num===this.playerNumber);
+          if (mine && this.display==='device' && this.state.view==='MISSION_CONTROL') {
+            this.updateDriverView(msg.drivers);
+          }
           if(mine)document.getElementById('rover-info').textContent=mine.symbol+' 0'+mine.num+' '+(mine.team||'')+' · '+mine.score+' · '+mine.objective;
           break;
         }
@@ -575,6 +604,7 @@ class PhoneController {
         break;
       }
       case 'JOIN_SUCCESS': {
+        this.display=msg.room.display;
         this.playerId = player.id;
         sessionStorage['rover-'+this.roomId]=msg.token;
         localStorage.ito_user_id ||= player.id;
@@ -632,6 +662,7 @@ class PhoneController {
       }
 
       case 'CONTROLLERS_VIEW_CHANGED': {
+        this.display=msg.room.display;
         const driver = msg.room?.players?.find(p=>p.id === this.playerId);
         if (driver) {
           this.playerNumber = driver.playerNumber;
@@ -832,13 +863,6 @@ class PhoneController {
           if (this.els.authErrorMsg) this.els.authErrorMsg.textContent = 'ENTER PILOT CODENAME';
           return;
         }
-
-        // Request landscape orientation lock on mobile
-        try {
-          if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock('landscape').catch(() => {});
-          }
-        } catch (_) {}
 
         this.connectToRoom(room, name);
       });

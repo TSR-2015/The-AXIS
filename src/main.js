@@ -94,3 +94,20 @@ portal.onclick=e=>{
   setTimeout(()=>location.assign(portal.href),matchMedia('(prefers-reduced-motion:reduce)').matches?0:430);
 };
 window.addEventListener('pageshow',()=>portal.classList.remove('launch','open'));
+
+// Stay in the browser window until the player explicitly opts in.
+const windowMode = document.getElementById('window-mode');
+if (windowMode && document.fullscreenEnabled) {
+  windowMode.hidden = false;
+  document.addEventListener('fullscreenchange', () => {
+    windowMode.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+  });
+  windowMode.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      windowMode.textContent = 'Fullscreen unavailable · Retry';
+    }
+  });
+}

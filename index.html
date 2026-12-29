@@ -1384,7 +1384,6 @@
     
     <!-- MARS ROVER HUD OVERLAY (MISSION 3 - SUPPORTS 1-PLAYER & 2-PLAYER SPLIT-SCREEN) -->
     <div id="mars-hud" class="hud-overlay hidden font-mono">
-      <button type="button" hidden id="rover-camera-toggle">All cameras</button>
       <!-- Mars Pause Button (Centered in split-screen, or inline right in single-player) -->
       <button id="btn-mars-pause" class="mars-pause-btn font-mono" title="Pause Game (ESC / P)">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -1398,7 +1397,6 @@
       <div id="mars-camera-flash" class="camera-flash-overlay"></div>
 
       <!-- Split-Screen Central Divider -->
-      <div id="mars-driver-preview" aria-label="Player 2 camera"><span>P2</span></div>
       <div id="mars-split-divider" class="split-screen-divider hidden"></div>
 
       <!-- =========================================
@@ -1782,6 +1780,7 @@
         </div>
 
         <div class="pc-settings-body">
+          <button hidden type="button" id="window-mode">Enter fullscreen</button>
           <!-- 1. Graphics Level Slider -->
           <div class="pc-setting-item">
             <div class="pc-setting-info">

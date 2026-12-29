@@ -459,6 +459,8 @@ class GameStateManager {
     CameraInstance.setMode('custom');
     const mission = MarsRoverMissionInstance;
     mission.setMultiplayerPlayers(this.isMultiplayer ? MultiplayerInstance.drivers : [], MultiplayerInstance.alpha);
+    mission.viewSeat = this.isMultiplayer && !MultiplayerInstance.localDriver ? 0 : 1;
+    this.nextFeed = 0;
     mission.onCheckpoint = this.isMultiplayer ? (playerNumber,zoneId,score) => {
       MultiplayerInstance.send({type:'ROVER_CHECKPOINT',roomId:MultiplayerInstance.roomId,
         payload:{playerNumber,zoneId,score}});
@@ -471,21 +473,10 @@ class GameStateManager {
     marsHud?.querySelectorAll(".driver-panel").forEach(el=>el.remove());
     const divider = document.getElementById('mars-split-divider');
     const p2Hud = document.getElementById('mars-hud-p2');
-    const view=document.getElementById('rover-camera-toggle');
-    mission.localCamera=isSplit && MultiplayerInstance.localDriver;
-    view.hidden=!mission.localCamera;
-    const refresh=()=>{
-      view.textContent=mission.localCamera?'All cameras':'My camera';
-      marsHud.querySelectorAll('.driver-panel').forEach(el=>el.remove());
-      if(isSplit)UIInstance.updateMarsHUD();
-    };
-    view.onclick=()=>{mission.localCamera=!mission.localCamera;refresh()};
-    refresh();
-
     if (isSplit) {
       if (marsHud) marsHud.classList.add('split-active');
-      if (divider) divider.classList.remove('hidden');
-      if (p2Hud) p2Hud.classList.remove('hidden');
+      if (divider) divider.classList.add('hidden');
+      if (p2Hud) p2Hud.classList.add('hidden');
     } else {
       if (marsHud) marsHud.classList.remove('split-active');
       if (divider) divider.classList.add('hidden');
@@ -577,10 +568,13 @@ class GameStateManager {
       MarsRoverMissionInstance.update(delta);
       const mission=MarsRoverMissionInstance;
       if(this.isMultiplayer && time>=(this.nextFeed||0)) {
-        this.nextFeed=time+.3;
+        this.nextFeed=time+(mission.viewSeat ? .06 : .3);
         const drivers=mission.active.map(p=>({
           num:p.num,name:p.name,team:p.team,color:p.color,symbol:p.symbol,
-          score:p.score,x:p.roverX,z:p.roverZ,objective:mission.getPlayerObjective(p.num)
+          score:p.score,x:p.roverX,z:p.roverZ,objective:mission.getPlayerObjective(p.num),
+          yaw:p.roverRotation,speed:p.speed,visited:[...p.visited],
+          photo:p.inViewfinder?p.viewfinderMode:null,sampling:p.inSamplingMode,
+          steering:Number(p.keys.left)-Number(p.keys.right)
         }));
         MultiplayerInstance.send({type:'RACE_FEED',roomId:MultiplayerInstance.roomId,drivers});
       }

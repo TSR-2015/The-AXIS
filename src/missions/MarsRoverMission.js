@@ -8,6 +8,7 @@ class MarsRoverMission {
   constructor() {
     this.stage = 'INTRO'; // INTRO, EXPLORING, PAUSED, COMPLETE, FAILED
     this.playerCount = 1;
+    this.viewSeat = 1;
     this.isPaused = false;
 
     // Independent player states
@@ -150,6 +151,11 @@ class MarsRoverMission {
     this.pair = this.playerCount===4 && alpha ? [...alpha].map(Number) : null;
     this.roster = list;
     this.resetDrivers();
+  }
+
+  // Only the shared display uses seat zero. Never fall back to an opponent.
+  get visibleDrivers() {
+    return this.viewSeat===0 ? this.active : this.active.filter(p=>p.num===this.viewSeat);
   }
 
   get active() { return Object.values(this.players).slice(0,this.playerCount); }
@@ -695,7 +701,8 @@ class MarsRoverMission {
       .sort((a,b) => distanceTo(p,a) - distanceTo(p,b))[0] || HUT;
     const distance = Math.ceil(Math.max(0,distanceTo(p,target)-target.radius));
     if (!distance && target !== HUT) return p.inSamplingMode ? 'Confirm sample · C' : 'Collect sample · S / B';
-    return p.visited.size + '/3 · ' + target.region + ' · ' + distance + ' m';
+    const marker = target === HUT ? 'H' : this.sampleZones.indexOf(target)+1;
+    return p.visited.size + '/3 · ' + marker + ' ' + target.region + ' · ' + distance + ' m';
   }
 
   // Backwards-compatible Player 1 telemetry getters

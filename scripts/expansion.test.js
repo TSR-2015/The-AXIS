@@ -52,7 +52,9 @@ test('driver ownership, simultaneous input, checkpoints and team finish',async()
       const phone=await connect();phones.push(phone);
       const playerId='driver'+i;
       phone.post('ROOM_JOIN',{roomId,playerId,payload:{name:playerId}});
-      assert.equal((await phone.next('JOIN_SUCCESS')).player.playerNumber,i);
+      const joined=await phone.next('JOIN_SUCCESS');
+      assert.equal(joined.room.display,'shared');
+      assert.equal(joined.player.playerNumber,i);
       phone.post('SET_STATE',{roomId,playerId,state:{isReady:true}});
       await host.next('DEVICE_STATE_CHANGE',m=>m.deviceId===playerId&&m.state.isReady);
     }
@@ -204,4 +206,24 @@ test('custom pack enforces format and hides the key on the wire',async()=>{
   await ws.next('Q_ACCEPTED');
   assert((await ws.next('Q_STATE',m=>m.phase==='ANSWER_REVEAL')).result.correct);
   ws.post('Q_CLOSE',{pin});
+});
+
+test('This Device reserves camera one and restores the guest camera on reconnect',async()=>{
+  const host=await connect();
+  host.post('ROOM_CREATE');
+  const {roomId}=await host.next('ROOM_CREATED');
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'LOBBY',capacity:2,localDriver:true});
+  await host.next('CONTROLLERS_VIEW_CHANGED');
+  let token;
+  for(let i=0;i<2;i++){
+    const phone=await connect();
+    phone.post('ROOM_JOIN',{roomId,playerId:'personal',payload:{name:'Pilot',token}});
+    const joined=await phone.next('JOIN_SUCCESS');
+    assert.equal(joined.room.display,'device');
+    assert.equal(joined.player.playerNumber,2);
+    token=joined.token;
+    phone.close();
+    await new Promise(resolve=>phone.once('close',resolve));
+  }
+  host.close();
 });
