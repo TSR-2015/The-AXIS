@@ -1,3 +1,4 @@
+import extra from './extended.js';
 import {randomInt} from 'node:crypto';
 
 export function shuffle(array) {
@@ -46,7 +47,7 @@ const facts = [
   ['How many regions must an AXIS rover sample?','Three','Two','Four','Five','Soil, sand and rock each count once.','src/missions/RoverRace.js'],
   ['Where does the AXIS rover finish after sampling?','Research hut','Launch pad','Crater rim','Solar array','Reach the hut with 15,000 points.','src/missions/RoverRace.js']
 ];
-export const bank=facts.map(([text,key,b,c,d,explanation,source],i)=>({
+export const bank=facts.concat(extra).map(([text,key,b,c,d,explanation,source],i)=>({
   id:'space-'+i,type:'single',text,options:[key,b,c,d],answer:[key],explanation,
   source:source||'https://science.nasa.gov/',difficulty:i%3===0?'Standard':'Easy',
   category:'Space and missions',seconds:20,multiplier:1

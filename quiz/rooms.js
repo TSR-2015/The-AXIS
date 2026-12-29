@@ -1,3 +1,4 @@
+import {CUSTOM_LIMIT} from './limits.js';
 import {randomInt,randomUUID} from 'node:crypto';
 import {bank,shuffle,validate} from './questions.js';
 
@@ -104,7 +105,7 @@ export function quizService({getUser,save,commit,users}) {
       if(m.type==='Q_HISTORY') {
         const u=getUser(user);
         const leaders=users().flatMap(u=>(u.quizHistory||[]).map(h=>({name:u.profile.name,score:h.score}))).sort((a,b)=>b.score-a.score).slice(0,20);
-        return send(ws,{type:'Q_HISTORY',history:u?.quizHistory?.slice(-50)||[],badges:u?.quizBadges||{},leaders});
+        return send(ws,{type:'Q_HISTORY',sizes:Object.fromEntries(['','Easy','Standard'].map(d=>[d,bank.filter(q=>!d||q.difficulty===d).length])),history:u?.quizHistory?.slice(-50)||[],badges:u?.quizBadges||{},leaders});
       }
       let r=rooms.get(String(m.pin));
       let p=ws.quiz?.p;
@@ -116,7 +117,7 @@ export function quizService({getUser,save,commit,users}) {
         if(m.type==='Q_CREATE') {
           const capacity=m.capacity??55;
           if(!Number.isInteger(capacity)||capacity<1||capacity>55) throw Error('Capacity must be 1–55');
-          if(m.custom?.length>55)throw Error('Use at most 55 questions');
+          if(m.custom && (!Array.isArray(m.custom)||m.custom.length>CUSTOM_LIMIT)) throw Error('Use at most '+CUSTOM_LIMIT+' questions');
           let questions=m.custom?.length?m.custom.map(validate):bank;
           if(m.difficulty && !m.custom?.length) questions=questions.filter(q=>q.difficulty===m.difficulty);
           if(m.random) questions=shuffle(questions);
@@ -173,7 +174,12 @@ export function quizService({getUser,save,commit,users}) {
         if(target){r.players.splice(r.players.indexOf(target),1);target.ws?.close(4003);broadcast(r)}
         return;
       }
-      if(m.type==='Q_START'&&r.phase==='LOBBY'&&r.players.some(x=>x.ws)) {
+      if(m.type==='Q_START'&&r.phase==='LOBBY') {
+        if(m.solo===true && !r.players.includes(p)){
+          if(r.players.length)throw Error('The roster changed. Check the lobby and start again.');
+          r.players.push(p);
+        }
+        if(!r.players.some(x=>x.ws))throw Error('Wait for a player to connect or start solo in an empty room.');
         r.match=randomUUID();
         return phase(r,'COUNTDOWN',3000,()=>intro(r));
       }

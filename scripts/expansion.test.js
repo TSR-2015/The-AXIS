@@ -227,3 +227,29 @@ test('This Device reserves camera one and restores the guest camera on reconnect
   }
   host.close();
 });
+
+test('empty organizer room can explicitly start solo with the full pack',async()=>{
+  const ws=await connect();
+  ws.post('Q_CREATE',{user:'solo',count:100});
+  const {pin,count,players}=await ws.next('Q_STATE');
+  assert.equal(count,100);
+  assert.equal(players.length,0);
+  ws.post('Q_START',{pin});
+  assert.match((await ws.next('Q_ERROR')).message,/player/);
+  ws.post('Q_START',{pin,solo:true});
+  const s=await ws.next('Q_STATE',x=>x.phase==='COUNTDOWN');
+  assert.equal(s.playing,true);
+  assert.equal(s.players.length,1);
+  ws.post('Q_CLOSE',{pin});
+});
+test('custom packs accept 150 questions over 64 KiB and reject 151',async()=>{
+  const ws=await connect();
+  const custom=Array.from({length:151},(_,i)=>({type:'single',options:['1','2'],answer:['1'],text:i+'?'.repeat(240),seconds:10,explanation:'a'.repeat(240)}));
+  ws.post('Q_CREATE',{user:'large',custom});
+  assert.match((await ws.next('Q_ERROR')).message,/150/);
+  custom.pop();
+  ws.post('Q_CREATE',{user:'large',custom});
+  const s=await ws.next('Q_STATE');
+  assert.equal(s.count,150);
+  ws.post('Q_CLOSE',{pin:s.pin});
+});

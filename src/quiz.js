@@ -1,3 +1,4 @@
+import {CUSTOM_LIMIT,PACK_BYTES} from '../quiz/limits.js';
 import QRCode from 'qrcode';
 import {ProfileInstance as profile} from './managers/ProfileManager.js';
 import {AudioInstance as audio} from './managers/AudioManager.js';
@@ -28,7 +29,9 @@ function mix(){
 $('#sound').onclick=()=>{audio.toggleMute();mix()};
 function post(type,data={}){
   if(socket?.readyState!==1){notice.textContent='Connecting…';return}
-  socket.send(JSON.stringify({type,pin,...data}));
+  const message=JSON.stringify({type,pin,...data});
+  if(type==='Q_CREATE'&&new Blob([message]).size>PACK_BYTES){notice.textContent='Pack exceeds 1 MB. Shorten the questions or split the pack.';return}
+  socket.send(message);
 }
 function join(watch=false){
   post('Q_JOIN',{...identity(),token:sessionStorage['quiz-'+pin],watch});
@@ -56,6 +59,7 @@ function connect(){
     notice.textContent='';
     if(m.type==='Q_HISTORY'){
       historyData=m;
+      if(tab==='create')updateLimit();
       if(!state&&['home','badges'].includes(tab)) home(params.has('badges')?'badges':tab);
     }
     if(m.type==='Q_JOINED'){
@@ -66,6 +70,7 @@ function connect(){
       state.accepted=true;$('#choices').innerHTML='<h3>Answer received ✓</h3>';
     }
     if(m.type!=='Q_STATE')return;
+    if(m.phase!==state?.phase)window.scrollTo(0,0);
     if(m.phase==='CLOSED'){location.replace('/quiz.html');return}
     if(m.phase==='QUESTION_ACTIVE'&&state?.phase===m.phase&&state.index===m.index){
       $('#submitted').textContent=m.submitted+' answers';
@@ -80,29 +85,55 @@ function connect(){
   };
 }
 function home(page='home'){
-  tab=page;
+  main.dataset.page=tab=page;
+  window.scrollTo(0,0);
   const {history=[],leaders=[],badges={}}=historyData||{};
   const content={
-    home:'<p>'+history.length+' quizzes · '+history.filter(h=>h.win).length+' victories · '+Object.keys(badges).length+' badges</p><div class="actions">'+button('create','Create Quiz')+button('join','Join Quiz')+'</div><div class="links">'+button('history','My Quiz History')+button('leaders','Leaderboards')+button('badges','Achievements')+button('help','How to Play')+'</div>',
+    home:'<div class="metrics"><span><b>'+history.length+'</b>Quizzes</span><span><b>'+history.filter(h=>h.win).length+'</b>Wins</span><span><b>'+Object.keys(badges).length+'</b>Badges</span></div><div class="actions">'+button('create','Create Quiz')+button('join','Join Quiz')+'</div><div class="links">'+button('history','My Quiz History')+button('leaders','Leaderboards')+button('badges','Achievements')+button('help','How to Play')+'</div>',
     join:'<form id="join"><label>Room PIN<input required name="code" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000"></label><label><input type="checkbox" name="watch"> Spectate</label><button>Join quiz</button></form>',
     history:'<h2>My Quiz History</h2>'+([...history].reverse().map(h=>'<p>'+esc(h.title)+' · #'+h.rank+' · '+h.score+' pts · '+h.correct+'/'+h.total+'</p>').join('')||'No quizzes yet'),
     leaders:'<h2>Top scores</h2>'+(leaders.map((p,i)=>'<p>'+(i+1)+' · '+esc(p.name)+' · '+p.score+'</p>').join('')||'No scores yet'),
     badges:'<h2>Achievements</h2>'+['First Contact','Quick Thinker','Perfect Orbit','Streak Master','Podium Arrival','First Crown','King of All Quiz','Quiz Veteran','Ultimate Champion'].map(b=>'<p>'+ (badges[b]?'★ '+new Date(badges[b]).toLocaleDateString():'◇ Locked')+' · '+b+'</p>').join(''),
     help:'<h2>How to play</h2><p>Share a six-digit PIN or scan the lobby QR code. Choose an answer by tapping or pressing its number. Confirm multiple selections and ordered lists. Faster correct answers earn up to 1,000 points before bonuses. Accuracy mode ignores speed. The organizer controls progression in manual mode.</p>'
   };
-  main.innerHTML='<div class="crown">♛</div><h1>K.O.A.Q.</h1><small>KING OF ALL QUIZ</small>'+content[page]+(page==='home'?'':homeLink);
+  main.innerHTML=(page==='home'?'<div class="crown"><img src="/crown.svg" alt=""></div><h1>K.O.A.Q.</h1><small>KING OF ALL QUIZ</small>':'<small>✦ &nbsp; K.O.A.Q.</small>')+content[page]+(page==='home'?'':homeLink);
+}
+function updateLimit(reset=false){
+  const form=$('#create')?.elements;
+  if(!form)return;
+  const own=form.pack.value==='Custom';
+  form.difficulty.disabled=own;
+  const limit=own?custom.length:historyData?.sizes?.[form.difficulty.value];
+  if(limit==null)return;
+  form.count.max=Math.max(1,limit);
+  if(reset||+form.count.value>limit)form.count.value=own?Math.max(1,limit):Math.min(5,limit);
+  for(const preset of main.querySelectorAll('[data-preset]')){
+    preset.disabled=!limit||Number(preset.dataset.preset)>limit;
+  }
+  $('#available').textContent=limit+' available'+(own?' · '+CUSTOM_LIMIT+' max':'');
 }
 function creator(){
-  tab='create';
+  main.dataset.page=tab='create';
+  window.scrollTo(0,0);
   main.innerHTML='<h2>Host a quiz</h2><form id="create"><div class="grid">'+
   '<label>Title<input required name="title" maxlength="64" value="Orbital challenge"></label><label>Pack<select name="pack"><option>Space and missions</option><option>Custom</option></select></label>'+
   '<label>Difficulty<select name="difficulty"><option value="">All</option><option>Easy</option><option>Standard</option></select></label>'+
   '<label>Scoring<select name="scoring"><option>standard</option><option>double</option><option>accuracy</option><option>unscored</option></select></label>'+
-  '<label>Questions<input type="number" min="1" max="55" name="count" value="5"></label><label>Seconds per question<input type="number" min="5" max="180" placeholder="Use pack duration" name="seconds"></label>'+
-  '<label>Capacity<input type="number" name="capacity" min="1" max="55" required value="55"></label></div><div class="grid">'+
+  '<label>Questions<input type="number" min="1" required name="count" value="5"><span id="available"></span></label><label>Seconds per question<input type="number" min="5" max="180" placeholder="Use pack duration" name="seconds"></label>'+
+  '<label>Player seats<input type="number" name="capacity" min="1" max="55" required value="55"></label></div>'+
+  '<div id="presets">Quick length '+[5,10,25,'All'].map(n=>'<button type="button" data-preset="'+n+'">'+n+'</button>').join('')+'</div><div class="grid">'+
   ['play:Play as host','random:Shuffle questions','shuffle:Shuffle choices','manual:Manual progression','late:Allow late entry','spectators:Allow spectators','hide:Host-only prompts','music:Music','explain:Explanations'].map(x=>{const [name,label]=x.split(':');return '<label><input type="checkbox" name="'+name+'" '+(['music','shuffle','explain'].includes(name)?'checked':'')+'>'+label+'</label>'}).join('')+
   '</div><details><summary>Custom question editor</summary><div id="editor"></div>'+button('add','Add question')+button('export','Export JSON')+'<label>Import JSON<input type="file" accept=".json" id="import"></label></details><button>Create room</button></form>'+homeLink;
+  $('#presets').onclick=e=>{
+    const value=e.target.dataset.preset;
+    if(!value)return;
+    const count=$('#create').elements.count;
+    count.value=value==='All'?count.max:value;
+    count.focus();
+  };
+  $('#create').elements.difficulty.onchange=()=>updateLimit();
   $('#create').elements.pack.onchange=e=>{
+    updateLimit(true);
     if(e.target.value==='Custom'){
       $('#create').elements.count.value=Math.max(1,custom.length);
       $('#create details').open=true;
@@ -111,14 +142,14 @@ function creator(){
   $('#import').onchange=async e=>{
     try{
       const data=JSON.parse(await e.target.files[0].text());
-      if(!Array.isArray(data)||data.length>55||data.some(q=>!Array.isArray(q?.options)||!Array.isArray(q.answer)))throw Error();
-      custom=data;editor();
-    }catch{notice.textContent='Invalid question file'}
+      if(!Array.isArray(data)||data.length>CUSTOM_LIMIT||data.some(q=>!Array.isArray(q?.options)||!Array.isArray(q.answer)))throw Error();
+      custom=data;$('#create').elements.pack.value='Custom';editor();
+    }catch{notice.textContent='Use a JSON array of up to '+CUSTOM_LIMIT+' questions'}
   };
   editor();
 }
 function editor(){
-  if($('#create').elements.pack.value==='Custom')$('#create').elements.count.value=Math.max(1,custom.length);
+  updateLimit($('#create').elements.pack.value==='Custom');
   localStorage.axisQuestions=JSON.stringify(custom);
   $('#editor').innerHTML=custom.map((q,i)=>'<fieldset><legend>Question '+(i+1)+'</legend><select data-key="type">'+
     ['single','multiple','boolean','image','video','audio','order','typed','number','poll'].map(t=>'<option '+(q.type===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
@@ -154,19 +185,23 @@ function choices(){
 }
 function render(){
   const s=state,q=s.question;
+  main.dataset.page=s.phase;
   const invite=invitationOrigin+'/quiz.html?pin='+s.pin;
   const roster=s.players.map((p,i)=>'<div class="pilot">'+image(p.avatar)+esc(p.name)+(s.players.some(x=>x!==p&&x.name===p.name)?' · '+p.id.slice(0,4):'')+' '+(p.online?'':' · Offline')+
     (s.phase==='LOBBY'?(s.host&&p.id!==s.id?button('kick'+p.id,'Remove'):''):' · #'+p.rank+' · '+p.score+' pts')+'</div>').join('');
   const self=s.players.find(p=>p.id===s.id);
   let html='<small>♛ K.O.A.Q. · '+esc(s.title)+'</small>';
   if(s.phase==='LOBBY'){
-    html+='<h2>'+s.pin+'</h2><p>'+s.players.length+' / '+s.capacity+' pilots · '+(s.locked?'Locked':'Open')+'</p>';
-    if(s.host)html+='<canvas aria-label="Scan to join"></canvas><p><a href="'+esc(invite)+'">'+esc(invite)+'</a></p>'+button('start','Start quiz')+button('lock',s.locked?'Unlock':'Lock room');
+    html+='<section class="ticket"><div><small>ROOM PIN</small><h2>'+s.pin+'</h2><p>'+s.players.length+' / '+s.capacity+' pilots · '+s.count+(s.count===1?' question · ':' questions · ')+(s.locked?'Locked':'Open')+'</p></div>'+(s.host?'<canvas aria-label="Scan to join"></canvas>':'')+'</section>';
+    if(s.host){
+      html+='<div class="actions">'+button('start',s.players.length?'Start quiz':'Play solo')+button('invite','Copy invite')+button('lock',s.locked?'Unlock':'Lock room')+'</div><a id="invitation" href="'+esc(invite)+'">'+esc(invite)+'</a>';
+      if(!s.players.length)html+='<p>Share the PIN for a group game, or play solo as the host.</p>';
+    }
     else html+='<p>Welcome, '+esc(identity().name)+'. Waiting for the organizer.</p>';
     html+='<div class="grid">'+roster+'</div>';
   }else if(s.phase==='COUNTDOWN')html+='<h2>Get ready</h2><output></output>';
   else if(['QUESTION_INTRO','QUESTION_ACTIVE','QUESTION_LOCKED'].includes(s.phase)){
-    html+='<p>Question '+(s.index+1)+' / '+s.count+'</p><h2>'+esc(q.text)+'</h2>';
+    html+='<progress aria-label="Quiz progress" max="'+s.count+'" value="'+(s.index+1)+'"></progress><p>Question '+(s.index+1)+' / '+s.count+'</p><h2>'+esc(q.text)+'</h2>';
     if(['image','video','audio'].includes(q.type)){
       const tag=q.type==='image'?'img':q.type;
       html+='<'+tag+' controls class="media" src="'+esc(q.media)+'"></'+tag+'>';
@@ -198,7 +233,13 @@ main.onclick=e=>{
   if(['join','leaders','help','badges','history'].includes(a))return home(a);
   if(a==='create')return creator();
   if(a==='leave'){post(state.host?'Q_CLOSE':'Q_LEAVE');location.assign('/quiz.html');return}
-  if(['start','lock','next','rematch'].includes(a))return post('Q_'+a.toUpperCase(),{index:state.index});
+  if(a==='invite'){
+    const url=$('#invitation').href;
+    Promise.resolve().then(()=>navigator.clipboard.writeText(url)).then(()=>{e.target.textContent='Copied ✓'}).catch(()=>window.prompt('Copy invitation',url));
+    return;
+  }
+  if(a==='start')return post('Q_START',{solo:!state.players.length});
+  if(['lock','next','rematch'].includes(a))return post('Q_'+a.toUpperCase(),{index:state.index});
   if(a.startsWith('kick'))return post('Q_KICK',{id:a.slice(4)});
   if(a==='confirm')return submit(selection);
   if(a.startsWith('pick')){
@@ -213,6 +254,10 @@ main.onclick=e=>{
     link.download='axis-quiz.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),500);return;
   }
   const i=Number(a.match(/\d+$/)?.[0]);
+  if(a==='add'||a.startsWith('copy')){
+    if(custom.length>=CUSTOM_LIMIT){notice.textContent='Maximum '+CUSTOM_LIMIT+' questions';return}
+    $('#create').elements.pack.value='Custom';
+  }
   if(a==='add')custom.push({type:'single',text:'',options:[],answer:[],seconds:20,explanation:'',tolerance:0});
   if(a.startsWith('copy'))custom.splice(i,0,structuredClone(custom[i]));
   if(a.startsWith('delete'))custom.splice(i,1);
@@ -235,7 +280,7 @@ setInterval(()=>{
 async function init(){
   await profile.init();
   const p=identity();
-  $('#profile').innerHTML=image(p.avatar)+esc(p.name);
+  $('#profile').innerHTML=image(p.avatarUrl||p.avatar)+esc(p.name);
   home(pin?'join':'home');connect();mix();
 }
 init();

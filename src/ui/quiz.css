@@ -43,3 +43,50 @@ aside:not(:empty){position:fixed;inset:auto 5vw 3vh;padding:16px;background:#772
 @keyframes drift{to{background-position:171px 151px,109px 127px}}
 @media(max-width:550px){.answers{grid-template-columns:1fr}.answers button{min-height:60px}.actions button{width:100%}nav{gap:6px}#profile{max-width:36%}main{margin-top:3vh}}
 @media(prefers-reduced-motion:reduce){*,body:before{animation:none!important;transition:none!important}}
+
+:root{--gold:#ffcf83;--rim:#b7c6ff38;--glass:linear-gradient(145deg,#1c2343ee,#090e21ee)}
+body{background:radial-gradient(ellipse at 50% 24%,#65428559,transparent 54%),linear-gradient(#060a18a8,#080b18ed),url(/missions-bg.jpg) center/cover fixed}
+nav{position:relative;max-width:1280px;margin:auto;border-bottom:1px solid var(--rim);padding-bottom:14px}
+nav button{border-radius:30px;font-size:12px;padding:9px 14px}
+#profile img,.pilot img{border:2px solid var(--gold)}
+.crown{width:112px;margin:22px auto 12px;position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 40% 20%,#88628a,#261e47 54%,#0a0a20);box-shadow:0 0 0 1px #ffda9b,0 0 0 6px #ffce8f20,0 0 76px #cc78ff70}
+.crown img{width:66%;height:auto;border-radius:0;filter:drop-shadow(0 5px 15px #ffcc5977)}
+.crown:before,.crown:after{content:'';position:absolute;inset:-24%;border-radius:100%;border:2px solid #ffce86;transform:rotate(-23deg) scaleY(.39);border-top-color:transparent}
+.crown:after{border-width:1px;opacity:.5;animation:ring 16s infinite linear}
+@keyframes ring{to{transform:rotate(337deg) scaleY(.39)}}
+h1{font-size:clamp(54px,11vw,118px);font-weight:1000;letter-spacing:-.065em;background:linear-gradient(white 18%,#fff0cd 50%,#ffbb65 95%);background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #713f47)}
+main[data-page=home] small{font-size:clamp(11px,2vw,15px);letter-spacing:.4em;margin:10px auto 28px}
+.metrics{display:flex;justify-content:center;max-width:430px;margin:auto;border:1px solid var(--rim);border-radius:20px;background:#10162eb0;padding:17px 0}
+.metrics span{flex:1;color:#cad1e7;font-size:13px}
+.metrics span+span{border-left:1px solid var(--rim)}
+.metrics b{font-size:24px;color:white;display:block;line-height:1.2}
+.actions button:first-child,form>button,[data-action=next]{background:linear-gradient(115deg,#ffe8b6,#ffb66b);box-shadow:0 6px 30px #ffc57e25;color:#201229}
+.actions button{border-radius:15px}
+.links{gap:6px}
+.links button:hover{color:var(--gold);background:#ffffff12}
+form,.ticket,main:is([data-page=help],[data-page=history],[data-page=leaders],[data-page=badges]){border:1px solid var(--rim);background:var(--glass);padding:clamp(16px,3vw,32px);border-radius:24px;box-shadow:0 14px 40px #0003}
+main:is([data-page=help],[data-page=history],[data-page=leaders],[data-page=badges]){max-width:680px}
+main:is([data-page=history],[data-page=leaders],[data-page=badges]) p{border-top:1px solid var(--rim);padding:10px 0}
+#join input[name=code]{font-size:clamp(24px,6vw,38px);letter-spacing:.21em;text-align:center;color:var(--gold)}
+#available{display:block;font-size:13px;margin-top:5px;color:var(--gold)}
+#create .grid:first-child{margin-top:0}
+#create label{font-size:14px}
+#create .grid:has(input[type=checkbox]) label{cursor:pointer;display:flex;align-items:center;border:1px solid var(--rim);border-radius:12px;padding:11px;margin:0}
+#create label:has(:checked){background:#ffd68810;border-color:#ffce8370!important;color:#ffe6b5}
+input[type=checkbox]{width:18px;height:18px;flex-shrink:0}
+.ticket{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;max-width:680px;margin:auto}
+.ticket canvas{border-radius:15px}
+.ticket h2{font:800 clamp(36px,7vw,69px)/1 monospace;letter-spacing:.1em;color:var(--gold)}
+.ticket small,.ticket p{margin:8px 0}
+#invitation{font-size:14px}
+.pilot{animation:enter .35s both;gap:8px}
+.pilot button{padding:5px 10px;font-size:12px}
+progress{width:min(400px,90%);height:7px;accent-color:var(--gold)}
+.answers button{border-radius:20px;text-align:left;box-shadow:inset 0 -5px #0002}
+.answers button:active{transform:scale(.97)}
+aside{z-index:5}
+@media(max-width:550px){.crown{width:88px}.ticket{gap:10px}.ticket canvas{width:130px!important;height:130px!important}.actions button{padding:12px}.links button{padding:9px}#create .grid:has(input[type=checkbox]){grid-template-columns:1fr 1fr;gap:6px}#create .grid:has(input[type=checkbox]) label{padding:8px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.crown:after{animation:none}}
+#presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:14px;color:#d9e1fa}
+#presets button{padding:9px 16px;border-radius:25px;color:var(--gold)}
+#presets button:disabled{opacity:.35;cursor:default}

@@ -1,3 +1,4 @@
+import {PACK_BYTES} from './quiz/limits.js';
 import {operations} from './quiz/operations.js';
 import {quizService} from './quiz/rooms.js';
 import {teamOf, standings} from './src/missions/RoverRace.js';
@@ -333,7 +334,7 @@ function getLocalIpAddress() {
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: PACK_BYTES });
   const quiz=quizService({getUser:getUserById,save:saveUser,commit:queueUsersWrite,users:()=>usersCache});
 
   // Cross-Origin Resource Sharing (CORS) Middleware
@@ -506,6 +507,7 @@ async function startServer() {
     ws.on('message', (raw) => {
       try {
         const message = JSON.parse(raw.toString());
+        if(raw.length>65536 && (message?.type!=='Q_CREATE'||ws.roomId||ws.quiz)) return ws.close(1009);
         if(message?.type?.startsWith("Q_") && !ws.roomId) return quiz.message(ws,message);
         if(ws.quiz) return;
         handleWebSocketMessage(ws, message);
