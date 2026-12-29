@@ -310,7 +310,7 @@ class PhoneController {
       } else if (s.role === 'spectator') {
         this.els.lobbyStatusText.textContent = 'SPECTATOR — WAITING FOR NEXT ROUND';
       } else {
-        this.els.lobbyStatusText.textContent = s.isReady ? 'PLAYER 2 // READY' : 'PLAYER 2 // WAITING FOR READY';
+        this.els.lobbyStatusText.textContent = 'ROVER 0'+this.playerNumber+(s.team?' · '+s.team:'')+(s.isReady?' // READY':' // WAITING FOR READY');
       }
     }
 
@@ -427,6 +427,7 @@ class PhoneController {
         roomId: this.roomId,
         playerId: this.playerId,
         payload: {
+          spectator: new URLSearchParams(location.search).has('spectator'),
           name: this.playerName,
           avatarId: this.state.avatarId,
           avatarUrl: this.state.avatarUrl,
@@ -712,7 +713,7 @@ class PhoneController {
       }
 
       case 'MISSION_COMPLETE': {
-        const won = msg.winnerPlayerNumber === this.playerNumber;
+        const won = msg.players?.find(p=>p.id===this.playerId)?.completed || msg.winnerPlayerNumber === this.playerNumber;
         this.state.view = 'RESULTS';
         if (this.els.resultHeadline) {
           this.els.resultHeadline.textContent = won ? 'YOU WIN!' : 'PLAYER ' + msg.winnerPlayerNumber + ' WINS';

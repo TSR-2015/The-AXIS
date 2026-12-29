@@ -1,3 +1,4 @@
+import {viewports} from '../missions/RoverRace.js';
 import { SatellitesList } from '../data/SatelliteData.js';
 import { GameStateInstance } from '../managers/GameStateManager.js';
 import { AudioInstance } from '../managers/AudioManager.js';
@@ -1978,6 +1979,7 @@ class UIManager {
     const m = MarsRoverMissionInstance;
     const isSplit = m.isSplitScreen;
 
+    if(isSplit) return this.updateRaceHUD(m);
     // 1. UPDATE PLAYER 1 HUD
     const p1 = m.players[1];
     if (p1) {
@@ -2036,62 +2038,30 @@ class UIManager {
       this.drawSingleMinimap('mars-minimap-canvas-p1', 1);
     }
 
-    // 2. UPDATE PLAYER 2 HUD (IF IN SPLIT-SCREEN)
-    const p2 = m.players[2];
-    if (isSplit && p2) {
-      const p2Avatar = document.getElementById('p2-avatar');
-      if (p2Avatar) {
-        if (p2.avatarUrl) {
-          p2Avatar.innerHTML = `<img src="${p2.avatarUrl}" alt="${p2.name}" class="p-hud-avatar-photo">`;
-        } else {
-          p2Avatar.textContent = (p2.name || 'P2').slice(0, 2).toUpperCase();
-        }
+  }
+
+  updateRaceHUD(m) {
+    const root=document.getElementById('mars-hud');
+    const boxes=viewports(m.playerCount,innerWidth,innerHeight);
+    for(const p of m.active) {
+      let card=document.getElementById('driver-'+p.num);
+      if(!card) {
+        card=document.createElement('section');
+        card.id='driver-'+p.num;
+        card.className='driver-panel';
+        card.innerHTML='<header><img alt=""><strong></strong></header><canvas width="120" height="120"></canvas><footer></footer>';
+        card.querySelector('canvas').id='radar-'+p.num;
+        root.append(card);
       }
-
-      const p2Name = document.getElementById('p2-name');
-      if (p2Name) p2Name.textContent = p2.name;
-
-      const p2Score = document.getElementById('p2-score');
-      if (p2Score) p2Score.textContent = p2.score;
-
-      const p2Rank = document.getElementById('p2-rank');
-      if (p2Rank) {
-        p2Rank.textContent = p2.rank === 1 ? '1ST PLACE' : '2ND PLACE';
-        p2Rank.className = `p-hud-rank-badge ${p2.rank === 1 ? 'rank-1st' : 'rank-2nd'}`;
-      }
-
-      const reg2 = document.getElementById('mars-hud-region-p2');
-      if (reg2) reg2.textContent = p2.currentRegion.toUpperCase();
-
-      const batt2 = document.getElementById('mars-hud-battery-p2');
-      if (batt2) batt2.textContent = `${Math.floor(p2.battery)}%`;
-
-      const spd2 = document.getElementById('mars-hud-speed-p2');
-      if (spd2) spd2.textContent = `${p2.speed.toFixed(1)} m/s`;
-
-      const temp2 = document.getElementById('mars-hud-temp-p2');
-      if (temp2) temp2.textContent = `${m.temperature}°C`;
-
-      const obj2 = document.getElementById('mars-hud-objective-p2');
-      if (obj2) obj2.textContent = m.getPlayerObjective(2);
-
-      const fill2 = document.getElementById('mars-hud-progress-fill-p2');
-      if (fill2) fill2.style.width = `${m.getPlayerProgress(2)}%`;
-
-      const modeBadge2 = document.getElementById('p2-mode-badge');
-      if (modeBadge2) {
-        if (p2.inViewfinder) {
-          modeBadge2.classList.remove('hidden');
-          modeBadge2.textContent = "PHOTO MODE ACTIVE";
-        } else if (p2.inSamplingMode) {
-          modeBadge2.classList.remove('hidden');
-          modeBadge2.textContent = "SAMPLE MODE ACTIVE";
-        } else {
-          modeBadge2.classList.add('hidden');
-        }
-      }
-
-      this.drawSingleMinimap('mars-minimap-canvas-p2', 2);
+      const {x,top,width,height}=boxes[p.num-1];
+      Object.assign(card.style,{left:x+'px',top:top+'px',width:width+'px',height:height+'px','color':p.color});
+      const img=card.querySelector('img');
+      const avatar=p.avatarUrl||'/avatars/astronaut_01.png';
+      if(img.getAttribute('src')!==avatar) img.src=avatar;
+      const online=MultiplayerInstance.players.find(d=>d.playerNumber===p.num)?.connected!==false;
+      card.querySelector('strong').textContent=p.symbol+' 0'+p.num+' '+p.name+' · '+(p.team||'#'+p.rank)+' · '+p.score+(online?'':' · OFFLINE');
+      card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+' photos';
+      this.drawSingleMinimap('radar-'+p.num,p.num);
     }
   }
 
@@ -2159,12 +2129,11 @@ class UIManager {
     }
 
     // Draw Other Player's Rover marker if in range
-    const otherNum = playerNum === 1 ? 2 : 1;
-    const otherP = m.players[otherNum];
-    if (m.isSplitScreen && otherP) {
+    for(const otherP of m.active) {
+      if(otherP===p) continue;
       const otherPos = worldToCanvas(otherP.roverX, otherP.roverZ);
       if (otherPos.px >= 0 && otherPos.px <= width && otherPos.py >= 0 && otherPos.py <= height) {
-        ctx.fillStyle = otherNum === 1 ? '#ef4444' : '#38bdf8';
+        ctx.fillStyle = otherP.color;
         ctx.beginPath();
         ctx.arc(otherPos.px, otherPos.py, 4, 0, Math.PI * 2);
         ctx.fill();
@@ -2176,7 +2145,7 @@ class UIManager {
     ctx.translate(centerX, centerY);
     ctx.rotate(-p.roverRotation);
 
-    ctx.fillStyle = playerNum === 1 ? '#ef4444' : '#38bdf8';
+    ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.moveTo(0, 7);
     ctx.lineTo(-5, -6);

@@ -3,20 +3,15 @@ class AudioManager {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
-    this.muted = false;
-    this.ambientOsc1 = null;
-    this.ambientOsc2 = null;
-    this.ambientOsc3 = null;
-    this.ambientGain = null;
+    this.muted = globalThis.localStorage?.getItem('axisMuted') === 'true';
     this.noiseBuffer = null;
-    this.isAmbientPlaying = false;
   }
 
   ensureContext() {
-    if (typeof window === 'undefined' || this.muted) return false;
+    if (typeof window === 'undefined' || document.hidden || this.muted) return false;
     if (!this.ctx) {
       this.init();
-    } else if (this.ctx.state === 'suspended') {
+    } else if (!this.muted && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return !!this.ctx && typeof this.ctx.createGain === 'function';
@@ -24,7 +19,7 @@ class AudioManager {
 
   init() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') {
+      if (!this.muted && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
       return;
@@ -39,17 +34,20 @@ class AudioManager {
       this.masterGain.connect(this.ctx.destination);
 
       this.createNoiseBuffer();
-      this.startAmbientHum();
 
       // Ensure AudioContext unlocks on any user gesture
       const unlock = () => {
-        if (this.ctx && this.ctx.state === 'suspended') {
+        if (!this.muted && !document.hidden && this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
       };
       window.addEventListener('pointerdown', unlock);
       window.addEventListener('keydown', unlock);
-      window.addEventListener('click', unlock);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.ctx.suspend();
+        else unlock();
+      });
+      if (this.muted) this.ctx.suspend();
     } catch (e) {
       console.warn("Web Audio API initialization error:", e);
     }
@@ -57,6 +55,7 @@ class AudioManager {
 
   toggleMute() {
     this.muted = !this.muted;
+    localStorage.setItem('axisMuted', String(this.muted));
     if (this.ctx) {
       if (this.muted) {
         this.ctx.suspend();
@@ -85,16 +84,6 @@ class AudioManager {
       data[i] = Math.random() * 2 - 1;
     }
     this.noiseBuffer = buffer;
-  }
-
-  ensureContext() {
-    if (!this.ctx) {
-      this.init();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    return !!this.ctx && !this.muted;
   }
 
   // --- UI SOUND EFFECTS ---
@@ -437,7 +426,6 @@ class AudioManager {
     }
   }
 
-  // --- VEHICLE & AMBIENT EFFECTS ---
 
   playRoverDrive() {
     if (!this.ensureContext()) return;
@@ -728,71 +716,8 @@ class AudioManager {
     osc.stop(now + 0.04);
   }
 
-  // --- AMBIENT SYNTH PAD BACKGROUND TRACK ---
 
-  startAmbientHum() {
-    if (this.muted || !this.ctx || this.isAmbientPlaying) return;
-    const now = this.ctx.currentTime;
-    
-    // Deep space tri-oscillator chord (A1 55Hz, E2 82.4Hz, A2 110Hz)
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const osc3 = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-    
-    osc1.type = "sawtooth";
-    osc1.frequency.setValueAtTime(55, now);
-    
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(82.41, now);
-    
-    osc3.type = "triangle";
-    osc3.frequency.setValueAtTime(110, now);
 
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(140, now);
-    
-    // Slow LFO filter sweep to make the space hum feel dynamic and alive
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.frequency.setValueAtTime(0.06, now);
-    lfoGain.gain.setValueAtTime(50, now);
-    
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    
-    gain.gain.setValueAtTime(0.08, now); // Ambient background volume
-    
-    osc1.connect(filter);
-    osc2.connect(filter);
-    osc3.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-    
-    osc1.start(now);
-    osc2.start(now);
-    osc3.start(now);
-    lfo.start(now);
-    
-    this.ambientOsc1 = osc1;
-    this.ambientOsc2 = osc2;
-    this.ambientOsc3 = osc3;
-    this.ambientGain = gain;
-    this.isAmbientPlaying = true;
-  }
-
-  stopAmbientHum() {
-    [this.ambientOsc1, this.ambientOsc2, this.ambientOsc3].forEach(osc => {
-      if (osc) {
-        try { osc.stop(); } catch (e) {}
-      }
-    });
-    this.ambientOsc1 = null;
-    this.ambientOsc2 = null;
-    this.ambientOsc3 = null;
-    this.isAmbientPlaying = false;
-  }
 }
 
 export const AudioInstance = new AudioManager();

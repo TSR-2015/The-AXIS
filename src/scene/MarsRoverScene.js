@@ -1,3 +1,4 @@
+import {viewports} from '../missions/RoverRace.js';
 import { marsSky, finishRover } from '../effects/MarsSurface.js';
 import { flightMaterial } from '../effects/FlightMaterial.js';
 import * as THREE from 'three';
@@ -18,16 +19,8 @@ class MarsRoverScene {
     this.wheelDustParticles = null;
     this.rockInstancedMesh = null;
 
-    // Dual Rovers for Multiplayer (Player 1 and Player 2)
-    this.rovers = {
-      1: null,
-      2: null
-    };
-
-    // Dual Perspective Cameras
-    this.camera1 = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-    this.camera2 = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-
+    this.rovers = {};
+    this.cameras = [];
     // Green Soil Indicator Meshes
     this.greenSoilGroup = null;
     this.greenSoilMeshes = [];
@@ -49,7 +42,7 @@ class MarsRoverScene {
     this.group.name = "orbit_elements";
     this.sky = marsSky();
     this.group.add(this.sky);
-    this.camera1.userData.tracking = this.camera2.userData.tracking = false;
+
     this.sampleBeacons = [];
     this.greenSoilMeshes = [];
 
@@ -91,12 +84,13 @@ class MarsRoverScene {
     // 4. Sample Beacons & Research Anomaly
     this.buildSampleBeacons();
 
-    // 5. Build Procedural Rovers for Player 1 and Player 2
-    this.rovers[1] = this.buildRoverMesh(1);
-    this.rovers[2] = this.buildRoverMesh(2);
-
-    this.group.add(this.rovers[1].group);
-    this.group.add(this.rovers[2].group);
+    this.rovers={};
+    this.cameras=MarsRoverMissionInstance.active.map(p=>{
+      const rover=this.buildRoverMesh(p.num);
+      this.rovers[p.num]=rover;
+      this.group.add(rover.group);
+      return new THREE.PerspectiveCamera(50,1,.1,1000);
+    });
 
     // 6. Build Green Bordered Soil Sampling Indicator Regions
     this.buildGreenSoilZones();
@@ -358,7 +352,8 @@ class MarsRoverScene {
     });
     const tireMat = flightMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.4 });
     const solarMat = flightMaterial({ color: 0x1e3a8a, roughness: 0.2, metalness: 0.9 });
-    const accentColor = isP1 ? 0xe11d48 : 0x0284c7;
+    const pilot=MarsRoverMissionInstance.players[playerNum];
+    const accentColor=pilot.color || '#ff5265';
 
     finishRover(bodyMat, solarMat);
     // Main Chassis Body
@@ -425,11 +420,25 @@ class MarsRoverScene {
     flagPole.position.set(-0.6, 1.6, -0.9);
     roverGroup.add(flagPole);
 
-    const flagGeom = new THREE.BoxGeometry(0.45, 0.3, 0.02);
-    const flagMat = new THREE.MeshBasicMaterial({ color: accentColor });
-    const flagMesh = new THREE.Mesh(flagGeom, flagMat);
-    flagMesh.position.set(-0.35, 2.3, -0.9);
-    roverGroup.add(flagMesh);
+    const cloth=document.createElement('canvas');
+    cloth.width=512; cloth.height=160;
+    const paint=cloth.getContext('2d');
+    paint.fillStyle=accentColor;
+    paint.fillRect(0,0,512,160);
+    paint.fillStyle='#081423';
+    paint.font='bold 84px sans-serif';
+    paint.fillText((pilot.symbol||'')+' 0'+playerNum,20,85);
+    paint.font='bold 46px sans-serif';
+    paint.fillText(pilot.name,20,141,470);
+    const label=new THREE.CanvasTexture(cloth);
+    label.colorSpace=THREE.SRGBColorSpace;
+    const flag=new THREE.Sprite(new THREE.SpriteMaterial({map:label}));
+    flag.scale.set(1.45,.46,1);
+    flag.position.set(-.6,2.45,-.9);
+    roverGroup.add(flag);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),lensMat);
+    lamp.position.set(-.6,2.76,-.9);
+    roverGroup.add(lamp);
 
     // Articulated Robotic Arm with Glass Test Tube
     const roboticArm = new THREE.Group();
@@ -657,7 +666,7 @@ class MarsRoverScene {
     const mission = MarsRoverMissionInstance;
 
     // Update Rover 1 and Rover 2 meshes
-    [1, 2].forEach(pNum => {
+    mission.active.forEach(({num:pNum}) => {
       const p = mission.players[pNum];
       const r = this.rovers[pNum];
       if (r) r.group.visible = pNum === 1 || mission.isSplitScreen;
@@ -685,7 +694,7 @@ class MarsRoverScene {
       r.group.rotation.x = THREE.MathUtils.lerp(r.group.rotation.x || 0, pitch, 0.25);
       r.group.rotation.z = THREE.MathUtils.lerp(r.group.rotation.z || 0, roll, 0.25);
 
-      const bob = Math.sin((time + pNum * 2) * 8.0) * 0.015 * Math.min(1, Math.abs(p.speed) / 3.0 + 0.15);
+      const bob = Math.sin((time + pNum * 2) * 8.0) * 0.015 * Math.min(1, Math.abs(p.speed) / 3.0);
       r.group.position.y += bob;
 
       const speedPct = p.speed / 6.5;
@@ -738,15 +747,7 @@ class MarsRoverScene {
   updateCameras(delta) {
     const mission = MarsRoverMissionInstance;
 
-    // Update Camera 1 for Player 1
-    if (this.rovers[1]) {
-      this.updateSingleCamera(this.camera1, this.rovers[1].group, mission.players[1]);
-    }
-
-    // Update Camera 2 for Player 2
-    if (this.rovers[2]) {
-      this.updateSingleCamera(this.camera2, this.rovers[2].group, mission.players[2]);
-    }
+    this.cameras.forEach((camera,i)=>this.updateSingleCamera(camera,this.rovers[i+1].group,mission.players[i+1]));
   }
 
   updateSingleCamera(camera, roverGroup, playerState) {
@@ -799,56 +800,29 @@ class MarsRoverScene {
 
   // SPLIT SCREEN RENDER PASS HOOK
   renderSplitScreen(renderer, scene) {
-    const isSplit = MarsRoverMissionInstance.isSplitScreen;
-    const width = renderer.domElement.clientWidth;
-    const height = renderer.domElement.clientHeight;
-
-    const preview = document.getElementById('mars-driver-preview');
-    if (isSplit && preview?.offsetWidth) {
-      // Project the second camera into the same CSS rectangle as its HUD frame.
-      const box = preview.getBoundingClientRect();
-      const x = Math.round(box.left);
-      const y = Math.round(height - box.bottom);
+    const {clientWidth:w,clientHeight:h}=renderer.domElement;
+    if(!w || !h) return;
+    const shadow=renderer.shadowMap;
+    const auto=shadow.autoUpdate;
+    renderer.setScissorTest(true);
+    try {
+      for(const [i,box] of viewports(this.cameras.length,w,h).entries()) {
+        const {x,y,width,height}=box;
+        renderer.setViewport(x,y,width,height);
+        renderer.setScissor(x,y,width,height);
+        renderer.clearDepth();
+        const camera=this.cameras[i];
+        if(camera.aspect!==width/height) {
+          camera.aspect=width/height;
+          camera.updateProjectionMatrix();
+        }
+        renderer.render(scene,camera);
+        shadow.autoUpdate=false;
+      }
+    } finally {
+      shadow.autoUpdate=auto;
       renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, width, height);
-      this.camera1.aspect = width / height;
-      this.camera1.updateProjectionMatrix();
-      renderer.render(scene, this.camera1);
-      renderer.setScissorTest(true);
-      renderer.setScissor(x, y, box.width, box.height);
-      renderer.setViewport(x, y, box.width, box.height);
-      this.camera2.aspect = box.width / box.height;
-      this.camera2.updateProjectionMatrix();
-      renderer.render(scene, this.camera2);
-      renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, width, height);
-    } else if (isSplit) {
-      // TWO PLAYER SPLIT-SCREEN MODE (Left: P1, Right: P2)
-      renderer.setScissorTest(true);
-      const halfWidth = Math.floor(width / 2);
-
-      // 1. Left Viewport (Player 1)
-      renderer.setViewport(0, 0, halfWidth, height);
-      renderer.setScissor(0, 0, halfWidth, height);
-      this.camera1.aspect = halfWidth / height;
-      this.camera1.updateProjectionMatrix();
-      renderer.render(scene, this.camera1);
-
-      // 2. Right Viewport (Player 2)
-      renderer.setViewport(halfWidth, 0, width - halfWidth, height);
-      renderer.setScissor(halfWidth, 0, width - halfWidth, height);
-      this.camera2.aspect = (width - halfWidth) / height;
-      this.camera2.updateProjectionMatrix();
-      renderer.render(scene, this.camera2);
-
-      renderer.setScissorTest(false);
-    } else {
-      // ONE PLAYER FULLSCREEN MODE
-      renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, width, height);
-      this.camera1.aspect = width / height;
-      this.camera1.updateProjectionMatrix();
-      renderer.render(scene, this.camera1);
+      renderer.setViewport(0,0,w,h);
     }
   }
 }

@@ -168,7 +168,7 @@ class MultiplayerManager {
 
       if (this.roomId) {
         // Reconnect to existing room on reconnect
-        this.send({ type: 'ROOM_RECONNECT', roomId: this.roomId });
+        this.send({ type: 'ROOM_RECONNECT', secret:this.secret, roomId: this.roomId });
       } else {
         // Request room creation
         this.send({ type: 'ROOM_CREATE' });
@@ -226,10 +226,17 @@ class MultiplayerManager {
     if (['ROVER_MOVE','ROVER_STOP','ROVER_MOVE_STATE','PHOTO_MODE_START','SAMPLE_MODE_START','CAPTURE_PHOTO','COLLECT_SAMPLE','EXIT_MODES'].includes(type) &&
         (!GameStateInstance.isMultiplayer || GameStateInstance.currentState !== 'MARS_ROVER')) return;
     switch (type) {
+      case 'CONTROLLERS_VIEW_CHANGED':
+        if(msg.view==='MISSION_CONTROL' && msg.missionId==='MARS_ROVER' && GameStateInstance.currentState==='LOBBY') {
+          this.updateRoomState(msg.room);
+          GameStateInstance.changeState('MARS_ROVER');
+        }
+        break;
       case 'ROOM_SYNC':
         this.updateRoomState(room);
         break;
       case 'ROOM_CREATED': {
+        this.secret=msg.secret;
         this.roomId = roomId;
         // Prioritize explicit frontend URL or current web host origin (when not on localhost)
         const envFrontend = import.meta.env.VITE_FRONTEND_URL;
@@ -428,8 +435,20 @@ class MultiplayerManager {
     return window.__screenSelectionMode === 'this_device';
   }
 
+  get capacity() {
+    return Number(document.querySelector('#race-format')?.value.slice(0,1)) || 2;
+  }
+
+  get alpha() {
+    return document.querySelector('#race-format')?.value.slice(1) || '';
+  }
+
+  get ready() {
+    return this.drivers.length===this.capacity && this.drivers.every(p=>p.isMaster || p.state?.isReady);
+  }
+
   get drivers() {
-    const drivers = this.players.filter(p => p.connected !== false && p.playerNumber <= 2 && (!this.localDriver || p.playerNumber === 2));
+    const drivers = this.players.filter(p => p.connected !== false && p.playerNumber <= this.capacity && (!this.localDriver || p.playerNumber > 1));
     if (this.localDriver) {
       const profile = ProfileInstance.getProfile();
       drivers.unshift({playerNumber:1, name:profile?.name || 'Local driver',avatarUrl:profile?.avatarUrl, connected:true, state:{isReady:true}});
@@ -438,10 +457,10 @@ class MultiplayerManager {
   }
 
   startRace() {
-    if (GameStateInstance.currentState !== 'LOBBY' || this.drivers.length !== 2) return;
+    if (GameStateInstance.currentState !== 'LOBBY' || !this.ready) return;
     GameStateInstance.isMultiplayer = true;
     this.setControllersView('MISSION_CONTROL','MARS_ROVER');
-    GameStateInstance.changeState('MARS_ROVER');
+
   }
 
   updateLobbyUI() {
@@ -476,8 +495,8 @@ class MultiplayerManager {
     }
 
     // 2. Map players into the 4-Player + Spectators Strip
-    const [hostPlayer,player2] = this.drivers;
-    const player3 = null, player4 = null;
+    const [hostPlayer,player2,player3,player4] = this.drivers;
+    for (let i=2;i<=4;i++) document.getElementById('lobby-card-p'+i)?.style.setProperty('display',i>this.capacity?'none':'flex','important');
 
     // Update Player 1 (Host) Card
     const p1NameEl = document.getElementById('lobby-p1-name');
@@ -581,17 +600,17 @@ class MultiplayerManager {
     // Update Spectators Card
     const specCountEl = document.getElementById('lobby-spectators-count');
     if (specCountEl) {
-      const spectatorCount = this.players.filter(p=>p.connected && p.playerNumber > 2).length;
+      const spectatorCount = this.players.filter(p=>p.connected && p.playerNumber > this.capacity).length;
       specCountEl.textContent = `${spectatorCount}`;
     }
 
     // Update Start Button state (Host launch authority rule)
     const startBtn = document.getElementById('btn-lobby-start');
     if (startBtn) {
-      const ready = this.drivers.length === 2;
+      const ready = this.ready;
       startBtn.disabled = !ready;
-      startBtn.title = ready ? 'Start rover race' : 'Two drivers required';
-      startBtn.querySelector('span').textContent = ready ? 'Start rover race' : 'Waiting for drivers (' + this.drivers.length + '/2)';
+      startBtn.title = ready ? 'Start rover race' : 'Waiting for ready drivers';
+      startBtn.querySelector('span').textContent = ready ? 'Start rover race' : 'Waiting for drivers (' + this.drivers.length + '/' + this.capacity + ' · ready up)';
     }
   }
 
@@ -623,7 +642,7 @@ class MultiplayerManager {
   setControllersView(view, missionId = null) {
     this.send({
       type: 'SET_CONTROLLERS_VIEW',
-      localDriver: this.localDriver,
+      localDriver: this.localDriver, capacity:this.capacity, alpha:this.alpha,
       roomId: this.roomId,
       view,
       missionId

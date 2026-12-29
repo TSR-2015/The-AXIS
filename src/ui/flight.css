@@ -281,3 +281,10 @@ body:has(#mobile-touch-controls:not(.hidden)) #mars-hud.split-active {
 body:has(#mars-pause-modal.active, #mars-data-modal.active, #mars-discovery-toast.active) #mobile-touch-controls {
   visibility:hidden;
 }
+#mars-hud.split-active :is(#mars-hud-p1,#mars-hud-p2,#mars-driver-preview,#mars-split-divider){display:none!important}
+.driver-panel{position:absolute;box-sizing:border-box;border:1px solid #7898ad77;pointer-events:none;overflow:hidden;font:600 clamp(10px,1vw,16px) Manrope,sans-serif}
+.driver-panel header,.driver-panel footer{display:flex;align-items:center;gap:.5em;background:#091323e8;width:fit-content;max-width:92%;margin:1em;padding:.45em .8em;border-radius:10px;border-left:3px solid currentColor}
+.driver-panel img{width:2em;height:2em;border-radius:50%}
+.driver-panel footer{position:absolute;bottom:0;color:white}
+.driver-panel canvas{position:absolute;right:2%;bottom:16%;width:min(18%,12vh);border-radius:50%;outline:1px solid currentColor}
+@media(max-width:760px){.driver-panel footer{bottom:24%}}

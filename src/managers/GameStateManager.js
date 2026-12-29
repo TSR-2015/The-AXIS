@@ -100,6 +100,7 @@ class GameStateManager {
     }
 
     const marsHud = document.getElementById('mars-hud');
+    marsHud?.querySelectorAll(".driver-panel").forEach(el=>el.remove());
     if (marsHud) {
       if (newState === 'MARS_ROVER') {
         marsHud.classList.remove('hidden');
@@ -148,7 +149,6 @@ class GameStateManager {
           EngineInstance.renderer.setClearColor(0x02040a, 1);
         }
 
-        AudioInstance.startAmbientHum();
         LandingEarthInstance.init(EngineInstance.scene);
         CameraInstance.setMode('custom');
         CameraInstance.cameraPosition.set(0, 0, 50);
@@ -167,13 +167,11 @@ class GameStateManager {
         MultiplayerInstance.updateLobbyUI();
         const lobbyScreen = document.getElementById('lobby-screen');
         if (lobbyScreen) lobbyScreen.classList.add('active');
-        AudioInstance.startAmbientHum();
 
         break;
 
       case 'MENU':
         document.getElementById('main-menu').classList.add('active');
-        AudioInstance.startAmbientHum();
         this.setupMenuScene();
         break;
 
@@ -454,7 +452,7 @@ class GameStateManager {
     this.lastCompletedMission = 3;
     CameraInstance.setMode('custom');
     const mission = MarsRoverMissionInstance;
-    mission.setMultiplayerPlayers(this.isMultiplayer ? MultiplayerInstance.drivers : []);
+    mission.setMultiplayerPlayers(this.isMultiplayer ? MultiplayerInstance.drivers : [], MultiplayerInstance.alpha);
     mission.onCheckpoint = this.isMultiplayer ? (playerNumber,zoneId,score) => {
       MultiplayerInstance.send({type:'ROVER_CHECKPOINT',roomId:MultiplayerInstance.roomId,
         payload:{playerNumber,zoneId,score}});
@@ -464,6 +462,7 @@ class GameStateManager {
 
     const isSplit = MarsRoverMissionInstance.isSplitScreen;
     const marsHud = document.getElementById('mars-hud');
+    marsHud?.querySelectorAll(".driver-panel").forEach(el=>el.remove());
     const divider = document.getElementById('mars-split-divider');
     const p2Hud = document.getElementById('mars-hud-p2');
 
@@ -487,9 +486,9 @@ class GameStateManager {
       document.getElementById('summary-score').textContent = winner.score.toLocaleString('en-US');
       document.getElementById('summary-images').textContent = winner.photosCaptured.length;
       document.querySelector('#mission-complete-screen h1').textContent =
-        this.isMultiplayer ? winner.name + ' wins!' : 'Mars expedition complete';
+        this.isMultiplayer ? (winner.team || winner.name) + ' wins!' : 'Mars expedition complete';
       document.querySelector('#mission-complete-screen .tagline').textContent = this.isMultiplayer
-        ? [mission.players[1],mission.players[2]].map(p=>p.name + ' · ' + p.score.toLocaleString('en-US')).join(' / ')
+        ? mission.active.sort((a,b)=>a.rank-b.rank).map(p=>'#'+p.rank+' '+p.name+' · '+p.score+' pts · '+p.samplesCollected.length+' samples · '+p.photosCaptured.length+' photos').join(' / ')
         : 'All three regions visited. You reached the hut.';
       this.changeState('COMPLETE');
     };

@@ -1,3 +1,4 @@
+import { flags, symbols, teamOf, standings } from './RoverRace.js';
 import { HUT, completeSample, canFinish, distanceTo } from './RoverRace.js';
 import { AudioInstance } from '../managers/AudioManager.js';
 import { MarsRoverSceneInstance } from '../scene/MarsRoverScene.js';
@@ -144,23 +145,29 @@ class MarsRoverMission {
     };
   }
 
-  setMultiplayerPlayers(playerList) {
-    if (!playerList || playerList.length === 0) {
-      this.playerCount = 1;
-      return;
+  setMultiplayerPlayers(list=[],alpha='') {
+    this.playerCount = Math.max(1,Math.min(4,list.length));
+    this.pair = this.playerCount===4 && alpha ? [...alpha].map(Number) : null;
+    this.roster = list;
+    this.resetDrivers();
+  }
+
+  get active() { return Object.values(this.players).slice(0,this.playerCount); }
+
+  resetDrivers() {
+    this.players={};
+    for(let n=1;n<=this.playerCount;n++) {
+      const angle=(n-1)*2*Math.PI/this.playerCount;
+      const radius=this.isSplitScreen ? 5 : 0;
+      const p=this.createPlayerState(n,radius*Math.cos(angle),radius*Math.sin(angle));
+      const pilot=this.roster?.find(x=>x.playerNumber===n);
+      p.name=pilot?.name || p.name;
+      p.avatarUrl=pilot?.avatarUrl;
+      p.team=teamOf(n,this.pair);
+      p.color=flags[p.team ? Number(p.team==='Bravo') : n-1];
+      p.symbol=symbols[n-1];
+      this.players[n]=p;
     }
-
-    this.playerCount = playerList.length >= 2 ? 2 : 1;
-
-    playerList.forEach(p => {
-      const target = this.players[p.playerNumber];
-      if (target) {
-        target.name = p.name;
-        target.avatarUrl = p.avatarUrl;
-      }
-    });
-
-    console.log(`[MarsRoverMission] Configured for ${this.playerCount} player(s). Split-screen: ${this.isSplitScreen}`);
   }
 
   get isSplitScreen() {
@@ -174,20 +181,7 @@ class MarsRoverMission {
     this.completionTriggered = false;
     this.winnerPlayerNumber = null;
 
-    // Reset player 1 preserving identity
-    const p1Name = this.players[1]?.name;
-    const p1Avatar = this.players[1]?.avatarUrl;
-    this.players[1] = this.createPlayerState(1, 0, 0);
-    if (p1Name) this.players[1].name = p1Name;
-    if (p1Avatar) this.players[1].avatarUrl = p1Avatar;
-
-    // Reset player 2 preserving identity
-    const p2Name = this.players[2]?.name;
-    const p2Avatar = this.players[2]?.avatarUrl;
-    this.players[2] = this.createPlayerState(2, 8, -6);
-    if (p2Name) this.players[2].name = p2Name;
-    if (p2Avatar) this.players[2].avatarUrl = p2Avatar;
-
+    this.resetDrivers();
     // Reset sample zones
     this.sampleZones.forEach(z => z.collectedBy = new Set());
     this.discoveryZones.forEach(d => d.foundBy = new Set());
@@ -203,7 +197,7 @@ class MarsRoverMission {
     InputManagerInstance.init();
 
     InputManagerInstance.onMove((state) => {
-      if (this.stage !== 'EXPLORING') return;
+      if (this.stage !== 'EXPLORING' || (this.isSplitScreen && window.__screenSelectionMode==='pc_screen')) return;
       this.handleRemoteMoveState(1, state);
       // A stationary finger does not produce a stream of pointermove events.
       // Only network controllers need the missed-packet timeout.
@@ -211,7 +205,7 @@ class MarsRoverMission {
     });
 
     InputManagerInstance.onAction((action) => {
-      if (this.stage !== 'EXPLORING') return;
+      if (this.stage !== 'EXPLORING' || (this.isSplitScreen && window.__screenSelectionMode==='pc_screen')) return;
       const p1 = this.players[1];
       if (!p1) return;
 
@@ -429,7 +423,13 @@ class MarsRoverMission {
       if (this.isPaused || !p.inSamplingMode || !completeSample(p, nearbyZone)) return;
       if (soilColor === 0x38bdf8) p.hydratedSoilCollected = true;
       else p.regolithSoilCollected = true;
-      nearbyZone.collectedBy.add(playerNum);
+      for(const member of this.active) {
+        if(member===p || (p.team && p.team===member.team)) {
+          member.visited.add(nearbyZone.id);
+          member.score=p.score;
+          nearbyZone.collectedBy.add(member.num);
+        }
+      }
       this.updateRankings();
       this.onCheckpoint?.(playerNum, nearbyZone.id, p.score);
       const sampleData = {
@@ -462,19 +462,14 @@ class MarsRoverMission {
   }
 
   updateRankings() {
-    if (this.players[2].score > this.players[1].score) {
-      this.players[2].rank = 1;
-      this.players[1].rank = 2;
-    } else {
-      this.players[1].rank = 1;
-      this.players[2].rank = 2;
-    }
+    const order=standings(this.active.map(p=>p.score),this.winnerPlayerNumber);
+    for(const p of this.active) p.rank=order.indexOf(p.num)+1;
   }
 
   setPaused(val) {
     this.isPaused = !!val;
     if (this.isPaused) {
-      [1, 2].forEach(num => this.handleRemoteStop(num));
+      this.active.forEach(p=>this.handleRemoteStop(p.num));
     }
     console.log(`[MarsRoverMission] Simulation paused: ${this.isPaused}`);
   }
@@ -482,7 +477,7 @@ class MarsRoverMission {
   togglePause() {
     this.isPaused = !this.isPaused;
     if (this.isPaused) {
-      [1, 2].forEach(num => this.handleRemoteStop(num));
+      this.active.forEach(p=>this.handleRemoteStop(p.num));
     }
     console.log(`[MarsRoverMission] Simulation paused: ${this.isPaused}`);
     return this.isPaused;
@@ -496,7 +491,7 @@ class MarsRoverMission {
     this.elapsedTime += delta;
 
     // Update active players
-    const activeCount = this.isSplitScreen ? 2 : 1;
+    const activeCount = this.playerCount;
     for (let i = 1; i <= activeCount; i++) {
       this.updatePlayerRover(i, delta);
       if (this.stage !== "EXPLORING") return;
@@ -676,9 +671,10 @@ class MarsRoverMission {
     p.won = true;
     for (const driver of Object.values(this.players)) {
       driver.speed = 0;
-      driver.rank = driver === p ? 1 : 2;
+      driver.won = driver===p || !!p.team && driver.team===p.team;
       driver.inViewfinder = driver.inSamplingMode = false;
     }
+    this.updateRankings();
     this.onMissionComplete?.(playerNum, playerNum);
   }
 
