@@ -349,6 +349,10 @@ async function startServer() {
     next();
   });
 
+  app.use('/api', (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
   app.use(express.json({ limit: '10mb' }));
   operations(app,rooms,quiz,loadUsers);
 
@@ -430,6 +434,15 @@ async function startServer() {
 
   if (isProd && fs.existsSync(distDir)) {
     console.log('[Server] Production Mode: Serving pre-built static client assets from /dist');
+    // Keep the public quiz URL consistent with Vercel cleanUrls.
+    app.use((req, res, next) => {
+      if (req.query.pin !== undefined || req.query.room !== undefined ||
+          /^\/(?:admin|operations|dashboard|profile|controller|room|lobby)/i.test(req.path)) {
+        res.set('X-Robots-Tag', 'noindex, nofollow');
+      }
+      next();
+    });
+    app.get('/quiz', (req, res) => res.sendFile('quiz.html', { root: distDir }));
     app.use(express.static(distDir));
 
     app.get(['/controller', '/controller.html'], (req, res) => {
@@ -437,6 +450,7 @@ async function startServer() {
     });
 
     app.use((req, res) => {
+      res.set('X-Robots-Tag', 'noindex, nofollow');
       res.sendFile('index.html', { root: distDir });
     });
   } else {

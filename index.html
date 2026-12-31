@@ -2,59 +2,63 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/axis-icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>THE AXIS | 3D Space Exploration &amp; Multiplayer Game</title>
-    <meta name="description" content="THE AXIS is a cinematic 3D WebGL space exploration game featuring 6 space missions — Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Transit Hunter Telescope — plus real-time smartphone QR multiplayer." />
-    <meta name="keywords" content="THE AXIS, space exploration game, 3D WebGL game, Three.js space game, Solar Orbiter, Mars Rover game, Moon Mission, Mercury Descent, Planetary Defense, browser space game, multiplayer phone controller" />
-    <meta name="author" content="THE AXIS" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="theme-color" content="#02040a" />
+    <title>THE AXIS – Online 3D Space Exploration Game</title>
+    <meta name="description" content="Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller." />
     <link rel="canonical" href="https://in-the-outer.vercel.app/" />
-
-    <!-- Open Graph / Social & Search Preview -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="THE AXIS" />
     <meta property="og:url" content="https://in-the-outer.vercel.app/" />
-    <meta property="og:title" content="THE AXIS | 3D Space Exploration &amp; Multiplayer Game" />
-    <meta property="og:description" content="Explore the unknown in THE AXIS: pilot Solar Orbiter, land on the Moon, drive Mars Rovers with friends via smartphone QR controllers, defend Earth from asteroids, and observe deep space." />
+    <meta property="og:title" content="THE AXIS – Online 3D Space Exploration Game" />
+    <meta property="og:description" content="Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller." />
     <meta property="og:image" content="https://in-the-outer.vercel.app/images/galactic-earth-hero.jpg" />
-
-    <!-- Twitter Card -->
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="Earth seen from space" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="THE AXIS | 3D Space Exploration &amp; Multiplayer Game" />
-    <meta name="twitter:description" content="Cinematic 3D space exploration game with 6 scientific missions and real-time smartphone QR multiplayer." />
+    <meta name="twitter:title" content="THE AXIS – Online 3D Space Exploration Game" />
+    <meta name="twitter:description" content="Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller." />
     <meta name="twitter:image" content="https://in-the-outer.vercel.app/images/galactic-earth-hero.jpg" />
-
-    <!-- Structured Data (Google Rich Results: VideoGame) -->
+    <meta name="twitter:image:alt" content="Earth seen from space" />
+    <meta name="theme-color" content="#02040a" />
+    <meta name="robots" content="max-image-preview:large" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "THE AXIS",
-        "alternateName": "THE AXIS Space Exploration Game",
-        "url": "https://in-the-outer.vercel.app/",
-        "description": "THE AXIS is a cinematic 3D browser-based space exploration game built with Three.js and WebGL. Play 6 scientific space missions (Solar Orbiter, Moon Mission, Mars Rover, Mercury Descent, Planetary Defense, and Transit Hunter Telescope) in single-player or 4-player multiplayer using smartphones as wireless QR controllers.",
-        "genre": ["Space Exploration", "Science Simulation", "Multiplayer"],
-        "applicationCategory": "Game",
-        "operatingSystem": "Web Browser (Desktop, iOS, Android)",
-        "gamePlatform": ["Web Browser", "PC", "Mobile"],
-        "playMode": ["SinglePlayer", "MultiPlayer", "CoOp"],
-        "numberOfPlayers": {
-          "@type": "QuantitativeValue",
-          "minValue": 1,
-          "maxValue": 4
-        },
-        "image": "https://in-the-outer.vercel.app/images/galactic-earth-hero.jpg",
-        "inLanguage": "en",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://in-the-outer.vercel.app/#website",
+      "name": "THE AXIS",
+      "url": "https://in-the-outer.vercel.app/",
+      "inLanguage": "en",
+      "mainEntity": {
+        "@id": "https://in-the-outer.vercel.app/#game"
       }
+    },
+    {
+      "@type": "VideoGame",
+      "@id": "https://in-the-outer.vercel.app/#game",
+      "name": "THE AXIS",
+      "url": "https://in-the-outer.vercel.app/",
+      "description": "Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller.",
+      "image": "https://in-the-outer.vercel.app/images/galactic-earth-hero.jpg",
+      "genre": [
+        "Space exploration",
+        "Racing"
+      ],
+      "gamePlatform": "Web browser",
+      "playMode": [
+        "https://schema.org/SinglePlayer",
+        "https://schema.org/MultiPlayer"
+      ],
+      "inLanguage": "en"
+    }
+  ]
+}
     </script>
-    
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
     <!-- Typography: display, interface, and technical telemetry families -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +66,13 @@
     <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800,900&display=swap" rel="stylesheet">
   </head>
   <body>
+    <noscript>
+      <article>
+        <h1>THE AXIS</h1>
+        <p>Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller.</p>
+        <p>Enable JavaScript and WebGL to play the game.</p>
+      </article>
+    </noscript>
     <!-- Three.js Canvas Container -->
     <div id="canvas-container"></div>
     
@@ -91,7 +102,7 @@
     </section>
 
     <!-- LANDING PAGE (GALACTIC PRIMARY VISUAL REFERENCE 1:1) -->
-    <section id="landing-page" class="ui-screen">
+    <section id="landing-page" aria-label="THE AXIS space exploration game" aria-describedby="axis-summary" class="ui-screen">
       <a id="quiz-orb" href="/quiz.html" aria-label="Play K.O.A.Q."><i></i><b>♛</b><small>K.O.A.Q.</small><span><strong>King of All Quiz</strong>Race the clock with up to 55 pilots.<em>Play quiz →</em></span></a>
       <div class="landing-viewport-chassis">
         <!-- Subtle Dynamic Cosmic Canvas Overlay (Shooting Stars / Dust) -->
@@ -154,11 +165,12 @@
 
         <div class="galactic-hero-stage">
           <div class="galactic-hero-content">
-            <div class="flight-kicker">Space exploration game</div><h1 class="galactic-hero-title">
+            <div class="flight-kicker">Space exploration game</div><h1 class="galactic-hero-title" aria-label="THE AXIS — Explore the unknown">
               <span class="title-break">Explore</span>
               <span class="title-main">the unknown.</span>
             </h1>
 
+            <p id="axis-summary" style="position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden">Play THE AXIS in your browser. Fly a solar probe, explore the Moon and race Mars rovers with friends using your keyboard, touch controls or a phone controller.</p>
             <!-- Technical pointer/pin indicator connecting to PLAY NOW button (1:1 with user photo) -->
             <div class="hero-pin-connector" aria-hidden="true">
               <div class="hero-pin-line"></div>
@@ -599,7 +611,7 @@
             <div id="lobby-card-p1" class="player-hud-slot p1-slot active">
               <div class="player-avatar-wrap">
                 <div class="avatar-circle p1-circle">
-                  <img id="lobby-p1-avatar-img" class="avatar-helmet-img" src="/avatars/astronaut_01.png" alt="P1 Avatar" />
+                  <img loading="lazy" decoding="async" id="lobby-p1-avatar-img" class="avatar-helmet-img" src="/avatars/astronaut_01.png" alt="P1 Avatar" />
                 </div>
                 <span class="avatar-dot online"></span>
               </div>
@@ -619,7 +631,7 @@
             <div id="lobby-card-p2" class="player-hud-slot p2-slot waiting">
               <div class="player-avatar-wrap">
                 <div class="avatar-circle p2-circle">
-                  <img id="lobby-p2-avatar-img" class="avatar-helmet-img" src="/avatars/commander_02.png" alt="P2 Avatar" />
+                  <img loading="lazy" decoding="async" id="lobby-p2-avatar-img" class="avatar-helmet-img" src="/avatars/commander_02.png" alt="P2 Avatar" />
                 </div>
                 <span id="lobby-p2-dot" class="avatar-dot waiting"></span>
               </div>
@@ -639,7 +651,7 @@
             <div id="lobby-card-p3" class="player-hud-slot p3-slot waiting">
               <div class="player-avatar-wrap">
                 <div class="avatar-circle p3-circle">
-                  <img id="lobby-p3-avatar-img" class="avatar-helmet-img" src="/avatars/scientist_03.png" alt="P3 Avatar" />
+                  <img loading="lazy" decoding="async" id="lobby-p3-avatar-img" class="avatar-helmet-img" src="/avatars/scientist_03.png" alt="P3 Avatar" />
                 </div>
                 <span id="lobby-p3-dot" class="avatar-dot waiting"></span>
               </div>
@@ -659,7 +671,7 @@
             <div id="lobby-card-p4" class="player-hud-slot p4-slot waiting">
               <div class="player-avatar-wrap">
                 <div class="avatar-circle p4-circle">
-                  <img id="lobby-p4-avatar-img" class="avatar-helmet-img" src="/avatars/rover_operator_04.png" alt="P4 Avatar" />
+                  <img loading="lazy" decoding="async" id="lobby-p4-avatar-img" class="avatar-helmet-img" src="/avatars/rover_operator_04.png" alt="P4 Avatar" />
                 </div>
                 <span id="lobby-p4-dot" class="avatar-dot waiting"></span>
               </div>
@@ -861,7 +873,7 @@
           <!-- Left Column: Visual Stage & Angle Selectors -->
           <div class="briefing-visual-col">
             <div class="briefing-hero-frame">
-              <img id="briefing-hero-img" class="briefing-hero-img" src="/images/missions/solar_orbiter_brief.jpg" alt="Mission Exploration Target" />
+              <img loading="lazy" decoding="async" id="briefing-hero-img" class="briefing-hero-img" src="/images/missions/solar_orbiter_brief.jpg" alt="Mission Exploration Target" />
             </div>
 
             <!-- 4-Thumbnail Camera & Telemetry Switcher Strip -->
@@ -1230,7 +1242,7 @@
           <!-- TAB 1: Profile & Expedition Record -->
           <div id="tab-profile-record" class="profile-tab-pane active">
             <div class="profile-hero-strip">
-              <img id="profile-strip-avatar" class="profile-avatar-large" src="/avatars/astronaut_01.png" alt="Avatar" />
+              <img loading="lazy" decoding="async" id="profile-strip-avatar" class="profile-avatar-large" src="/avatars/astronaut_01.png" alt="Avatar" />
               <div class="profile-details-col">
                 <div class="profile-name-row">
                   <span id="profile-strip-name" class="profile-display-name">EXPLORER</span>
