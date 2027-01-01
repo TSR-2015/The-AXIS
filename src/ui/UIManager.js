@@ -463,7 +463,7 @@ class UIManager {
         duration: 0.2,
         ease: 'power2.in'
       });
-      gsap.to('.hero-left-content', {
+      gsap.to('.galactic-hero-content', {
         opacity: 1,
         scale: 1,
         duration: 0.35,
@@ -2082,6 +2082,10 @@ class UIManager {
       card.querySelector('strong').textContent=p.symbol+' 0'+p.num+' '+p.name+' · '+(p.team||'#'+p.rank)+' · '+p.score+(online?'':' · OFFLINE');
       card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
       this.drawSingleMinimap('radar-'+p.num,p.num);
+      if(p.telemetry){
+        const d=p.telemetry;
+        card.querySelector('footer').textContent=d.battery+'% · '+d.objective+' · '+d.inventory.join(' / ')+(d.remaining?' '+d.remaining+'s':'');
+      }
     }
   }
 

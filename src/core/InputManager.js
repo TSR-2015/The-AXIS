@@ -131,7 +131,8 @@ class InputManager {
       // Don't intercept typing in inputs
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
-      const code = e.code;
+      if(e.target?.tagName==='SELECT'||e.target?.isContentEditable)return;
+      const code = mappedKey(e.code);
       let moveChanged = false;
 
       if (code === 'KeyW' || code === 'ArrowUp') {
@@ -183,7 +184,7 @@ class InputManager {
     window.addEventListener('keyup', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
-      const code = e.code;
+      const code = mappedKey(e.code);
       let moveChanged = false;
 
       if (code === 'KeyW' || code === 'ArrowUp') {
@@ -507,3 +508,4 @@ class InputManager {
 }
 
 export const InputManagerInstance = new InputManager();
+import {mappedKey} from '../ui/DriverPreferences.js';

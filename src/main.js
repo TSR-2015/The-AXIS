@@ -8,7 +8,7 @@ import './ui/flight.css';
 import { EngineInstance } from './core/Engine.js';
 import { CameraInstance } from './camera/CameraManager.js';
 import { UIInstance } from './ui/UIManager.js';
-import { CosmicBackground } from './ui/CosmicBackground.js';
+import {driverPreferences} from './ui/DriverPreferences.js';
 import { GameStateInstance } from './managers/GameStateManager.js';
 import { MultiplayerInstance } from './network/MultiplayerManager.js';
 import { ProfileInstance } from './managers/ProfileManager.js';
@@ -38,8 +38,7 @@ function bootstrap() {
     // 5. Initialize UIManager listeners ( Procurement cards, tab actions, buttons clicks)
     UIInstance.init();
 
-    // 5b. Initialize Interactive Cosmic Background Canvas for Landing Page
-    new CosmicBackground('landing-cosmic-canvas');
+    driverPreferences();
 
     // 5c. Initialize Player Profile System
     ProfileInstance.onProfileChange = (profile) => {
@@ -62,6 +61,16 @@ function bootstrap() {
     console.log("THE AXIS // CORE INITIALIZED SUCCESSFULLY");
   } catch (error) {
     console.error("Critical error during THE AXIS bootstrapping:", error);
+    document.querySelector('#loading-screen').classList.remove('active');
+    document.querySelector('#landing-page').classList.add('active');
+    const area=document.querySelector('.galactic-hero-actions');
+    const message=document.createElement('p');
+    message.textContent='3D graphics could not start. Enable WebGL and reload, or play the space quiz.';
+    const link=document.createElement('a');
+    link.href='/quiz.html';
+    link.textContent='Play K.O.A.Q.';
+    area.replaceChildren(message,link);
+    document.querySelector('.galactic-top-nav').hidden=true;
   }
 }
 
@@ -76,6 +85,19 @@ import './ui/navigation.css';
 import './ui/expedition.css';
 import { AudioInstance } from './managers/AudioManager.js';
 import './ui/orb.css';
+import './ui/frontier.css';
+import { modes } from './missions/FrontierRound.js';
+const mode=document.querySelector('#frontier-mode');
+for(const name of Object.keys(modes))mode.add(new Option(name,name));
+mode.onchange=()=>{
+  document.querySelector('#class-choice').hidden=mode.value==='Classic';
+  document.querySelector('#mode-description').textContent=modes[mode.value]+
+    (mode.value==='Expedition'?' Match scans within 5s for +10% on the next deposit.':'')+
+    (mode.value==='Classic'?'':' Team scores add up. Ties favor the earlier score, then share placement.');
+  document.querySelector('#round-rules').textContent=mode.value+' · '+document.querySelector('#mode-description').textContent+
+    (mode.value==='Classic'?'':' Drive through cyan crystals for pickups. Use, ping or assist near a teammate.');
+};
+mode.onchange();
 const portal=document.querySelector('#quiz-orb');
 new IntersectionObserver(([entry])=>portal.classList.toggle('sleep',!entry.isIntersecting)).observe(portal);
 portal.onpointerenter=()=>AudioInstance.playHover();

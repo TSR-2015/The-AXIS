@@ -36,21 +36,48 @@ function terrain(mars) {
 export function drawSurveyMap(canvas,mission,seat,mars) {
   const driver=mission.players[seat];
   if(!driver)return;
-  if(!backgrounds.has(mars))backgrounds.set(mars,terrain(mars));
+  if(!backgrounds.has(mars.group))backgrounds.set(mars.group,terrain(mars));
   const g=canvas.getContext('2d');
   g.save();
   g.scale(canvas.width/size,canvas.height/size);
-  g.drawImage(backgrounds.get(mars),0,0);
-  const sites=mission.sampleZones;
+  g.drawImage(backgrounds.get(mars.group),0,0);
+  const scan=driver.telemetry;
+  const hazard=mission.round?.hazard;
+  if(scan){
+    g.fillStyle='#8de0c4';g.font='bold 16px sans-serif';
+    for(const z of [-92,92])g.fillText('+',125,project(z)+6);
+  }
+  if(hazard?.warning||hazard?.closed){
+    g.fillStyle=hazard.closed?'#ff6546':'#ffcf71';
+    for(const x of [-11,11])g.fillRect(project(x)-2,124,4,12);
+    g.strokeStyle='#83edce';g.lineWidth=3;g.beginPath();g.moveTo(110,150);g.lineTo(150,150);g.stroke();
+  }
+  if(hazard?.impact){
+    g.fillStyle='#ff5a4588';g.beginPath();g.arc(project(hazard.impact.x),project(hazard.impact.z),14,0,Math.PI*2);g.fill();
+  }
+  if(scan&&!scan.emp&&!mission.round?.event?.startsWith('Solar')){
+    for(const c of mission.round?.caches||[]){
+      g.fillStyle='#78f4de';
+      g.fillRect(project(c.x)-3,project(c.z)-3,6,6);
+    }
+  }
+  const sites=driver.telemetry?[driver.telemetry.target]:mission.sampleZones;
   const next=sites.filter(s=>!driver.visited.has(s.id))
     .sort((a,b)=>distanceTo(driver,a)-distanceTo(driver,b))[0]||mission.hut;
   g.strokeStyle='#ffe0a2';g.lineWidth=3;g.setLineDash([5,5]);
   g.beginPath();g.moveTo(project(driver.roverX),project(driver.roverZ));
   g.lineTo(project(next.x),project(next.z));g.stroke();g.setLineDash([]);
+  if(scan?.effects?.includes('Emergency Drone')){
+    const phase=performance.now()%2200/2200;
+    const x=project(driver.roverX+(next.x-driver.roverX)*phase);
+    const y=project(driver.roverZ+(next.z-driver.roverZ)*phase);
+    g.fillStyle='#ffcb74';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+    g.strokeStyle='#ffcb74';g.beginPath();g.arc(project(next.x),project(next.z),19,0,Math.PI*2);g.stroke();
+  }
   g.textAlign='center';g.textBaseline='middle';g.font='bold 17px sans-serif';
-  for(const [i,site] of [...sites,mission.hut].entries()){
+  for(const [i,site] of [...sites,driver.telemetry?.base||mission.hut].entries()){
     const done=driver.visited.has(site.id);
-    const finish=site===mission.hut;
+    const finish=site===mission.hut||site===driver.telemetry?.base;
     const x=project(site.x),y=project(site.z);
     g.fillStyle=done?'#83dcbc':finish?'#ffc56f':'#8cddff';
     g.strokeStyle=next===site?'white':'#101621';
@@ -59,9 +86,10 @@ export function drawSurveyMap(canvas,mission,seat,mars) {
     g.fillText(done?'✓':finish?'H':String(i+1),x,y+1);
   }
   for(const p of mission.active){
-    if(p===driver)continue;
+    if(p===driver||p.telemetry?.jammer&&p.telemetry.team!==driver.telemetry?.team)continue;
     g.fillStyle=p.color;g.strokeStyle='#010715';
     const x=project(p.roverX),y=project(p.roverZ);
+    if(p.telemetry?.ping){g.strokeStyle='#ffd480';g.beginPath();g.arc(x,y,16,0,Math.PI*2);g.stroke()}
     g.strokeText(p.symbol,x,y);g.fillText(p.symbol,x,y);
   }
   g.translate(project(driver.roverX),project(driver.roverZ));

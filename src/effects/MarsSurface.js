@@ -28,9 +28,9 @@ export function marsSky() {
       }
       void main(){
         vec3 ray=normalize(direction);
-        float sun=max(0.,dot(ray,normalize(vec3(8,10,6))));
+        float sun=max(0.,dot(ray,normalize(vec3(-6.,3.5,12.))));
         vec3 horizon=vec3(.93,.41,.19);
-        vec3 sky=mix(horizon,vec3(.21,.125,.115),smoothstep(0.,.83,ray.y));
+        vec3 sky=mix(horizon,vec3(.065,.054,.06),smoothstep(0.,.5,ray.y));
         float transmission=1.;
         for(int i=0;i<5;i++){
           float t=3.+float(i)*4.;

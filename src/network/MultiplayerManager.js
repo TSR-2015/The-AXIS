@@ -104,6 +104,7 @@ class MultiplayerManager {
       }
       qrModal.classList.add('active');
       qrModal.setAttribute('aria-hidden', 'false');
+      qrCloseBtn?.focus();
       AudioInstance.playClick();
     };
 
@@ -111,10 +112,19 @@ class MultiplayerManager {
       if (!qrModal) return;
       qrModal.classList.remove('active');
       qrModal.setAttribute('aria-hidden', 'true');
+      qrBox?.focus();
       AudioInstance.playClick();
     };
 
     if (qrBox) {
+      qrBox.tabIndex=0;
+      qrBox.setAttribute('role','button');
+      qrBox.setAttribute('aria-label','Enlarge room QR code');
+      qrBox.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnlargedQR()}};
+      qrModal?.addEventListener('keydown',e=>{
+        if(e.key==='Escape')closeEnlargedQR();
+        if(e.key==='Tab'){e.preventDefault();qrCloseBtn?.focus()}
+      });
       qrBox.style.cursor = 'pointer';
       qrBox.setAttribute('title', 'Click to enlarge QR code');
       qrBox.addEventListener('click', openEnlargedQR);
@@ -186,6 +196,7 @@ class MultiplayerManager {
     };
 
     this.ws.onclose = () => {
+      MarsRoverMissionInstance.voice?.dispose();
       this.stopHeartbeat();
       const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 10000);
       this.reconnectAttempts++;
@@ -222,12 +233,21 @@ class MultiplayerManager {
 
   handleMessage(msg) {
     const { type, roomId, player, room, action, target } = msg;
+    if(type==='TEAM_VOICE'&&msg.match===this.match)return MarsRoverMissionInstance.voice?.receive(msg);
+    if(type==='FRONTIER'){
+      if(GameStateInstance.currentState==='MARS_ROVER'&&this.match===msg.match){
+        MarsRoverMissionInstance.receiveRound(msg);
+      }
+      return;
+    }
 
     if (['ROVER_MOVE','ROVER_STOP','ROVER_MOVE_STATE','PHOTO_MODE_START','SAMPLE_MODE_START','CAPTURE_PHOTO','COLLECT_SAMPLE','EXIT_MODES'].includes(type) &&
         (!GameStateInstance.isMultiplayer || GameStateInstance.currentState !== 'MARS_ROVER')) return;
     switch (type) {
       case 'CONTROLLERS_VIEW_CHANGED':
         if(msg.view==='MISSION_CONTROL' && msg.missionId==='MARS_ROVER' && GameStateInstance.currentState==='LOBBY') {
+          this.match=msg.room.match;
+          this.mode=msg.room.mode;
           this.updateRoomState(msg.room);
           GameStateInstance.changeState('MARS_ROVER');
         }
@@ -600,7 +620,10 @@ class MultiplayerManager {
     updatePlayerSlot('p4', player4, 'PLAYER 04', '/avatars/rover_operator_04.png', 'emerald');
 
     const lock=document.getElementById('race-lock');
-    document.querySelector('#lobby-screen .meta-desc').textContent=this.alpha?
+    const custom=document.querySelector('#frontier-mode').value!=='Classic';
+    document.querySelector('#lobby-screen .meta-desc').textContent=custom?
+      (this.alpha?'Alpha '+[...this.alpha].join(' + ')+' · Bravo '+[1,2,3,4].filter(n=>!this.alpha.includes(n)).join(' + '):'Individual standings'):
+      this.alpha?
       'Alpha '+[...this.alpha].join(' + ')+' vs Bravo '+[1,2,3,4].filter(n=>!this.alpha.includes(n)).join(' + ')+'. Each teammate must take a photo. Share three samples, then reach the gold hut.':
       'Collect three samples for 5,000 points each. First to the gold hut with 15,000 points wins.';
     lock.textContent=this.locked?'Unlock room':'Lock room';
@@ -664,6 +687,8 @@ class MultiplayerManager {
   setControllersView(view, missionId = null) {
     this.send({
       type: 'SET_CONTROLLERS_VIEW',
+      mode:document.querySelector('#frontier-mode').value,
+      rover:document.querySelector('#local-rover').value,
       localName:ProfileInstance.getProfile().name, localId:ProfileInstance.userId, localDriver: this.localDriver, capacity:this.capacity, alpha:this.alpha,
       roomId: this.roomId,
       view,

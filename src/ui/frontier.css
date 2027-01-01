@@ -1,0 +1,187 @@
+/* Direction A. Shared across Vite entries, with player and quiz colors kept local. */
+html:root {
+  --night:#100e0d; --surface:#241c18; --ink:#fff0d9; --soft:#d6c7ba;
+  --line:#ffe2b638; --signal:#ffbd74; --axis-cyan:var(--signal);
+  --axis-text-muted:var(--soft); --axis-gold:var(--signal);
+  --paper:Georgia,'Times New Roman',serif;
+  --plate:linear-gradient(125deg,#30251eea,#110f0ef5);
+  --vista:url('/images/frontier.png') center 58% / cover;
+  --edge:1px solid var(--line); --gutter:clamp(14px,3vw,44px);
+  --lift:0 18px 48px #19090455; --fade:180ms ease-out;
+}
+body :is(button,input,a,select,summary,[tabindex]):focus-visible {outline:3px solid #ffd594;outline-offset:3px}
+body :is(button,select,a){touch-action:manipulation}
+body :is(output,.font-mono,table){font-variant-numeric:tabular-nums}
+body button:disabled {cursor:not-allowed}
+body button:enabled:active {filter:brightness(.86)}
+#landing-page .landing-viewport-chassis {background:var(--vista)}
+#landing-page :is(#canvas-container,.nav-brand-center,.landing-cosmic-canvas) {display:none}
+#landing-page .landing-vignette-overlay {background:linear-gradient(#0e0c0b80,transparent 24%,transparent 82%,#11080499)}
+#landing-page .galactic-top-nav {padding: max(12px,env(safe-area-inset-top)) 4vw}
+#landing-page .galactic-top-nav .axis-pill {font:500 14px var(--paper);letter-spacing:.075em;color:var(--ink);min-height:44px}
+#landing-page .galactic-hero-stage {inset:0;padding:0;align-items:center;justify-content:flex-start;top:max(76px,10dvh)}
+#landing-page .galactic-hero-content {align-items:center;max-width:100%;text-align:center}
+#landing-page .galactic-hero-title {display:grid;justify-items:center;gap:2dvh;margin:0 0 4dvh}
+#landing-page .galactic-hero-title img {width:auto;height:clamp(72px,16dvh,176px);object-fit:contain;filter:drop-shadow(0 6px 16px #13090388)}
+#landing-page .galactic-hero-title span.title-main {
+  font:normal min(8.6vw,7.4dvh)/1.14 var(--paper);text-transform:uppercase;letter-spacing:.51em;padding-left:.51em;
+  white-space:nowrap;color:var(--ink);text-shadow:0 4px 18px #160801;
+}
+#landing-page #btn-hero-play,#mission-briefing-screen #btn-briefing-start,#lobby-screen #btn-lobby-start:enabled,.frontier-dialog button {
+  min-height:48px;border-radius:4px;border:1px solid #ffd390;
+  background:linear-gradient(115deg,#76300dee,#ad4d10ed);color:#fff3da;
+  font:normal clamp(16px,1.45vw,24px) var(--paper);letter-spacing:.23em;text-transform:uppercase;
+  padding:12px 24px;box-shadow:inset 0 0 0 3px #71300d, inset 0 0 0 4px #ffd69a88,var(--lift);
+  transition:filter var(--fade),transform var(--fade);cursor:pointer
+}
+#landing-page #btn-hero-play {width:clamp(212px,25vw,380px);height:clamp(52px,7dvh,80px)}
+#landing-page #btn-hero-play span:first-child {color:#fff4de!important}
+body #player-profile-modal .profile-modal-chassis,body #pc-game-settings-modal .pc-settings-box,
+body #mars-hud :is(.mars-top-command-bar,.p-objective-card,.p-minimap-panel),
+body #pd-dialogue-panel .pd-dialogue-content,body #mission-dashboard .hud-panel {
+  background:var(--plate);border:var(--edge);border-radius:5px;box-shadow:var(--lift);color:var(--ink)
+}
+body #player-profile-modal .profile-modal-header,body #pc-game-settings-modal .pc-settings-header {background:#18130f;border-bottom:var(--edge)}
+body #player-profile-modal .profile-hero-strip {background:linear-gradient(90deg,#160e09ed,transparent),var(--vista);border-radius:4px}
+body #player-profile-modal .profile-display-name {font:normal clamp(22px,3vw,38px)/1.14 var(--paper);letter-spacing:.03em}
+body #player-profile-modal .profile-tab-btn {min-height:44px;color:var(--ink)}
+body #player-profile-modal .profile-tab-btn.active,body #tab-settings button.active {background:#ffbd74;color:#1a110a;border-radius:4px}
+body #player-profile-modal .profile-avatar-large {border-color:var(--signal)}
+body #pd-dialogue-panel .pd-dialogue-text {line-height:1.6;color:var(--ink);max-width:65ch}
+body #mars-hud .mars-telemetry-chips {background:#160f0be3}
+body #play-mode-overlay .playmode-title {font:normal clamp(32px,4vw,64px)/1.1 var(--paper);letter-spacing:.08em}
+#landing-page #btn-hero-play .btn-arrow-badge {background:none;box-shadow:none;border:0;width:24px;order:-1}
+#landing-page #btn-hero-play:hover,.frontier-dialog button:hover {filter:brightness(1.25)}
+@media(max-width:980px){#landing-page .galactic-top-nav{justify-content:flex-end}}
+@media(max-height:500px){
+  #landing-page .galactic-hero-title img{height:15dvh}
+  #landing-page .galactic-hero-stage{top:21dvh}
+  #landing-page .galactic-hero-title{margin-bottom:3dvh}
+}
+body :is(#mission-progress-screen,#mission-briefing-screen,#lobby-screen,#multiplayer-screen-select,#play-mode-overlay,#mission-complete-screen).active,
+body #play-mode-overlay:not(.hidden),body.controller-body,body:has(>nav #sound),.frontier-dialog {
+  background:linear-gradient(#110f0eef,#1c120caf 72%,#140c0866),var(--vista);color:var(--ink)
+}
+body :is(#mission-progress-screen .missions-hero-title,#mission-briefing-screen .briefing-title,#lobby-screen .lobby-headline,
+#multiplayer-screen-select .screen-select-title,#player-profile-modal h2,.survey h2,.pd-decision-title,.frontier-dialog h2) {
+  font:normal clamp(26px,3.4vw,58px)/1.12 var(--paper);letter-spacing:.075em;text-transform:uppercase;color:var(--ink);text-wrap:balance
+}
+#mission-progress-screen .expedition-card {border-radius:4px;background:#181310e8;transition:border-color var(--fade),transform var(--fade)}
+#mission-progress-screen .card-title {font:normal clamp(18px,1.6vw,30px)/1.15 var(--paper);color:var(--ink);letter-spacing:.025em}
+#mission-progress-screen .card-header-num {border-radius:3px;background:#130f0de8;color:var(--signal)}
+#mission-progress-screen .expedition-card:not(.locked):hover {transform:translateY(-4px);box-shadow:var(--lift)}
+@media(min-width:1120px){
+  #mission-progress-screen .missions-rail-track {grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  #mission-progress-screen .card-img-wrap {aspect-ratio:auto;height:clamp(168px,30dvh,390px)}
+  #mission-progress-screen .card-info {padding:16px 12px}
+  #mission-progress-screen .card-footer {padding:0 12px 14px}
+  #mission-progress-screen .card-desc {font-size:13px}
+}
+#frontier-mode,#race-format,body.controller-body .ctrl-input,body:has(>nav #sound) :is(input,select,textarea) {
+  color:var(--ink)!important;background:#241a14!important;border:1px solid #cc9766;
+  padding:10px;min-height:44px;border-radius:4px;max-width:100%;font-size:16px
+}
+#mode-description {max-width:58ch;line-height:1.5;margin:10px auto;color:var(--soft)}
+body :is(#lobby-screen .player-hud-slot,#lobby-screen .lobby-hud-chassis,#play-mode-overlay .playmode-choice,
+#multiplayer-screen-select .screen-choice-card,#mission-briefing-screen .briefing-info-grid,.pc-settings-box,
+.profile-modal-box,.modal-content,.game-pause-box,.pd-decision-card,.ctrl-modal-sheet,.ctrl-top-strip,
+#player-profile-modal .result-grid article,.survey .choices button:not(.ready),.minimal-panel) {
+  background:var(--plate);border:var(--edge);border-radius:6px;color:var(--ink);box-shadow:var(--lift)
+}
+body #lobby-screen .player-hud-slot.active {border-left:3px solid var(--signal)}
+body #player-profile-modal .result-grid article.earned {color:var(--signal);border-color:#ffbd7470}
+body #telescope-screen.active {background:radial-gradient(at 25% 45%,#30221b,#0f0d0c 68%)}
+body .survey :is(header,small,output),body .ctrl-label {color:var(--signal)}
+body .driver-panel {border:1px solid #d5905155}
+body .driver-panel :is(footer,header),body #rover-info {background:#130e0cdb;border:var(--edge);border-radius:4px;color:var(--ink)}
+body #rover-info {max-width:64vw;white-space:normal!important;padding:5px;text-align:center}
+body .driver-panel canvas {border-radius:50%;border:1px solid #efae70}
+body.controller-body :is(.arcade-action-btn,.ctrl-back-btn) {border-color:var(--signal);box-shadow:inset 0 0 12px #ffb66540}
+body:has(>nav #sound) h1 {font-family:var(--paper);letter-spacing:.04em}
+body:has(>nav #sound) button {border-radius:6px;min-height:44px}
+.frontier-dialog {width:min(880px,94vw);border:var(--edge);padding:var(--gutter);max-height:90dvh}
+.frontier-dialog::backdrop {background:#100905ab}
+.frontier-dialog p {padding:12px 0;border-bottom:var(--edge);line-height:1.6}
+.frontier-dialog button {margin:6px;font-size:15px}
+#round-time {position:fixed;z-index:60;top:0;left:50%;transform:translateX(-50%);font:14px monospace;color:#ffda9c;background:#130e0cec;padding:8px;pointer-events:none;text-align:center}
+@media(prefers-reduced-motion:reduce){
+  #landing-page *,#mission-progress-screen *,body:has(>nav #sound):before {animation:none!important;transition:none!important;scroll-behavior:auto}
+}
+#field-tools {position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;z-index:50;gap:6px}
+#field-tools button {background:#241911ed;border:1px solid #ffb977;color:#ffdeae;min-height:44px;min-width:50px;touch-action:none}
+#field-tools button:disabled {opacity:.65}
+body #multiplayer-screen-select:not(.hidden) {background:linear-gradient(#0d0908ee,#160d0b99),var(--vista)}
+body #landing-page .galactic-hero-actions:has(p){max-width:32ch;flex-direction:column;color:white;background:#110b08e0;padding:18px}
+body #landing-page .galactic-hero-actions a {color:#ffd298;text-decoration:underline}
+body #class-choice select,#garage-select {background:#281e15;color:#ffe8c6;min-height:44px;padding:8px;border:1px solid #b17842}
+body #landing-page .galactic-top-nav[hidden]{display:none}
+body:has(>nav #sound) :is(fieldset,.pilot,nav button,details,form) {background:var(--plate);color:var(--ink);border:var(--edge)}
+#local-tools {position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:55}
+#local-tools button {min-height:44px;background:#21170fdd;color:#ffe8bf;border:1px solid #cf9353;padding:8px}
+body:has(#mars-pause-modal.active) #local-tools {display:none}
+#round-rules {font:14px/1.55 var(--interface);max-width:56ch;color:#ecd9bf}
+body #lobby-screen .lobby-bg-overlay {background:linear-gradient(90deg,#110e0df5,#1d100a8c),var(--vista)}
+body #lobby-screen .lobby-headline {font-size:clamp(32px,3.5vw,60px);line-height:1.1;max-width:none}
+body #lobby-screen .lobby-headline br {display:none}
+body #lobby-screen .lobby-main-grid {align-items:start}
+body #lobby-screen .lobby-top-nav {margin-bottom:22px}
+body #lobby-screen .lobby-hud-chassis {background:var(--plate);border:var(--edge);border-radius:5px}
+body #lobby-screen #join-rover-room input,body #race-lock {background:#231910;color:#ffe5c6;border-radius:4px}
+body #lobby-screen .meta-desc {color:var(--ink);margin-top:8px}
+@media (min-width:1024px) and (max-height:900px) {
+  body #lobby-screen .lobby-stage-container {gap:4px;padding-block:12px 24px}
+  body #lobby-screen .lobby-top-nav {min-height:52px;margin-bottom:12px;padding-bottom:8px}
+  body #lobby-screen .lobby-main-grid {margin-bottom:12px}
+  body #lobby-screen .lobby-bottom-bar {margin-top:10px}
+  body #lobby-screen .lobby-info-col {gap:10px}
+  body #lobby-screen .lobby-headline {margin:0}
+}
+body #mission6-screen .flight-panel {background:var(--plate);color:var(--ink);border:var(--edge);border-radius:6px}
+body #mission6-screen .flight-panel h2 {font-family:var(--paper);font-weight:400;letter-spacing:.025em}
+body #mission6-screen .flight-panel button {background:var(--signal);color:#21150d;border-radius:4px}
+body #mission6-screen .flight-data {background:#1a120cda;border-bottom:var(--edge)}
+body #mission6-screen .flight-data b {color:var(--signal)}
+body #mission-complete-screen .logo-text {font-family:var(--paper);letter-spacing:.14em;color:var(--ink)}
+body #about-paper-modal .about-paper-bar {background:#1a130f;border-bottom:var(--edge);padding-inline:var(--gutter)}
+body #about-paper-modal .about-close-btn {min-height:44px;color:var(--ink);border-radius:4px}
+body #loading-screen {background:radial-gradient(ellipse at bottom,#472515,#110f0e 70%);color:var(--ink)}
+.frontier-dialog small {display:block;margin:8px;color:var(--signal)}
+#skip-replay {position:fixed;z-index:200;top:10%;left:45%;min-height:44px;background:#201610;color:white;border:1px solid #ffc274}
+#local-tools,#field-tools {max-width:48vw;flex-wrap:wrap;justify-content:center;align-items:center}
+#local-tools span,#field-tools span {font:12px monospace;color:white;background:#170f0b}
+@media(max-width:700px){#field-tools,#local-tools{max-width:40vw;gap:2px}#field-tools button,#local-tools button{font-size:11px;padding:3px;min-width:44px}}
+#driver-preferences {border-block:var(--edge);padding-block:10px;margin-bottom:16px}
+#driver-preferences label {display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#driver-preferences :is(summary,button,select){cursor:pointer;min-height:44px}
+#driver-preferences summary{line-height:44px}
+#driver-preferences :is(button,select){color:var(--ink);background:#241b15;border:var(--edge);padding:8px}
+.solid-instruments #mars-hud :is(header,footer,.hud-panel,.mars-top-command-bar,.p-minimap-panel){background:#100e0d;color:white}
+body #satellite-selection .sat-card {background:var(--plate);border:var(--edge);border-radius:5px}
+body #satellite-selection .sat-card.selected {border:1px solid var(--signal)}
+body #satellite-selection .selection-title {font-family:var(--paper);font-weight:400;letter-spacing:.06em;color:var(--ink)}
+body #mission-dashboard .cam-btn.active,body #mission-dashboard #cmd-capture:not(:disabled){background:var(--signal);color:#1e110c}
+body :is(#earth-moon-quiz-modal,#game-pause-modal,#mars-pause-modal) button {min-height:44px;border-radius:4px}
+#pc-game-settings-modal .pc-settings-backdrop {background:#100b08ad;backdrop-filter:blur(6px)}
+#pc-game-settings-modal .pc-settings-box {width:min(540px,94vw);max-height:90dvh;overflow:auto}
+#pc-game-settings-modal :is(.pc-settings-header,.pc-settings-footer) {background:#1a1411;border-color:var(--line)}
+#pc-game-settings-modal :is(.pc-setting-value,.pc-slider-ticks) {color:var(--signal);text-shadow:none}
+#pc-game-settings-modal .pc-tech-slider {background:#72543c;border:none}
+#pc-game-settings-modal .pc-tech-slider::-webkit-slider-thumb {background:var(--signal);border:2px solid #321d0c;box-shadow:0 0 0 3px #ffb76930;border-radius:50%}
+#pc-game-settings-modal :is(#window-mode,#btn-pc-settings-close),
+#player-profile-modal :is(#input-profile-username,#tab-settings .form-field-group,#tab-settings button:not(.active),#patches article:not(.earned)>span,#profile-avatars-grid button){
+  background:#201a16;color:var(--ink);border:var(--edge);border-radius:5px;min-height:44px
+}
+#player-profile-modal #tab-settings .form-field-group>div {flex-wrap:wrap}
+#player-profile-modal #profile-avatars-grid button.selected {border:2px solid var(--signal);box-shadow:none}
+#pc-game-settings-modal #btn-pc-settings-apply,#player-profile-modal #btn-save-profile-name,
+#player-profile-modal #patches article.earned>span {background:var(--signal);color:#231911;text-shadow:none;box-shadow:none;border:none;border-radius:4px;min-height:44px}
+#player-profile-modal input[type=range] {accent-color:var(--signal)!important}
+#player-profile-modal .profile-hero-strip {background-image:linear-gradient(90deg,#130f0cea,transparent),url('/images/frontier.png')}
+#player-profile-modal #tab-matches h2 {font-size:clamp(22px,2.1vw,32px);margin:24px 0 10px}
+#player-profile-modal #tab-matches h2:first-child {margin-top:12px}
+#player-profile-modal .profile-modal-body {overscroll-behavior:contain}
+@media(max-width:600px){
+  #player-profile-modal .profile-tab-btn {padding:8px;font-size:12px;min-height:44px}
+  #player-profile-modal .profile-modal-header {padding-inline:6px}
+  #player-profile-modal #tab-settings button {min-width:42%}
+}

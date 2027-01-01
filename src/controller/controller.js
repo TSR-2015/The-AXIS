@@ -4,6 +4,7 @@
 // Shared screens use controls only. Device rooms load a seat-bound camera.
 // =========================================================
 
+import {voiceControl} from '../network/TeamVoice.js';
 import { Icons } from '../ui/Icons.js';
 
 export const ASTRONAUT_AVATARS = [
@@ -70,6 +71,14 @@ class PhoneController {
 
   init() {
     this.cacheElements();
+    const garage=document.querySelector('#garage-select');
+    document.querySelector('#follow-seat').onchange=()=>this.stopDriverView();
+    garage.onchange=()=>this.send({type:'SET_STATE',roomId:this.roomId,playerId:this.playerId,state:{rover:garage.value}});
+    window.addEventListener('blur',()=>{
+      this.boost=false;
+      this.activeDirections?.clear();
+      if(this.state.view==='MISSION_CONTROL')this.sendRoverStop();
+    });
     this.renderAvatarPickers();
     this.bindEvents();
     this.initBattery();
@@ -473,6 +482,8 @@ class PhoneController {
     };
 
     this.ws.onclose = event => {
+      this.voice?.dispose();
+      document.querySelector('#field-tools')?.remove();
       this.clearAllDirections();
       this.stopDriverView();
       if(event.code===4003){this.stopHeartbeat();location.replace("/controller");return}
@@ -540,10 +551,10 @@ class PhoneController {
         battery.addEventListener('levelchange', () => updateBattery(battery));
         battery.addEventListener('chargingchange', () => updateBattery(battery));
       }).catch(() => {
-        if (this.els.pwrVal) this.els.pwrVal.textContent = '98%';
+        if (this.els.pwrVal) this.els.pwrVal.textContent = '—';
       });
     } else {
-      if (this.els.pwrVal) this.els.pwrVal.textContent = '98%';
+      if (this.els.pwrVal) this.els.pwrVal.textContent = '—';
     }
   }
 
@@ -560,12 +571,12 @@ class PhoneController {
     document.getElementById('view-mission').classList.remove('personal');
   }
 
-  updateDriverView(drivers) {
+  updateDriverView(drivers,seat=this.playerNumber) {
     if (this.driverView) {
       this.driverView.latest=drivers;
       return;
     }
-    const session=this.driverView={latest:drivers,seat:this.playerNumber};
+    const session=this.driverView={latest:drivers,seat,controls:()=>this.activeDirections};
     import('./DriverView.js').then(({mountDriverView})=>{
       if(this.driverView!==session)return;
       session.dispose=mountDriverView(session);
@@ -577,19 +588,73 @@ class PhoneController {
   }
 
   handleMessage(msg) {
+    if(msg.type==='TEAM_VOICE'&&this.frontier?.match===msg.match)return this.voice?.receive(msg);
+    if(msg.room){
+      this.variant=!!msg.room.mode&&msg.room.mode!=='Classic';
+      document.querySelector('#garage').hidden=!msg.room.mode||msg.room.mode==='Classic';
+      if(msg.player?.state?.rover)document.querySelector('#garage-select').value=msg.player.state.rover;
+    }
     const { type, player, isHost, masterPlayerId, players, payload } = msg;
+    if(type==='FRONTIER'){
+      const mine=msg.pilots.find(p=>p.n===this.playerNumber);
+      if(msg.results){
+        this.voice?.dispose();
+        this.state.view='RESULTS';
+        this.els.resultHeadline.textContent=msg.mode+' · '+(mine?'Place '+msg.results.find(t=>t.team===mine.team).place:'Finished');
+        document.querySelector('#result-score-val').textContent=mine?.score||0;
+        this.renderFromState();
+        return;
+      }
+      if(!mine||this.state.role==='spectator')return;
+      this.frontier=msg;
+      // Use the server tick directly once the display has supplied names and symbols.
+      if(this.driverView)this.driverView.snapshot=msg;
+      let tools=document.querySelector('#field-tools');
+      if(!tools){
+        tools=document.createElement('div');
+        tools.id='field-tools';
+        document.querySelector('#view-mission').append(tools);
+        for(const action of ['use','ping','assist']){
+          const button=document.createElement('button');
+          button.textContent=action==='use'?'Use':action==='ping'?'Ping':'Assist';
+          button.onclick=()=>this.send({type:'FRONTIER_INPUT',match:this.frontier.match,roomId:this.roomId,playerId:this.playerId,action});
+          tools.append(button);
+        }
+        const boost=document.createElement('button');
+        boost.textContent='Boost';
+        boost.onpointerdown=e=>{boost.setPointerCapture(e.pointerId);this.boost=true;this.sendRoverMoveState()};
+        boost.onlostpointercapture=()=>{this.boost=false;this.sendRoverMoveState()};
+        tools.append(boost);
+        this.voice=voiceControl(tools,data=>this.send({...data,roomId:this.roomId,playerId:this.playerId}),msg.match);
+      }
+      tools.firstChild.textContent=mine.remaining?mine.remaining+'s':mine.inventory[0]||'Empty';
+      tools.firstChild.disabled=!mine.inventory.length||mine.remaining>0;
+      document.querySelector('#rover-info').textContent=msg.seconds+'s · '+mine.rover+' · '+mine.objective+' · '+mine.battery+'% '+msg.event+' '+mine.effects.join(' · ');
+      return;
+    }
 
     switch (type) {
       case 'RACE_FEED': {
         if (this.state.role!=='spectator') {
           const mine=msg.drivers.find(d=>d.num===this.playerNumber);
           if (mine && this.display==='device' && this.state.view==='MISSION_CONTROL') {
-            this.updateDriverView(msg.drivers);
+              if(!this.variant||mine.telemetry)this.updateDriverView(msg.drivers);
           }
-          if(mine)document.getElementById('rover-info').textContent=mine.symbol+' 0'+mine.num+' '+(mine.team||'')+' · '+mine.score+' · '+mine.objective;
+            if(mine&&!this.frontier)document.getElementById('rover-info').textContent=mine.symbol+' 0'+mine.num+' '+(mine.team||'')+' · '+mine.score+' · '+mine.objective;
           break;
         }
-        const ctx=document.getElementById('race-radar').getContext('2d');
+          const select=document.querySelector('#follow-seat');
+          if(select.options.length!==msg.drivers.length+1){
+            select.options.length=1;
+            for(const d of msg.drivers)select.add(new Option('Follow '+d.name,d.num));
+          }
+          const follow=Number(select.value);
+          document.querySelector('#spectator-deck').classList.toggle('following',!!follow);
+          if(follow&&this.state.view==='MISSION_CONTROL'&&(!this.variant||msg.drivers[0]?.telemetry)){
+            this.updateDriverView(msg.drivers,follow);
+            break;
+          }
+          const ctx=document.getElementById('race-radar').getContext('2d');
         ctx.fillStyle='#241e25';ctx.fillRect(0,0,320,320);
         ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';
         for(const [x,z] of [[25,25],[-55,45],[55,-50],[-75,-70]])ctx.fillText(x===-75?'⌂':'○',154+x*1.3,166+z*1.3);
@@ -662,6 +727,10 @@ class PhoneController {
       }
 
       case 'CONTROLLERS_VIEW_CHANGED': {
+        this.voice?.dispose();
+        this.frontier=null;
+        this.boost=false;
+        document.querySelector('#field-tools')?.remove();
         this.display=msg.room.display;
         const driver = msg.room?.players?.find(p=>p.id === this.playerId);
         if (driver) {
@@ -837,6 +906,7 @@ class PhoneController {
   }
 
   vibrate(pattern) {
+    if(document.querySelector('#haptics')?.checked===false)return;
     if ('vibrate' in navigator) {
       try {
         navigator.vibrate(pattern);
@@ -1247,7 +1317,7 @@ class PhoneController {
     const dist = Math.hypot(dx, dy);
 
     // Deadzone: center 12% radius
-    if (dist < rect.width * 0.12) {
+    if (dist < rect.width * (.22-Number(document.querySelector('#sensitivity').value)*.0015)) {
       return new Set();
     }
 
@@ -1343,6 +1413,7 @@ class PhoneController {
 
   sendRoverMoveState() {
     const keys = {
+      boost:!!this.boost,
       forward: this.activeDirections.has('up'),
       backward: this.activeDirections.has('down'),
       left: this.activeDirections.has('left'),
