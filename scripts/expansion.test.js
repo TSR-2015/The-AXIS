@@ -89,7 +89,7 @@ test('55 active quiz players, concurrency, timing, reconnect and rewards',async(
       phone.token=(await phone.next('Q_JOINED')).token;
     }));
     phones.push(...batch);
-    const rss=readFileSync('/proc/'+server.pid+'/status','utf8').match(/VmRSS:.*/)[0];
+    const rss=process.platform==='linux'?readFileSync('/proc/'+server.pid+'/status','utf8').match(/VmRSS:.*/)[0]:'RSS unavailable';
     console.log(size,'join batch ms',Math.round(performance.now()-start),rss);
   }
   const extra=await connect();
@@ -226,4 +226,29 @@ test('This Device reserves camera one and restores the guest camera on reconnect
     await new Promise(resolve=>phone.once('close',resolve));
   }
   host.close();
+});
+test('Frontier room rejects forged local steering and restores the same round after pause',async()=>{
+  const host=await connect(),phone=await connect();
+  host.post('ROOM_CREATE');
+  const {roomId}=await host.next('ROOM_CREATED');
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'LOBBY',capacity:2,localDriver:true,localId:'testLocal'});
+  await host.next('CONTROLLERS_VIEW_CHANGED');
+  const playerId='guest';
+  phone.post('ROOM_JOIN',{roomId,playerId,payload:{name:'Guest'}});
+  await phone.next('JOIN_SUCCESS');
+  phone.post('SET_STATE',{roomId,playerId,state:{isReady:true}});
+  await host.next('DEVICE_STATE_CHANGE',m=>m.state.isReady);
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'MISSION_CONTROL',missionId:'MARS_ROVER',mode:'Rover Rush'});
+  const first=await phone.next('FRONTIER');
+  phone.post('ROVER_MOVE_STATE',{roomId,playerId:'testLocal',payload:{keys:{forward:true}}});
+  await delay(150);
+  phone.post('ROVER_MOVE_STATE',{roomId,playerId,payload:{keys:{forward:true}}});
+  const moving=await host.next('FRONTIER',m=>m.pilots[1].speed>0);
+  assert.equal(moving.pilots[0].speed,0);
+  host.post('GAME_STATE_PAUSE',{roomId});
+  await phone.next('GAME_STATE_PAUSE');
+  host.post('GAME_STATE_RESUME',{roomId});
+  assert.equal((await phone.next('FRONTIER')).match,first.match);
+  host.post('SET_CONTROLLERS_VIEW',{roomId,view:'LOBBY',capacity:2});
+  await phone.next('CONTROLLERS_VIEW_CHANGED');
 });

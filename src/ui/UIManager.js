@@ -463,7 +463,7 @@ class UIManager {
         duration: 0.2,
         ease: 'power2.in'
       });
-      gsap.to('.hero-left-content', {
+      gsap.to('.galactic-hero-content', {
         opacity: 1,
         scale: 1,
         duration: 0.35,
@@ -1617,7 +1617,7 @@ class UIManager {
       card.dataset.id = av.id;
 
       card.innerHTML = `
-        <img src="${av.image}" alt="${av.name}" />
+        <img loading="lazy" decoding="async" src="${av.image}" alt="${av.name}" />
         <span class="avatar-tag font-mono">${av.name}</span>
       `;
 
@@ -2080,8 +2080,16 @@ class UIManager {
       if(img.getAttribute('src')!==avatar) img.src=avatar;
       const online=MultiplayerInstance.players.find(d=>d.playerNumber===p.num)?.connected!==false;
       card.querySelector('strong').textContent=p.symbol+' 0'+p.num+' '+p.name+' · '+(p.team||'#'+p.rank)+' · '+p.score+(online?'':' · OFFLINE');
-      card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
+      card.querySelector('footer').textContent=m.variant?m.getPlayerObjective(p.num):
+        (p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
       this.drawSingleMinimap('radar-'+p.num,p.num);
+      if(p.telemetry){
+        const d=p.telemetry;
+        const items=[d.battery+'% battery',m.getPlayerObjective(p.num),d.inventory.join(' / '),d.remaining?d.remaining+'s':''];
+        if(d.hull<100)items.push(d.hull+'% hull');
+        if(d.crew?.hint)items.push(d.crew.hint);
+        card.querySelector('footer').textContent=items.filter(Boolean).join(' · ');
+      }
     }
   }
 

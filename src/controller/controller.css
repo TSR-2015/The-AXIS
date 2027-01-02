@@ -1,3 +1,4 @@
+@import "../ui/frontier.css";
 /* =========================================================
    IN THE OUTER // AIRCONSOLE VIEW-SWITCHING CONTROLLER STYLING
    Follows AirConsole physical ergonomics:
@@ -1839,4 +1840,33 @@ body { background: radial-gradient(circle at 50% 0%, #252a2c 0, var(--axis-contr
   #view-mission.personal .cockpit-left-deck,#view-mission.personal .cockpit-right-deck{transform:scale(.56)}
   #view-mission.personal #pilot-map{width:84px;top:76px}
   #view-mission.personal #rover-info{top:77px!important}
+}
+#spectator-deck.following {background:transparent;align-items:flex-start;padding-top:80px;pointer-events:none}
+#spectator-deck.following :is(strong,#live-standings,#race-radar){display:none!important}
+#spectator-deck label {display:block;pointer-events:auto;background:#1c1511;color:#ffe7ca;padding:4px}
+#follow-seat {min-height:44px;background:#281e15;color:#ffe8c6}
+body.controller-body :is(.ctrl-lobby-card,.ctrl-join-card,.ctrl-host-controls,.ctrl-modal-sheet,.ctrl-status-pill,.ctrl-pilot-pod) {
+  background:var(--plate)!important;border:1px solid #ffd09852!important;border-radius:6px;box-shadow:var(--lift)!important
+}
+body.controller-body :is(.ctrl-join-title,.ctrl-lobby-name,.ctrl-modal-title) {font-family:var(--paper);letter-spacing:.08em;color:#fff0d9}
+body.controller-body :is(.ctrl-btn-block,.ctrl-host-mission-picker button,.ctrl-host-sub-actions button) {
+  background:#2c211b!important;border:1px solid #e4ab69!important;color:#ffebd3!important;box-shadow:none!important;min-height:44px;border-radius:4px
+}
+body.controller-body :is(#btn-auth-join,#btn-toggle-ready){background:#a44918!important;color:white!important}
+body.controller-body #view-mission .arcade-action-btn {background:radial-gradient(#4c311d,#130f0d)!important;color:#ffcf90!important;border:2px solid #d88a40!important;box-shadow:inset 0 0 0 4px #21130f,0 4px 10px #15090088!important}
+body.controller-body #view-mission .arcade-action-btn:is(.pressed,:active){background:#e5994c!important;color:#1a100b!important}
+body.controller-body #view-mission .arcade-action-btn span {color:inherit;text-shadow:none}
+body.controller-body #view-mission .dpad-tile {background:#211813;border:1px solid #f5bc76}
+body.controller-body #view-mission .dpad-tile:is(:active,.pressed){background:#a24a12}
+body.controller-body #view-mission:not(.personal) .cockpit-horizon-bg {background:linear-gradient(#120f0dd9,#120f0d70),var(--vista)}
+body.controller-body #view-mission #field-tools button {max-width:90px}
+#driver-gamepad-deck .cockpit-horizon-bg>* {display:none}
+#driver-gamepad-deck .action-triangle-chassis {background:none;box-shadow:none;clip-path:none;overflow:visible}
+#driver-gamepad-deck .action-triangle-chassis::before,#driver-gamepad-deck .action-triangle-chassis::after {display:none}
+body.controller-body #view-mission:not(.personal) #rover-info {top:max(80px,21dvh)!important;width:46vw;max-width:46vw;line-height:1.45;color:#ffe4bc!important}
+body.controller-body #field-tools {width:max-content}
+@media(orientation:landscape) and (max-height:440px){
+ body.controller-body #view-mission:not(.personal) #rover-info {top:80px!important;font-size:11px}
+ body.controller-body #field-tools {max-width:44vw;gap:3px}
+ body.controller-body #field-tools button {font-size:11px;padding:4px}
 }

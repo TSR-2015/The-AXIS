@@ -293,6 +293,8 @@ function recordSinglePlayerComplete(userId, { missionId, title, score }) {
 
 // In-Memory Room Store
 // rooms[roomId] = { roomId, masterPlayerId, currentMission, screenState, activePlayerCount, players: [ ... ], bigScreenWs }
+import { createRound, tick, act, objective, navigation, instructions, classes, modes } from './src/missions/FrontierRound.js';
+import {crewState} from './src/missions/Crew.js';
 const rooms = Object.create(null);
 
 const DEFAULT_PALETTES = [
@@ -367,7 +369,12 @@ async function startServer() {
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json({ user });
+    const now=new Date();
+    const start=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1);
+    const wins=u=>(u.roverHistory||[]).filter(r=>r.date>=start&&r.win).length;
+    const count=wins(user);
+    const place=count?1+loadUsers().filter(u=>wins(u)>count).length:null;
+    res.json({ user,season:{month:now.toISOString().slice(0,7),wins:count,place} });
   });
 
   app.post('/api/profile', (req, res) => {
@@ -521,6 +528,54 @@ async function startServer() {
   });
 
   // Heartbeat interval
+  const simulation = setInterval(() => {
+    for (const room of Object.values(rooms)) {
+      const round=room.round;
+      if (!round || round.results || room.currentMission!=='MARS_ROVER' || room.screenState.isPaused) continue;
+      tick(round,.05);
+      const pilots=round.pilots.map(p=>({
+        n:p.n,x:p.x,z:p.z,speed:p.speed,yaw:p.yaw,score:p.score,battery:Math.round(p.battery),ack:p.ack||0,
+        target:navigation(round,p),base:p.base,objective:instructions(round,p),done:p.done,
+        team:p.team,banked:p.banked,assists:p.assists,distance:Math.round(p.distance),
+        inventory:p.inventory,remaining:Math.max(0,Math.ceil(p.cooldown-round.time)),rover:p.rover,hull:p.hull,
+        effects:Object.keys(p.effects).filter(k=>p.effects[k]>round.time),emp:p.empStart<=round.time&&p.emp>round.time,height:p.height,bonus:p.bonus||0,
+        jammer:p.effects['Signal Jammer']>round.time,ping:p.ping>round.time,
+        cargo:p.cargo.length,history:p.history,crew:crewState(round,p,objective(round,p)),towing:p.towing
+      }));
+      round.snapshot={type:'FRONTIER',mode:round.mode,pilots,results:round.results,
+        event:round.event,seconds:Math.ceil(round.duration-round.time),match:room.matchId,
+        hazard:round.hazard,caches:round.caches.filter(c=>c.at<=round.time)};
+      broadcastToRoom(room.roomId,round.snapshot);
+      if(round.results){
+        room.currentMission='RESULTS';
+        for(const p of pilots){
+          const driver=room.players.find(d=>d.playerNumber===p.n&&!d.spectator);
+          const result=round.results.find(t=>t.team===p.team);
+          const win=result.place===1&&result.score>0;
+          if(driver)Object.assign(driver,{score:p.score,rank:result.place,completed:win});
+          const user=getUserById(round.ids[p.n-1]);
+          if(!user)continue;
+          const history=user.roverHistory??=[];
+          if(history.some(m=>m.match===room.matchId))continue;
+          history.push({match:room.matchId,date:Date.now(),title:round.mode,duration:round.time*1000,
+            team:room.pair?p.team:null,
+            rank:result.place,win,capacity:pilots.length,score:p.score,samples:p.banked,
+            distance:p.distance,assists:p.assists,rover:p.rover,photos:Number(round.mode==='Expedition'&&round.pilots[p.n-1].progress>0)});
+          const badges=user.roverBadges??={};
+          if(p.distance>0)badges['First Tracks']??=Date.now();
+          if(p.distance>=1000)badges['Mars Explorer']??=Date.now();
+          if(p.assists)badges['Team Spirit']??=Date.now();
+          if(round.mode==='Expedition'&&round.pilots[p.n-1].progress>0)badges['Photographer']??=Date.now();
+          if(win&&pilots.length===4)badges['Four-Way Champion']??=Date.now();
+          if(p.banked)badges['Sample Collector']??=Date.now();
+          if(win)badges['Martian Champion']??=Date.now();
+        }
+        queueUsersWrite();
+      }
+    }
+  },50);
+  simulation.unref();
+  wss.on('close',()=>clearInterval(simulation));
   const pingInterval = setInterval(() => {
     wss.clients.forEach((ws) => {
       if (ws.isAlive === false) return ws.terminate();
@@ -587,6 +642,54 @@ async function startServer() {
     const { type, roomId, playerId, payload = {} } = msg;
 
     const current = rooms[roomId];
+    if(current?.round){
+      if(['MISSION_COMPLETE','ROVER_CHECKPOINT','PLAYER_PROGRESS'].includes(type))return;
+      const local=current.bigScreenWs===ws&&current.localDriver;
+      const owner=current.players.find(p=>p.ws===ws&&p.id===playerId&&!p.spectator&&p.connected);
+      const pilot=current.round.pilots[(local?1:owner?.playerNumber)-1];
+      if(type==='TEAM_VOICE'){
+        if(!pilot||current.currentMission!=='MARS_ROVER'||msg.match!==current.matchId)return;
+        const {kind,to,description}=msg;
+        if(!['join','leave','offer','answer'].includes(kind))return;
+        if(kind==='join')pilot.voice=true;
+        if(!pilot.voice)return;
+        if(kind==='leave')pilot.voice=false;
+        const direct=kind==='offer'||kind==='answer';
+        if(direct&&(description?.type!==kind||typeof description.sdp!=='string'||description.sdp.length>12000))return;
+        for(const q of current.round.pilots){
+          if(!q.voice||q===pilot||current.pair&&q.team!==pilot.team||direct&&q.n!==to)continue;
+          const peer=current.localDriver&&q.n===1?current.bigScreenWs:current.players.find(d=>d.connected&&!d.spectator&&d.playerNumber===q.n)?.ws;
+          if(peer)sendToSocket(peer,{type,match:msg.match,kind,from:pilot.n,description:direct?{type:kind,sdp:description.sdp}:undefined});
+        }
+        return;
+      }
+      if(pilot&&['ROVER_STOP','ROVER_MOVE_STATE','FRONTIER_INPUT'].includes(type)&&msg.sequence!=null){
+        if(msg.match!==current.matchId||!Number.isSafeInteger(msg.sequence)||msg.sequence<=(pilot.ack||0))return;
+        pilot.ack=msg.sequence;
+      }
+      if(type==='ROVER_STOP'){
+        if(pilot)pilot.keys={};
+        return;
+      }
+      if(['FRONTIER_INPUT','ROVER_MOVE_STATE','CAPTURE_PHOTO','COLLECT_SAMPLE'].includes(type)){
+        if(!pilot||current.currentMission!=='MARS_ROVER'||current.screenState.isPaused)return;
+        if(type==='FRONTIER_INPUT'&&msg.match!==current.matchId)return;
+        if(type==='ROVER_MOVE_STATE'||(local&&msg.keys)){
+          const keys=type==='ROVER_MOVE_STATE'?payload?.keys:msg.keys;
+          pilot.keys=Object.fromEntries(['forward','backward','left','right','boost','brake'].map(k=>[k,keys?.[k]===true]));
+          pilot.last=current.round.time;
+        }else {
+          const action=type==='CAPTURE_PHOTO'?'photo':type==='COLLECT_SAMPLE'?'sample':msg.action;
+          if(!local&&['sample','photo'].includes(action)&&pilot.intent!==action)return;
+          act(current.round,pilot,action);
+        }
+        return;
+      }
+      if(['PHOTO_MODE_START','SAMPLE_MODE_START','EXIT_MODES'].includes(type)){
+        if(pilot&&!current.screenState.isPaused)pilot.intent=type==='PHOTO_MODE_START'?'photo':type==='SAMPLE_MODE_START'?'sample':null;
+        return;
+      }
+    }
     if (['ROVER_MOVE','ROVER_STOP','ROVER_MOVE_STATE','PHOTO_MODE_START','SAMPLE_MODE_START','CAPTURE_PHOTO','COLLECT_SAMPLE','EXIT_MODES','SET_STATE','MASTER_NAVIGATE'].includes(type)) {
       const owner = current?.players?.find(p=>p.ws===ws && p.id===playerId);
       if (!owner || (type!=='SET_STATE' && (owner.spectator || owner.playerNumber>current.activePlayerCount))) return;
@@ -780,6 +883,8 @@ async function startServer() {
 
         if (player) {
           isReconnection = true;
+          const pilot=targetRoom.round?.pilots[player.playerNumber-1];
+          if(pilot&&!player.spectator){delete pilot.offline;pilot.ack=0}
           if (player.reconnectTimer) {
             clearTimeout(player.reconnectTimer);
             player.reconnectTimer = null;
@@ -888,6 +993,7 @@ async function startServer() {
           })),
           selfState: player.state
         });
+        if(targetRoom.round?.snapshot)sendToSocket(ws,targetRoom.round.snapshot);
 
         // Notify room (Big Screen & other players)
         broadcastToRoom(normalizedRoomId, {
@@ -918,6 +1024,7 @@ async function startServer() {
 
         const requested=payload.state||msg.state||{};
         const diff={};
+          if(room.currentMission==='LOBBY'&&classes.includes(requested.rover))diff.rover=requested.rover;
         if(typeof requested.isReady==='boolean')diff.isReady=requested.isReady;
         if(/^#[a-f0-9]{6}$/i.test(requested.color))diff.color=requested.color;
         if(typeof requested.playerName==='string')diff.playerName=requested.playerName.trim().slice(0,24);
@@ -986,6 +1093,9 @@ async function startServer() {
         }
         room.currentMission = targetView === 'LOBBY' ? 'LOBBY' : (missionId || 'MISSION');
         if (targetView === 'LOBBY') {
+          room.round=null;
+          room.mode=typeof msg.mode==='string'&&Object.hasOwn(modes,msg.mode)?msg.mode:'Classic';
+          room.screenState.isPaused=false;
           room.localDriver = !!msg.localDriver;
           room.localId=room.localDriver?msg.localId:null;
           if(room.localId&&!getUserById(room.localId))saveUser({id:room.localId,name:String(msg.localName||'Explorer')});
@@ -998,6 +1108,15 @@ async function startServer() {
           room.raceScores = Array(room.activePlayerCount+1).fill(0);
           room.visits = room.raceScores.map(()=>new Set());
           room.matchId=randomUUID();
+          room.round=createRound(typeof msg.mode==='string'?msg.mode:'Classic',room.activePlayerCount,room.pair,parseInt(room.matchId,16),msg.shift,msg.laps);
+          if(room.round){
+            room.round.ids=room.round.pilots.map(p=>{
+              const driver=room.players.find(d=>d.playerNumber===p.n&&!d.spectator);
+              const rover=driver?.state.rover||(!driver&&msg.rover);
+              p.rover=classes.includes(rover)?rover:'Pathfinder';
+              return driver?.id||room.localId;
+            });
+          }
           room.started=Date.now();
           room.winner = null;
           for (const driver of room.players) {
@@ -1380,6 +1499,7 @@ async function startServer() {
 
         console.log(`[Simulation Paused] in room ${roomId}`);
         if (room.screenState) room.screenState.isPaused = true;
+        for(const pilot of room.round?.pilots||[])pilot.keys={};
 
         broadcastToRoom(roomId, {
           type: 'GAME_STATE_PAUSE',
@@ -1435,6 +1555,7 @@ async function startServer() {
       console.log(`[Big Screen Disconnected] from room ${roomId}`);
       if(room.bigScreenWs!==ws)return;
       room.bigScreenWs = null;
+      if(room.localDriver&&room.round)Object.assign(room.round.pilots[0],{keys:{},voice:false,intent:null});
       room.expiry=setTimeout(()=>{
         for(const p of room.players){clearTimeout(p.reconnectTimer);p.ws?.close(4003,'Room closed')}
         delete rooms[roomId];
@@ -1452,6 +1573,8 @@ async function startServer() {
 
       broadcastToRoom(roomId,{type:'ROVER_STOP',playerNumber:player.playerNumber});
       player.connected = false;
+      const disconnected=room.round?.pilots[player.playerNumber-1];
+      if(disconnected&&!player.spectator)Object.assign(disconnected,{keys:{},voice:false,intent:null,offline:room.round.time,linkUntil:0});
       seatLobby(room);
       if (player.state) player.state.connected = false;
       console.log(`[Player Disconnected] ${player.name} (${player.id}) from room ${roomId}. Starting 60s grace period.`);
@@ -1560,6 +1683,7 @@ async function startServer() {
       roomId: room.roomId,
       masterPlayerId: room.masterPlayerId,
       currentMission: room.currentMission, locked:!!room.locked,
+      mode:room.round?.mode||room.mode||'Classic',match:room.matchId,
       display: room.localDriver ? "device" : "shared",
       activePlayerCount: room.activePlayerCount || 2,
       screenState: room.screenState || {

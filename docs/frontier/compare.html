@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE AXIS · Cinematic Frontier review</title>
+<style>
+body{background:#15110e;color:#ffecd4;margin:2vw;font:16px system-ui}
+h1{font:2rem Georgia}label{display:inline-flex;align-items:center;gap:.7em;margin:0 2em 1em 0}
+select{background:#342319;color:inherit;font:inherit;padding:.6em}input{accent-color:#ffb563}
+figure{position:relative;margin:0;width:fit-content}img{display:block;max-width:96vw;max-height:79vh}
+#layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+</style>
+<h1>THE AXIS · Cinematic Frontier</h1>
+<label>Scene <select id="scene"></select></label>
+<label>Compare against <select id="against"><option value="before">Baseline</option><option value="art">Art reference</option></select></label>
+<label>New build opacity <input type="range" min="0" max="100" value="100" id="opacity"></label>
+<figure><img alt="New browser capture" id="capture"><img alt="Comparison" id="layer"></figure>
+<p>Matching browser viewports use their original proportions. Concept art is cropped to fill the same rectangle. Rover poses can differ between builds.</p>
+<script>
+const scene=document.querySelector('#scene'),against=document.querySelector('#against'),opacity=document.querySelector('#opacity')
+const layer=document.querySelector('#layer'),capture=document.querySelector('#capture')
+for(const file of ['home-1366','home-360','home-768','home-844','home-1920','archive','rover','four','shared-3','shared-413','lobby','controller','results'])scene.add(new Option(file,file))
+function render(){
+ const file=scene.value
+ const key=file.startsWith('shared-')?'split':({archive:'archive',four:'split',lobby:'lobby',controller:'controller',results:'results',rover:'split'})[file]||'landing'
+ against.disabled=file.startsWith('shared-')||['four','lobby','controller','results'].includes(file)
+ if(against.disabled)against.value='art'
+ capture.src='qa-final/'+file+'.jpg'
+ layer.src=against.value==='art'?key+'.png':'qa-before/'+file+'.jpg'
+ layer.style.opacity=1-opacity.value/100
+}
+scene.onchange=against.onchange=render
+opacity.oninput=()=>layer.style.opacity=1-opacity.value/100
+render()
+</script></html>

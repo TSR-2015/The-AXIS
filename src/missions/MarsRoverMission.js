@@ -1,3 +1,7 @@
+import {preferences} from '../ui/DriverPreferences.js';
+import {crewControls} from '../ui/CrewControls.js';
+import {Prediction} from './Prediction.js';
+import { voiceControl } from '../network/TeamVoice.js';
 import { flags, symbols, teamOf, standings } from './RoverRace.js';
 import { HUT, completeSample, canFinish, distanceTo } from './RoverRace.js';
 import { AudioInstance } from '../managers/AudioManager.js';
@@ -170,7 +174,8 @@ class MarsRoverMission {
       p.name=pilot?.name || p.name;
       p.avatarUrl=pilot?.avatarUrl;
       p.team=teamOf(n,this.pair);
-      p.color=flags[p.team ? Number(p.team==='Bravo') : n-1];
+      const colors=preferences.accessible?['#ef9b17','#56b4e9','#e4d45b','#cc79a7']:flags;
+      p.color=colors[p.team ? Number(p.team==='Bravo') : n-1];
       p.symbol=symbols[n-1];
       this.players[n]=p;
     }
@@ -198,6 +203,11 @@ class MarsRoverMission {
   setupKeyListeners() {
     if (this._keyHandlerBound) return;
     this._keyHandlerBound = true;
+    window.addEventListener('keydown',e=>{
+      if(!this.variant||!this.viewSeat||this.isPaused||e.repeat||this.round?.results)return;
+      const action={KeyQ:'use',KeyG:'ping',KeyH:'assist'}[e.code];
+      if(action)this.submit({action});
+    });
 
     // Connect shared InputManager (handles keyboard + on-screen virtual joystick / touch actions)
     InputManagerInstance.init();
@@ -215,6 +225,15 @@ class MarsRoverMission {
       const p1 = this.players[1];
       if (!p1) return;
 
+      if(this.variant&&action!=='toggle_pause'){
+        if(action==='photo_mode')this.intent='photo';
+        if(action==='sample_mode')this.intent='sample';
+        if(action==='capture_or_collect'&&this.intent){
+          this.submit({action:this.intent});
+          this.intent=null;
+        }
+        return;
+      }
       if (action === 'photo_mode') this.handleRemotePhotoMode(1);
       if (action === 'sample_mode') this.handleRemoteSampleMode(1);
       if (action === 'capture_or_collect') {
@@ -494,8 +513,175 @@ class MarsRoverMission {
   // =========================================================
   // SIMULATION TICK (UPDATES BOTH ROVERS & CAMERAS)
   // =========================================================
+  clearRound(){
+    this.voice?.dispose();
+    this.voice=null;
+    this.replay=[];
+    this.prediction=null;
+    this.sweep=null;
+    clearTimeout(this.sweepTimer);
+    document.querySelector('#skip-sweep')?.remove();
+    document.querySelector('#skip-replay')?.remove();
+    cancelAnimationFrame(this.replayFrame);
+    this.variant=false;
+    this.round=null;
+    this.intent=null;
+    this.sendIn=0;
+    document.querySelector('#round-time')?.remove();
+    this.clockSize?.disconnect();
+    document.body.style.removeProperty('--race-clock-height');
+    document.querySelector('#local-tools')?.remove();
+    document.querySelector('.frontier-dialog')?.remove();
+  }
+
+  receiveRound(msg){
+    if(!this.variant)return;
+    const warning=msg.event?.replace(/\d+s/g,'');
+    if(warning&&warning!==this.round?.event?.replace(/\d+s/g,'')){
+      if(/incoming|closing|Meteor| in $/.test(warning))AudioInstance.playAlarm();
+      else if(warning.startsWith('Dust storm'))AudioInstance.playWindGust();
+      else AudioInstance.playScienceBeep();
+    }
+    this.round=msg;
+    this.replay??=[];
+    if(!this.replay.length||performance.now()-this.replay.at(-1).time>=100){
+      this.replay.push({time:performance.now(),poses:msg.pilots.map(({n,x,z,yaw,speed})=>({n,x,z,yaw,speed}))});
+      if(this.replay.length>120)this.replay.shift();
+    }
+    let timer=document.querySelector('#round-time');
+    if(!timer){
+      timer=document.createElement('output');
+      timer.id='round-time';
+      document.body.append(timer);
+      this.clockSize=new ResizeObserver(()=>{
+        document.body.style.setProperty('--race-clock-height',timer.offsetHeight+'px');
+      });
+      this.clockSize.observe(timer);
+      if(this.viewSeat){
+        const tools=document.createElement('div');
+        tools.id='local-tools';
+        for(const [action,label] of [['use','Q · Use'],['ping','G · Ping'],['assist','H · Assist']]){
+          const button=document.createElement('button');
+          button.textContent=label;
+          button.onclick=()=>this.submit({action});
+          tools.append(button);
+        }
+        document.body.append(tools);
+        this.voice=voiceControl(tools,this.submit,msg.match);
+      }
+    }
+    timer.textContent=msg.mode+' · '+Math.floor(msg.seconds/60)+':'+String(msg.seconds%60).padStart(2,'0')+' '+msg.event;
+    for(const data of msg.pilots){
+      const p=this.players[data.n];
+      if(!p)continue;
+      if(p.telemetry&&data.cargo>p.telemetry.cargo)MarsRoverSceneInstance.animateTestTubeScoop(p.num,0xd99b5a);
+      p.telemetry=data;
+      if(data.n===this.viewSeat)crewControls(document.querySelector('#local-tools'),data.crew,action=>this.submit({action}));
+      if(data.ping&&data.n!==this.viewSeat)timer.textContent+=' · '+p.symbol+' requests help';
+      p.speed=data.speed;
+      p.score=data.score;
+      p.battery=data.battery;
+    }
+    if(!msg.results||document.querySelector('.frontier-dialog'))return;
+    this.active.forEach(p=>{p.speed=0;this.handleRemoteStop(p.num)});
+    this.voice?.dispose();
+    const dialog=document.createElement('dialog');
+    dialog.className='frontier-dialog';
+    const add=(tag,text)=>{
+      const el=document.createElement(tag);
+      el.textContent=text;
+      dialog.append(el);
+      return el;
+    };
+    add('h2',msg.mode+' results');
+    const reason={'Expedition':'Most points banked','Cosmic Heist':'Most cargo banked','Last Signal':'Most relays extracted','Rover Rush':'Most gates passed and finish reached'};
+    add('p',reason[msg.mode]+'. Equal scores favor the earlier time, then share a place.');
+    if(msg.mode==='Last Signal'&&!msg.results[0].score)add('p','Extraction failed. No rover returned with a repaired relay.');
+    else if(!msg.results[0].score)add('p','No points scored. No win awarded.');
+    for(const row of msg.results){
+      add('h3','#'+row.place+' · '+(this.pair?row.team:this.players[row.team].name)+' · '+row.score+' points');
+      for(const p of msg.pilots.filter(p=>p.team===row.team)){
+        add('p',this.players[p.n].name+' · '+p.rover+' · '+p.score+' points'+(p.bonus?' (includes '+p.bonus+' combo)':'')+' · '+p.banked+' deposits · '+p.distance+' m · '+p.assists+' assists · '+p.history.filter(v=>v>=50).length+' rare finds');
+      }
+    }
+    for(const [title,measure] of [['MVP',p=>p.score],['Best Explorer',p=>p.distance],['Best Researcher',p=>p.history.filter(v=>v>=50).length],['Best Driver',p=>msg.mode==='Rover Rush'?p.score:0]]){
+      const [first,second]=msg.pilots.slice().sort((a,b)=>measure(b)-measure(a));
+      if(measure(first)>measure(second))add('small',title+' · '+this.players[first.n].name+'   ');
+    }
+    const actions=document.createElement('div');
+    actions.className='actions';
+    const action=label=>{
+      const el=add('button',label);
+      actions.append(el);
+      return el;
+    };
+    action('Rematch lobby').onclick=this.leaveRound;
+    if(this.replay.length>1)action('Watch finish').onclick=()=>{
+      dialog.close();
+      const start=performance.now();
+      const skip=document.createElement('button');
+      skip.textContent='Skip replay';
+      skip.id='skip-replay';
+      document.body.append(skip);
+      const end=()=>{
+        cancelAnimationFrame(this.replayFrame);
+        skip.remove();
+        if(dialog.isConnected)dialog.showModal();
+      };
+      skip.onclick=end;
+      skip.focus();
+      const show=now=>{
+        const frame=this.replay.find(f=>f.time-this.replay[0].time>=now-start);
+        if(!frame)return end();
+        for(const pose of frame.poses){
+          const p=this.players[pose.n];
+          Object.assign(p.telemetry,pose);p.speed=pose.speed;
+        }
+        this.replayFrame=requestAnimationFrame(show);
+      };
+      this.replayFrame=requestAnimationFrame(show);
+    };
+    action('Exit to title').onclick=this.exitRound;
+    dialog.append(actions);
+    dialog.oncancel=e=>{e.preventDefault();this.leaveRound()};
+    document.body.append(dialog);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return dialog.showModal();
+    const skip=document.createElement('button');
+    skip.id='skip-sweep';
+    skip.textContent='Skip to results';
+    this.sweep=performance.now();
+    const reveal=()=>{
+      clearTimeout(this.sweepTimer);
+      skip.remove();
+      this.sweep=null;
+      if(dialog.isConnected&&!dialog.open)dialog.showModal();
+    };
+    skip.onclick=reveal;
+    document.body.append(skip);
+    skip.focus();
+    this.sweepTimer=setTimeout(reveal,2400);
+  }
+
   update(delta) {
     if (this.stage !== 'EXPLORING' || this.isPaused) return;
+    if(this.variant){
+      this.sendIn=(this.sendIn||0)-delta;
+      if(this.viewSeat&&this.sendIn<=0&&!this.round?.results){
+        this.prediction??=new Prediction();
+        this.submit({keys:this.players[1].keys,sequence:this.prediction.send(this.players[1].keys)});
+        this.sendIn=.08;
+      }
+      for(const p of this.active){
+        if(!p.telemetry)continue;
+        const data=p.num===this.viewSeat&&this.prediction&&!this.round?.results?this.prediction.pose(p.telemetry):p.telemetry;
+        const blend=Math.hypot(p.roverX-data.x,p.roverZ-data.z)>4?1:1-Math.exp(-20*delta);
+        p.roverX+=(data.x-p.roverX)*blend;
+        p.roverZ+=(data.z-p.roverZ)*blend;
+        p.roverRotation+=(data.yaw-p.roverRotation)*blend;
+      }
+      this.onUIUpdate?.();
+      return;
+    }
     delta=Math.min(delta,.15);
     this.elapsedTime += delta;
 
@@ -692,6 +878,12 @@ class MarsRoverMission {
   }
 
   getPlayerObjective(num) {
+    if(this.variant){
+      const text=this.players[num]?.telemetry?.objective||'Synchronizing';
+      if(num!==this.viewSeat)return text;
+      const key=i=>preferences.keys[i].replace(/^Key/,'');
+      return text.replace('A + C',key(6)+' + '+key(8)).replace('B + C',key(7)+' + '+key(8));
+    }
     const p = this.players[num];
     if (!p) return '';
     if (p.completed) return 'Finished · 15,000 points';

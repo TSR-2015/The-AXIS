@@ -75,6 +75,7 @@ class GameStateManager {
     }
     if (this.currentState === 'TELESCOPE') UIInstance.stopSurvey?.();
     if(this.currentState==='MARS_ROVER' && MarsRoverMissionInstance.stage==='EXPLORING'){
+      MarsRoverMissionInstance.clearRound();
       MarsRoverMissionInstance.stage='INACTIVE';
       MarsRoverMissionInstance.active.forEach(p=>MarsRoverMissionInstance.handleRemoteStop(p.num));
     }
@@ -137,6 +138,7 @@ class GameStateManager {
         break;
 
       case 'LANDING':
+        EngineInstance.menuCovered=true;
         const landingPage = document.getElementById('landing-page');
         if (landingPage) landingPage.classList.add('active');
         const chassis = document.querySelector('.landing-viewport-chassis');
@@ -155,7 +157,6 @@ class GameStateManager {
           EngineInstance.renderer.setClearColor(0x02040a, 1);
         }
 
-        LandingEarthInstance.init(EngineInstance.scene);
         CameraInstance.setMode('custom');
         CameraInstance.cameraPosition.set(0, 0, 50);
         CameraInstance.cameraTarget.set(0, 0, 0);
@@ -163,7 +164,6 @@ class GameStateManager {
         CameraInstance.controls.target.copy(CameraInstance.cameraTarget);
         CameraInstance.activeCamera.lookAt(CameraInstance.cameraTarget);
         CameraInstance.activeCamera.updateMatrixWorld(true);
-        LandingEarthInstance.show(CameraInstance.activeCamera);
         break;
 
       case 'LOBBY':
@@ -460,6 +460,13 @@ class GameStateManager {
     const mission = MarsRoverMissionInstance;
     mission.setMultiplayerPlayers(this.isMultiplayer ? MultiplayerInstance.drivers : [], MultiplayerInstance.alpha);
     mission.viewSeat = this.isMultiplayer && !MultiplayerInstance.localDriver ? 0 : 1;
+    mission.variant=this.isMultiplayer&&MultiplayerInstance.mode!=='Classic'&&!!MultiplayerInstance.mode;
+    mission.submit=payload=>MultiplayerInstance.send({type:'FRONTIER_INPUT',match:MultiplayerInstance.match,roomId:MultiplayerInstance.roomId,...payload});
+    mission.leaveRound=()=>this.changeState('LOBBY');
+    mission.exitRound=()=>{
+      MultiplayerInstance.setControllersView('LOBBY');
+      this.changeState('LANDING');
+    };
     this.nextFeed = 0;
     mission.onCheckpoint = this.isMultiplayer ? (playerNumber,zoneId,score) => {
       MultiplayerInstance.send({type:'ROVER_CHECKPOINT',roomId:MultiplayerInstance.roomId,
@@ -570,9 +577,9 @@ class GameStateManager {
       if(this.isMultiplayer && time>=(this.nextFeed||0)) {
         this.nextFeed=time+(mission.viewSeat ? .06 : .3);
         const drivers=mission.active.map(p=>({
-          num:p.num,name:p.name,team:p.team,color:p.color,symbol:p.symbol,
-          score:p.score,x:p.roverX,z:p.roverZ,objective:mission.getPlayerObjective(p.num),
-          yaw:p.roverRotation,speed:p.speed,visited:[...p.visited],
+          num:p.num,name:p.name,team:p.team,color:p.color,symbol:p.symbol,caches:p.num===1?mission.round?.caches:undefined,event:p.num===1?mission.round?.event:undefined,
+          hazard:p.num===1?mission.round?.hazard:undefined,score:p.score,x:p.roverX,z:p.roverZ,objective:mission.getPlayerObjective(p.num),
+          yaw:p.roverRotation,speed:p.speed,visited:[...p.visited],telemetry:p.telemetry,
           photo:p.inViewfinder?p.viewfinderMode:null,sampling:p.inSamplingMode,
           steering:Number(p.keys.left)-Number(p.keys.right)
         }));

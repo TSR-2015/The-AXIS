@@ -169,6 +169,9 @@
         </div>
 
         <div class="ctrl-lobby-actions">
+          <label id="garage" hidden>Rover
+            <select id="garage-select"><option>Pathfinder</option><option>Titan</option><option>Nova</option><option>Atlas</option></select>
+          </label>
           <!-- Ready Toggle Button (For Player 2) -->
           <button id="btn-toggle-ready" class="game-btn btn-secondary btn-lg ctrl-btn-block font-mono">
             <span id="ready-toggle-icon">
@@ -344,6 +347,7 @@
       <div id="spectator-deck" class="ctrl-spectator-deck hidden">
         <div style="text-align:center;color:#fff">
           <strong>LIVE · MARS ROVER</strong>
+          <label>Camera <select id="follow-seat"><option value="0">Overhead</option></select></label>
           <canvas id="race-radar" width="320" height="320" style="display:block;width:min(76vw,44dvh);margin:auto"></canvas>
           <div id="live-standings"></div>
         </div>
@@ -412,6 +416,8 @@
         </div>
 
         <div class="ctrl-modal-body">
+          <label>Joystick sensitivity <input type="range" min="0" max="100" value="67" id="sensitivity"></label>
+          <label><input type="checkbox" id="haptics" checked> Vibration</label>
           <div class="ctrl-modal-field">
             <label class="ctrl-label" for="input-ctrl-profile-name">PILOT CODENAME</label>
             <input type="text" id="input-ctrl-profile-name" class="ctrl-input font-mono" maxlength="14" placeholder="CODENAME" autocomplete="off" />
