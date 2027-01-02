@@ -5,6 +5,8 @@
 // =========================================================
 
 import {voiceControl} from '../network/TeamVoice.js';
+import {crewControls} from '../ui/CrewControls.js';
+import {Prediction} from '../missions/Prediction.js';
 import { Icons } from '../ui/Icons.js';
 
 export const ASTRONAUT_AVATARS = [
@@ -576,7 +578,7 @@ class PhoneController {
       this.driverView.latest=drivers;
       return;
     }
-    const session=this.driverView={latest:drivers,seat,controls:()=>this.activeDirections};
+    const session=this.driverView={latest:drivers,seat,prediction:new Prediction()};
     import('./DriverView.js').then(({mountDriverView})=>{
       if(this.driverView!==session)return;
       session.dispose=mountDriverView(session);
@@ -627,9 +629,11 @@ class PhoneController {
         tools.append(boost);
         this.voice=voiceControl(tools,data=>this.send({...data,roomId:this.roomId,playerId:this.playerId}),msg.match);
       }
-      tools.firstChild.textContent=mine.remaining?mine.remaining+'s':mine.inventory[0]||'Empty';
-      tools.firstChild.disabled=!mine.inventory.length||mine.remaining>0;
-      document.querySelector('#rover-info').textContent=msg.seconds+'s · '+mine.rover+' · '+mine.objective+' · '+mine.battery+'% '+msg.event+' '+mine.effects.join(' · ');
+      const use=tools.querySelector(':scope > button');
+      use.textContent=mine.remaining?mine.remaining+'s':mine.inventory[0]||'Empty';
+      use.disabled=!mine.inventory.length||mine.remaining>0;
+      crewControls(tools,mine.crew,action=>this.send({type:'FRONTIER_INPUT',match:msg.match,roomId:this.roomId,playerId:this.playerId,action}));
+      document.querySelector('#rover-info').textContent=[msg.seconds+'s',mine.rover,mine.objective,mine.battery+'%',mine.crew?.hint,msg.event,...mine.effects].filter(Boolean).join(' · ');
       return;
     }
 
@@ -1207,7 +1211,10 @@ class PhoneController {
         actionFn();
       };
       btn.addEventListener('pointerdown', trigger, { passive: false });
-      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+      btn.addEventListener('click', (e) => {
+        if(e.detail===0)return trigger(e);
+        e.preventDefault();e.stopPropagation();
+      });
     };
 
     // 6. Action Button A (Photo Mode Toggle)
@@ -1423,6 +1430,7 @@ class PhoneController {
     // Primary: full state sync
     this.send({
       type: 'ROVER_MOVE_STATE',
+      ...(this.frontier&&this.driverView?{match:this.frontier.match,sequence:this.driverView.prediction.send(keys)}:{}),
       roomId: this.roomId,
       playerId: this.playerId,
       payload: {keys}
@@ -1433,6 +1441,7 @@ class PhoneController {
   sendRoverStop() {
     this.send({
       type: 'ROVER_STOP',
+      ...(this.frontier&&this.driverView?{match:this.frontier.match,sequence:this.driverView.prediction.send({})}:{}),
       roomId: this.roomId,
       playerId: this.playerId
     });

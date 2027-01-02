@@ -1,4 +1,6 @@
 import {teamOf} from './RoverRace.js'
+import {blocked,clearSite,route} from './Canyon.js'
+import {terminal,crewAction,updateTow} from './Crew.js'
 
 export const modes = {
   Classic: 'Photograph, scoop all three regions for 5,000 each, then reach the hut.',
@@ -17,7 +19,8 @@ export function range(r,p){
   const baseline=p.rover==='Nova'?15:p.rover==='Pathfinder'?12:9
   return baseline*(r.shift?.7:1)*(p.effects[powers[2]]>r.time?2:1)
 }
-export function createRound(mode,count,pair,seed){
+export const shifts=['Low gravity','Double deposits','Eclipse','Extreme heat','Moving extraction','New signal','Tunnel shortcut']
+export function createRound(mode,count,pair,seed,theme,laps=1){
   if(!Object.hasOwn(durations,mode))return null
   const pilots=Array.from({length:count},(_,i)=>{
     const n=i+1,team=teamOf(n,pair)||String(n)
@@ -31,29 +34,30 @@ export function createRound(mode,count,pair,seed){
   })
   const ring=(i,total,r,name)=>{
     const a=i*2*Math.PI/total+(seed%360)*Math.PI/180
-    return {x:Math.round(r*Math.cos(a)),z:Math.round(r*Math.sin(a)),name}
+    return clearSite({x:Math.round(r*Math.cos(a)),z:Math.round(r*Math.sin(a)),name})
   }
   const sites=Array.from({length:8},(_,i)=>ring(i,8,48,'Relay '+(i+1)))
   const cargo=Array.from({length:24},(_,i)=>({...ring(i,24,24+i%3*15,'Sample'),value:[10,25,50,100,250,25][i%6],id:i}))
   const caches=powers.map((name,i)=>({...ring(i,10,68,name),at:0}))
   const impact=ring(seed%8,8,30,'Meteor')
-  return {mode,seed,pilots,sites,cargo,caches,impact,time:0,duration:durations[mode],event:'',shift:false,results:null}
+  const phase=shifts.includes(theme)&&!(theme===shifts[1]&&mode==='Last Signal')?theme:shifts[0]
+  return {mode,seed,phase,laps:laps===5?5:1,pilots,sites,cargo,caches,impact,time:0,duration:durations[mode],event:'',shift:false,results:null}
 }
 
 export function objective(r,p){
   if(p.done)return {x:p.x,z:p.z,name:'Finished'}
   if(r.mode==='Rover Rush'){
-    const k=p.progress
+    const k=p.progress%9
     if(k===8)return p.base
     const site=r.sites[k]
     const a=Math.atan2(p.base.z,p.base.x)
-    return {x:site.x*Math.cos(a)-site.z*Math.sin(a),z:site.x*Math.sin(a)+site.z*Math.cos(a),name:'Gate '+(k+1)}
+    return clearSite({x:site.x*Math.cos(a)-site.z*Math.sin(a),z:site.x*Math.sin(a)+site.z*Math.cos(a),name:'Gate '+(k+1)})
   }
   if(r.mode==='Last Signal'||r.mode==='Expedition'&&p.progress<3){
     if(p.progress===4)return p.base
     if(r.mode==='Expedition'&&!p.progress)return {x:0,z:0,name:'Wreck'}
     const offset=Math.round(Math.atan2(p.base.z,p.base.x)*4/Math.PI)
-    return r.sites[(8+2*p.progress+offset)%8]
+    return terminal(r,p,r.sites[(8+2*p.progress+offset)%8])
   }
   let free=r.cargo.filter(c=>!c.owner && (!c.shift||r.shift))
   if(p.effects[powers[2]]>r.time&&!(p.empStart<=r.time&&p.emp>r.time)&&!r.event.startsWith('Solar')){
@@ -64,10 +68,10 @@ export function objective(r,p){
   return free.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b)
 }
 
-export function instructions(r,p){
-  const target=objective(r,p)
+export function navigation(r,p){return route(p,objective(r,p),r.hazard?.closed)}
+export function instructions(r,p,target=navigation(r,p)){
   if(p.done)return 'Finished · waiting for other drivers'
-  const key=r.mode==='Rover Rush'?'Drive':target.name==='Wreck'?'A + C':'B + C'
+  const key=r.mode==='Rover Rush'?'Lap '+(1+Math.floor(p.progress/9))+'/'+r.laps:target.detour?'Drive':target.name.startsWith('Terminal')?'Link':target.name==='Wreck'?'A + C':'B + C'
   const notice=p.empStart>r.time?'EMP incoming · ':p.emp>r.time?'Scanner offline · ':p.combo?'Combo +10% · ':''
   const value=p.cargo.reduce((v,c)=>v+c.value,0)
   const direction=Math.atan2(target.x-p.x,target.z-p.z)-p.yaw
@@ -81,7 +85,8 @@ function award(r,p,value){
   p.at=r.time
 }
 export function act(r,p,action){
-  if(!p||p.done||r.results||p.readyAt>r.time)return
+  if(!p||p.done||p.offline!=null||r.results||p.readyAt>r.time)return
+  if(crewAction(r,p,action,objective))return
   if(action==='ping'){
     p.ping=r.time+5
     p.readyAt=r.time+.5
@@ -89,7 +94,7 @@ export function act(r,p,action){
   }
   if(action==='assist'){
     const mate=r.pilots.find(q=>q!==p&&q.team===p.team&&distance(q,p)<=10&&!q.done)
-    if(!mate||p.battery<25||mate.battery>=90)return
+    if(!mate||mate.offline!=null||p.battery<25||mate.battery>=90&&mate.hull>=100)return
     const amount=Math.min(p.rover==='Atlas'?35:20,100-mate.battery,p.battery-5)
     p.battery-=amount;mate.battery+=amount
     mate.hull=Math.min(100,mate.hull+(p.rover==='Atlas'?35:15))
@@ -119,7 +124,7 @@ export function act(r,p,action){
       const bonus=p.combo?Math.round(value*.1):0
       p.combo=Math.max(0,(p.combo||0)-1)
       p.bonus=(p.bonus||0)+bonus
-      award(r,p,value+bonus)
+      award(r,p,(value+bonus)*(r.special===shifts[1]?2:1))
       p.banked+=p.cargo.length
       p.history.push(...p.cargo.map(c=>c.value))
       p.cargo=[]
@@ -157,9 +162,12 @@ export function tick(r,dt){
   dt=Math.min(.1,dt)
   r.time=Math.min(r.duration,r.time+dt)
   const s=r.time
-  r.shift=s>=360&&s<420
+  r.special=s>=360&&s<420&&s<r.duration?r.phase:null
+  r.shift=r.special===shifts[0]
   r.event=r.shift?'AXIS SHIFT '+Math.ceil(420-s)+'s · gravity −40% · rare ×2 · scan −30%':
-    r.duration>360&&s>=350&&s<360?'Shift in '+Math.ceil(360-s)+'s':
+    r.special?'AXIS SHIFT · '+r.special+' · '+Math.ceil(420-s)+'s'+
+      (r.special===shifts[3]?' · shelter south or recharge':r.special===shifts[6]?' · boost in south tunnel':''):
+    r.duration>360&&s>=350&&s<360?r.phase+' in '+Math.ceil(360-s)+'s':
     s>=75&&s<85?'Bridge closing · take the south tunnel':
     s>=85&&s<110?'Bridge closed · detour via south tunnel':
     s>=114&&s<120?'Dust incoming · follow the route lights':
@@ -170,6 +178,12 @@ export function tick(r,dt){
     s>=210&&s<230?'Solar storm · follow markers':
     s>=240&&s<280?'Unknown signal · center':''
   r.hazard={closed:s>=85&&s<110,warning:s>=75&&s<85,impact:s>=170&&s<180?r.impact:null}
+  if(r.special===shifts[5]&&!r.discovery){
+    r.discovery=true
+    if(r.mode==='Expedition')r.cargo.push({x:0,z:-20,name:'Beacon',value:250,id:503,temporary:true})
+    else for(const p of r.pilots)p.effects[powers[2]]=420
+  }
+  if(!r.special&&r.discovery)r.cargo=r.cargo.filter(c=>!c.temporary||c.owner)
   if(s>=180&&!r.crater){
     r.crater=true
     r.cargo.push({...r.impact,name:'Meteorite',value:100,id:502})
@@ -179,12 +193,17 @@ export function tick(r,dt){
   }
   if(r.shift&&!r.extra){
     r.extra=true
-    r.cargo.push(...r.cargo.filter(c=>c.value>=50).map(c=>({...c,x:-c.z,z:c.x,id:c.id+100,owner:null,shift:true})))
+    r.cargo.push(...r.cargo.filter(c=>c.value>=50).map(c=>clearSite({...c,x:-c.z,z:c.x,id:c.id+100,owner:null,shift:true})))
   }
   if(s>=r.duration*.8&&!r.artifact){
     r.artifact=true;r.cargo.push({x:0,z:0,name:'Artifact',value:500,id:500})
   }
   for(const p of r.pilots){
+    if(r.special===shifts[4]){
+      p.home??=p.base
+      const angle=Math.atan2(p.home.z,p.home.x)+.42*Math.sin((s-360)*Math.PI/30)
+      p.base={x:84*Math.cos(angle),z:84*Math.sin(angle),name:'Moving base'}
+    }else if(p.home){p.base=p.home;delete p.home}
     if(p.done)continue
     const k=s-p.last<.65?p.keys:{}
     const grip=r.event.startsWith('Dust')&&!(p.effects[powers[7]]>s)?.65:1
@@ -194,7 +213,13 @@ export function tick(r,dt){
     p.speed+=Math.max(-change,Math.min(change,desired-p.speed))
     p.yaw+=(+!!k.left-+!!k.right)*dt*1.8*grip
     let x=limit(p.x+Math.sin(p.yaw)*dt*p.speed)
-    const z=limit(p.z+Math.cos(p.yaw)*dt*p.speed)
+    let z=limit(p.z+Math.cos(p.yaw)*dt*p.speed)
+    if(blocked(x,z)){
+      if(!blocked(p.x,z))x=p.x
+      else if(!blocked(x,p.z))z=p.z
+      else {x=p.x;z=p.z}
+      p.speed*=.8
+    }
     // Keep both exits open for anyone already between the gates.
     if(r.hazard.closed&&Math.abs(z)<=6&&Math.abs(p.x)>=11&&Math.abs(x)<11){
       x=Math.sign(p.x)*11
@@ -207,7 +232,11 @@ export function tick(r,dt){
     const travel=Math.hypot(x-p.x,z-p.z)
     p.distance+=travel;p.x=x;p.z=z
     const charging=Math.hypot(x,Math.abs(z)-92)<7
-    p.battery=distance(p,p.base)<9?100:charging?Math.min(100,p.battery+dt*20):Math.max(0,p.battery-travel*.09)
+    const exposed=r.special===shifts[3]&&!(Math.abs(x)<10&&Math.abs(z-20)<5)
+    p.battery=distance(p,p.base)<9?100:charging?Math.min(100,p.battery+dt*20):Math.max(0,p.battery-travel*.09-(exposed?dt*.5:0))
+    if(r.special===shifts[6]&&Math.abs(z-20)<4&&Math.abs(x)<4&&!p.shortcut){
+      p.shortcut=true;p.effects[powers[0]]=Math.min(420,s+12)
+    }
     if(s>=180&&!p.impact){
       p.impact=true
       if(distance(p,r.impact)<14&&!(p.effects[powers[1]]>s)){
@@ -220,9 +249,10 @@ export function tick(r,dt){
       p.inventory.push(c.name);c.at=s+30
     }
     if(r.mode==='Rover Rush'&&distance(p,objective(r,p))<8){
-      p.progress++;award(r,p,1);p.done=p.progress===9
+      p.progress++;award(r,p,1);p.done=p.progress===9*r.laps
       p.effects[powers[0]]=s+2
     }
   }
+  for(const p of r.pilots)if(p.towing)updateTow(r,p,dt)
   if(s>=r.duration||r.pilots.every(p=>p.done)||r.mode==='Rover Rush'&&rank(r).some(t=>t.finished))r.results=rank(r)
 }

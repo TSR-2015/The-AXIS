@@ -45,14 +45,10 @@ export function mountDriverView(session) {
       const p=mission.players[d.num];
       if(!p)continue;
       const local=pilot&&d.num===session.seat&&!pilot.done;
-      const controls=local?session.controls():null;
-      const steer=local?Number(controls.has('left'))-Number(controls.has('right')):0;
-      const lead=local&&controls.size ? .08 : 0;
-      const yaw=d.yaw+steer*lead*1.8;
-      const travel=d.speed*lead;
-      p.roverX+=(d.x+Math.sin(yaw)*travel-p.roverX)*blend;
-      p.roverZ+=(d.z+Math.cos(yaw)*travel-p.roverZ)*blend;
-      const turn=yaw-p.roverRotation;
+      const pose=local?session.prediction.pose(d):d;
+      p.roverX+=(pose.x-p.roverX)*blend;
+      p.roverZ+=(pose.z-p.roverZ)*blend;
+      const turn=pose.yaw-p.roverRotation;
       p.roverRotation+=Math.atan2(Math.sin(turn),Math.cos(turn))*blend;
       p.speed=d.speed;
       if(p.telemetry&&d.telemetry?.cargo>p.telemetry.cargo)mars.animateTestTubeScoop(p.num,0xd99b5a);

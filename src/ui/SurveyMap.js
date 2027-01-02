@@ -1,4 +1,5 @@
 import {distanceTo} from '../missions/RoverRace.js';
+import {passages} from '../missions/Canyon.js';
 
 const size=260;
 const project=v=>size/2+v;
@@ -23,6 +24,11 @@ function terrain(mars) {
   }
   g.strokeStyle='#ffd09580';g.strokeRect(20,20,220,220);
   g.fillStyle='#060a14';
+  if(mars.towLines?.[0]?.parent===mars.group){
+    for(const t of passages)for(const side of [-1,1]){
+      g.fillRect(project(t.x-t.half),project(t.z+side*t.width)-2,t.half*2,4)
+    }
+  }
   for(const b of mars.rockColliders||[]) {
     g.beginPath();g.arc(project(b.x),project(b.z),b.radius,0,Math.PI*2);g.fill();
   }

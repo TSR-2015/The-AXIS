@@ -2087,6 +2087,7 @@ class UIManager {
         const d=p.telemetry;
         const items=[d.battery+'% battery',m.getPlayerObjective(p.num),d.inventory.join(' / '),d.remaining?d.remaining+'s':''];
         if(d.hull<100)items.push(d.hull+'% hull');
+        if(d.crew?.hint)items.push(d.crew.hint);
         card.querySelector('footer').textContent=items.filter(Boolean).join(' · ');
       }
     }

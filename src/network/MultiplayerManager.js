@@ -688,6 +688,8 @@ class MultiplayerManager {
     this.send({
       type: 'SET_CONTROLLERS_VIEW',
       mode:document.querySelector('#frontier-mode').value,
+      shift:document.querySelector('#shift-type').value,
+      laps:Number(document.querySelector('#rush-laps').value),
       rover:document.querySelector('#local-rover').value,
       localName:ProfileInstance.getProfile().name, localId:ProfileInstance.userId, localDriver: this.localDriver, capacity:this.capacity, alpha:this.alpha,
       roomId: this.roomId,

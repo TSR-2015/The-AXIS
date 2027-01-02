@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {passages} from '../missions/Canyon.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Bake stationary scenery into one draw per finish. The driving plane stays
@@ -30,13 +31,31 @@ export function arena(scene){
   tower(92,0,0xf27342)
   tower(0,-92,light)
   tower(0,92,white)
-  for(const x of [-7,0,7]){
-    for(const z of [13,27]){
-      box(0x6c4230,x,-1,z,7,12,3)
-      box(light,x,1,z===13?14.6:25.4,5,.2,.25)
+  const shale=[0x713c29,0x935338,0x59362b,0x824a33]
+  for(const t of passages){
+    for(const side of [-1,1]){
+      const z=t.z+side*t.width
+      box(shale[2],t.x,t.roof-6,z,t.half*2,12,2.6)
+      for(let i=0;i<11;i++){
+        const y=t.roof-i*.67
+        box(shale[i%4],t.x,y,z,t.half*2-.5+Math.sin(i),.72,3+.35*Math.cos(i*5),.018*Math.sin(i))
+      }
+      for(const k of [-1,0,1]){
+        const x=t.x+k*(t.half-.2)
+        box(metal,x,t.roof-5,z-side*1.6,.4,10,.33)
+        box(light,x,t.roof-2,z-side*1.8,.3,1.2,.12)
+        box(light,x,t.roof-.3,t.z,.16,.12,3)
+      }
     }
-    box(0x6c4230,x,5,20,7,3,17)
+    for(let i=0;i<4;i++)box(shale[i],t.x,t.roof+.38+i*.73,t.z,2*t.half-i*.55,.83,2*t.width+3-i*.62,.012*i)
   }
+  const cable=new T.CylinderGeometry(.045,.045,1,6)
+  const cord=new T.MeshStandardMaterial({color:0xe78e29,metalness:.5,roughness:.42})
+  scene.towLines=Array.from({length:4},()=>{
+    const line=new T.Mesh(cable,cord)
+    line.visible=false;scene.group.add(line)
+    return line
+  })
   scene.gates=new T.Group()
   const beam=new T.BoxGeometry(.3,.7,12)
   const lamp=new T.MeshBasicMaterial({color:0xff6025})
@@ -55,13 +74,6 @@ export function arena(scene){
       box(light,x,.9,side*5,.3,.25,.3)
     }
     box(metal,0,.7,side*5,24,.15,.14)
-    for(const z of [35,69]){
-      for(let i=-1;i<=1;i++){
-        const x=side*(z+i*5)
-        for(const s of [-1,1])box(0x6c4230,x,2,side*z+s*6,5,10,3,s*.12)
-        box(0x6c4230,x,7,side*z,5,3,15,.05*i)
-      }
-    }
   }
   for(let i=-12;i<=12;i++)box(0x825139,i,-.12,0,.94,.26,10)
   // Tilted solar wings and the broken bus mark the survey target.

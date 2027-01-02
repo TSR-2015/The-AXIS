@@ -77,7 +77,7 @@ body :is(#mission-progress-screen .missions-hero-title,#mission-briefing-screen 
   #mission-progress-screen .card-footer {padding:0 12px 14px}
   #mission-progress-screen .card-desc {font-size:13px}
 }
-#frontier-mode,#race-format,body.controller-body .ctrl-input,body:has(>nav #sound) :is(input,select,textarea) {
+#rush-laps,#shift-type,#frontier-mode,#race-format,body.controller-body .ctrl-input,body:has(>nav #sound) :is(input,select,textarea) {
   color:var(--ink)!important;background:#241a14!important;border:1px solid #cc9766;
   padding:10px;min-height:44px;border-radius:4px;max-width:100%;font-size:16px
 }
@@ -93,6 +93,9 @@ body #player-profile-modal .result-grid article.earned {color:var(--signal);bord
 body #telescope-screen.active {background:radial-gradient(at 25% 45%,#30221b,#0f0d0c 68%)}
 body .survey :is(header,small,output),body .ctrl-label {color:var(--signal)}
 body .driver-panel {border:1px solid #d5905155}
+.crew-controls {display:flex;flex-basis:100%;justify-content:center;gap:4px}
+body :is(#field-tools,#local-tools) .crew-controls button {min-height:44px;color:#29190b;background:var(--signal);padding-inline:12px}
+body .driver-panel footer {max-width:72%;line-height:1.35}
 body:has(#round-time) .driver-panel header {margin-top:calc(var(--race-clock-height,32px) + 4px)}
 body #round-time {max-width:85vw;width:max-content;font-size:clamp(11px,1vw,15px);padding:5px 12px}
 body .driver-panel :is(footer,header),body #rover-info {background:#130e0cdb;border:var(--edge);border-radius:4px;color:var(--ink)}

@@ -13,11 +13,28 @@ Base 955f7be. Keep in draft. The branch disables Vercel Git previews for codex/f
 
 ### Local verification
 
-Reviewed dependencies and ran npm ci --no-audit, npm run build and npm test. All 37 tests and 11 defense endings passed. The rover chunk is still about 792 kB minified. No missing objects in the local LFS checkout. The existing SEO worktree built and both SEO tests passed.
+Reviewed dependencies and ran npm ci --no-audit, npm run build and npm test. All 44 tests and 11 defense endings passed. The rover chunk is still about 796 kB minified. No missing objects in the local LFS checkout. The existing SEO worktree built and both SEO tests passed.
 
 With Chrome and playwright-core available through AXIS_PLAYWRIGHT, run node scripts/frontier-browser.mjs qa-final, node scripts/frontier-room.mjs --shared --lab, node scripts/frontier-room.mjs --rush and node scripts/frontier-benchmark.mjs. Room tests run Express with a temporary data directory and synthetic voice. Checked QR enlargement and close, join URL, spectator code, follow and overhead, controller movement, 3 and 4 concurrent shared drivers, team assignments, 2 personal views, Rush finish, replay skip and lobby return. The added 100 and 200 ms outbound delays yielded 251 and 267 ms to first observed movement on the last run. Earlier cold runs reached 628 ms. This includes automation and rendering.
 
 Four local Chrome 360 × 800 runs loaded 7,650,736 resource bytes each after lazy loading, down from 14,081,180. Nearest-rank p75 LCP was 324 ms, layout shift sum 0, longest interaction proxy 96 ms. No network throttling, external requests blocked. Field INP and mobile production percentiles remain unknown.
+
+### Cooperative play and race tuning
+
+[Phone terminal](qa-final/terminal.jpg) · [Four-driver room](qa-final/shared-413.jpg)
+
+For 2v2 Expedition, photograph the wreck, drive to the assigned terminal and ping the symbol shown for your teammate. Enter the symbol they send back. Both correct entries must occur within five seconds while the rovers are at separate terminals. A wrong answer locks the keypad for two seconds. After a 60-second disconnect, sample at the terminal for a solo override. Scan together at the excavation site for a deposit bonus. Pass cargo within 10 metres. Tow a damaged or depleted teammate for up to 12 seconds. Brake or steer the towed vehicle to release.
+
+The server simulates movement and acknowledges input sequences. Personal cameras extrapolate pending inputs up to 220 ms. Navigation accounts for tunnel walls and the closed bridge. Tested all 360 seed angles for site placement, five seeds with actual drive input, and all seven shift themes for expiry. The tunnel option gives a boost inside the south tunnel. New signal grants a scanner effect in Last Signal. Double deposits is exclusive to Expedition.
+
+Run node scripts/frontier-balance.mjs --circuit for 80 automated races with rotated seats and 20 seeds. All produced finishers. Circuit is the default. Sprint remains available for a one-lap game. Wins share ties and median times are for winning runs only.
+
+| Rover | Circuit wins | Median seconds |
+|---|---:|---:|
+| Pathfinder | 21 | 190.8 |
+| Titan | 16 | 195.9 |
+| Nova | 19 | 206.3 |
+| Atlas | 24 | 185.1 |
 
 ### GPU sample
 
@@ -25,16 +42,16 @@ Intel UHD Graphics 0x468B, Chrome ANGLE D3D11, 1366 × 768, DPR 1. Seed 12, scri
 
 | Preset | Views | Median ms | p95 ms | Over budget | Peak calls | Worst frame |
 |---|---:|---:|---:|---:|---:|---:|
-| Low | 1 | 16.7 | 17.9 | 0 | 119 | 107 |
-| Low | 4 | 21.5 | 29.5 | 2 | 321 | 107 |
-| Balanced | 1 | 16.6 | 17.5 | 0 | 142 | 110 |
-| Balanced | 4 | 22.1 | 29.2 | 3 | 344 | 194 |
-| High | 1 | 16.6 | 18.0 | 0 | 142 | 0 |
-| High | 4 | 17.1 | 26.7 | 1 | 344 | 23 |
+| Low | 1 | 16.7 | 17.5 | 0 | 122 | 57 |
+| Low | 4 | 16.7 | 20.5 | 0 | 333 | 189 |
+| Balanced | 1 | 16.7 | 17.5 | 0 | 148 | 15 |
+| Balanced | 4 | 20.0 | 26.0 | 0 | 359 | 79 |
+| High | 1 | 16.7 | 19.8 | 0 | 148 | 142 |
+| High | 4 | 21.2 | 24.8 | 0 | 359 | 84 |
 
 ### Release gaps
 
-The procedural scene still needs richer rock and wheel materials, tunnel collision and lighting refinement. Some campaign interiors and quiz states retain legacy elements. Full cooperative puzzles, towing, alternate shifts, class balance, delayed-input reconciliation, dedicated victory animations and cross-network voice reliability need work. Classic retains its host simulation. No complete per-control accessibility audit, real phone thermal run, physical QR scan, sustained memory profile, production header check or Search Console validation. Vercel alone cannot stand in for the persistent room process during testing.
+The live scene uses procedural materials. It still differs from the reference, particularly at cliff edges, in atmospheric lighting and on distant geometry. Some campaign interiors and quiz states retain legacy elements. The crew challenge uses shared-screen clues. Voice relies on direct connectivity. Classic retains its host simulation. Bot races do not establish human balance. The browser runs used local Express and desktop Chrome with synthetic audio. No physical phone thermal run, physical QR scan, complete per-control accessibility audit, sustained memory profile, production header check or Search Console validation. Vercel alone cannot stand in for the persistent room process during testing.
 
 ### Rollback
 

@@ -293,7 +293,8 @@ function recordSinglePlayerComplete(userId, { missionId, title, score }) {
 
 // In-Memory Room Store
 // rooms[roomId] = { roomId, masterPlayerId, currentMission, screenState, activePlayerCount, players: [ ... ], bigScreenWs }
-import { createRound, tick, act, objective, instructions, classes, modes } from './src/missions/FrontierRound.js';
+import { createRound, tick, act, objective, navigation, instructions, classes, modes } from './src/missions/FrontierRound.js';
+import {crewState} from './src/missions/Crew.js';
 const rooms = Object.create(null);
 
 const DEFAULT_PALETTES = [
@@ -533,13 +534,13 @@ async function startServer() {
       if (!round || round.results || room.currentMission!=='MARS_ROVER' || room.screenState.isPaused) continue;
       tick(round,.05);
       const pilots=round.pilots.map(p=>({
-        n:p.n,x:p.x,z:p.z,speed:p.speed,yaw:p.yaw,score:p.score,battery:Math.round(p.battery),
-        target:objective(round,p),base:p.base,objective:instructions(round,p),done:p.done,
+        n:p.n,x:p.x,z:p.z,speed:p.speed,yaw:p.yaw,score:p.score,battery:Math.round(p.battery),ack:p.ack||0,
+        target:navigation(round,p),base:p.base,objective:instructions(round,p),done:p.done,
         team:p.team,banked:p.banked,assists:p.assists,distance:Math.round(p.distance),
         inventory:p.inventory,remaining:Math.max(0,Math.ceil(p.cooldown-round.time)),rover:p.rover,hull:p.hull,
         effects:Object.keys(p.effects).filter(k=>p.effects[k]>round.time),emp:p.empStart<=round.time&&p.emp>round.time,height:p.height,bonus:p.bonus||0,
         jammer:p.effects['Signal Jammer']>round.time,ping:p.ping>round.time,
-        cargo:p.cargo.length,history:p.history
+        cargo:p.cargo.length,history:p.history,crew:crewState(round,p,objective(round,p)),towing:p.towing
       }));
       round.snapshot={type:'FRONTIER',mode:round.mode,pilots,results:round.results,
         event:round.event,seconds:Math.ceil(round.duration-round.time),match:room.matchId,
@@ -661,6 +662,10 @@ async function startServer() {
           if(peer)sendToSocket(peer,{type,match:msg.match,kind,from:pilot.n,description:direct?{type:kind,sdp:description.sdp}:undefined});
         }
         return;
+      }
+      if(pilot&&['ROVER_STOP','ROVER_MOVE_STATE','FRONTIER_INPUT'].includes(type)&&msg.sequence!=null){
+        if(msg.match!==current.matchId||!Number.isSafeInteger(msg.sequence)||msg.sequence<=(pilot.ack||0))return;
+        pilot.ack=msg.sequence;
       }
       if(type==='ROVER_STOP'){
         if(pilot)pilot.keys={};
@@ -878,6 +883,8 @@ async function startServer() {
 
         if (player) {
           isReconnection = true;
+          const pilot=targetRoom.round?.pilots[player.playerNumber-1];
+          if(pilot&&!player.spectator){delete pilot.offline;pilot.ack=0}
           if (player.reconnectTimer) {
             clearTimeout(player.reconnectTimer);
             player.reconnectTimer = null;
@@ -1101,7 +1108,7 @@ async function startServer() {
           room.raceScores = Array(room.activePlayerCount+1).fill(0);
           room.visits = room.raceScores.map(()=>new Set());
           room.matchId=randomUUID();
-          room.round=createRound(typeof msg.mode==='string'?msg.mode:'Classic',room.activePlayerCount,room.pair,parseInt(room.matchId,16));
+          room.round=createRound(typeof msg.mode==='string'?msg.mode:'Classic',room.activePlayerCount,room.pair,parseInt(room.matchId,16),msg.shift,msg.laps);
           if(room.round){
             room.round.ids=room.round.pilots.map(p=>{
               const driver=room.players.find(d=>d.playerNumber===p.n&&!d.spectator);
@@ -1567,7 +1574,7 @@ async function startServer() {
       broadcastToRoom(roomId,{type:'ROVER_STOP',playerNumber:player.playerNumber});
       player.connected = false;
       const disconnected=room.round?.pilots[player.playerNumber-1];
-      if(disconnected&&!player.spectator)Object.assign(disconnected,{keys:{},voice:false,intent:null});
+      if(disconnected&&!player.spectator)Object.assign(disconnected,{keys:{},voice:false,intent:null,offline:room.round.time,linkUntil:0});
       seatLobby(room);
       if (player.state) player.state.connected = false;
       console.log(`[Player Disconnected] ${player.name} (${player.id}) from room ${roomId}. Starting 60s grace period.`);

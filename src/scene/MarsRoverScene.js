@@ -1,9 +1,10 @@
 import {preferences,paints} from '../ui/DriverPreferences.js';
 import {viewports} from '../missions/RoverRace.js';
 import {arena,equipment} from './FrontierArena.js';
+import {blocked} from '../missions/Canyon.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import { marsSky, finishRover } from '../effects/MarsSurface.js';
+import { marsSky, finishRover, sediment } from '../effects/MarsSurface.js';
 import { flightMaterial } from '../effects/FlightMaterial.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -61,6 +62,7 @@ class MarsRoverScene {
 
     // 1. Lighting Setup
     const sunLight = new THREE.DirectionalLight(0xffdfb5, 3.6);
+    this.sun=sunLight;
     sunLight.position.set(-60,35,120);
     sunLight.castShadow = true;
     sunLight.shadow.normalBias = 0.035;
@@ -153,6 +155,8 @@ class MarsRoverScene {
     this.tracks.count=0;this.trackIndex=0;this.trackAge=new Float32Array(512);
     this.marker=new THREE.Mesh(new THREE.TorusGeometry(3,.16,6,32),new THREE.MeshBasicMaterial({color:0xffca61}));
     this.marker.visible=false;
+    this.marker.material.transparent=true;
+    this.marker.material.depthWrite=false;
     this.group.add(this.marker);
     this.powerMarkers=mesh(new THREE.OctahedronGeometry(.86),new THREE.MeshBasicMaterial({color:0x7de6dc}),10);
     this.powerMarkers.count=0;
@@ -262,6 +266,7 @@ class MarsRoverScene {
       flatShading: false
     });
 
+    if(EngineInstance.quality>1)sediment(terrainMat);
     this.terrainMesh = new THREE.Mesh(geom, terrainMat);
     this.terrainMesh.receiveShadow = true;
     this.group.add(this.terrainMesh);
@@ -453,7 +458,7 @@ class MarsRoverScene {
       roughness: 0.4,
       metalness: 0.8
     });
-    const tireMat = flightMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.4 });
+    const tireMat = flightMaterial({ color: 0x302724, roughness: 0.92, metalness: 0.02 });
     const solarMat = flightMaterial({ color: 0x1e3a8a, roughness: 0.2, metalness: 0.9 });
     const pilot=MarsRoverMissionInstance.players[playerNum];
     const accentColor=pilot.color || '#ff5265';
@@ -654,7 +659,7 @@ class MarsRoverScene {
         matrix.makeRotationX(theta).setPosition(0,.306*Math.cos(theta),.306*Math.sin(theta));
         treads.setMatrixAt(i,matrix);
       }
-      wheelMesh.add(treads,new THREE.Mesh(hub,darkMat));
+      wheelMesh.add(treads,new THREE.Mesh(hub,foilMat));
       pivot.add(wheelMesh);
       const anchor=new THREE.Vector3(.53*off.x,.71,.65*off.z);
       const link=new THREE.Mesh(strut,amber);
@@ -825,6 +830,10 @@ class MarsRoverScene {
   update(delta, time) {
     this.time = time;
     this.sky.material.uniforms.seconds.value = time;
+    const eclipse=this.sky.material.uniforms.eclipse;
+    const dark=MarsRoverMissionInstance.round?.event?.includes('· Eclipse ·');
+    eclipse.value=THREE.MathUtils.damp(eclipse.value,dark?1:0,2,delta);
+    this.sun.intensity=3.6-2.95*eclipse.value;
     const mission = MarsRoverMissionInstance;
 
     // Update Rover 1 and Rover 2 meshes
@@ -863,9 +872,16 @@ class MarsRoverScene {
       if (!p || !r) return;
       if(p.telemetry){
         r.kit??=equipment(r,p.telemetry.rover);
+        const results=mission.round?.results;
+        const winner=results?.some(row=>row.team===p.telemetry.team&&row.place===1&&row.score>0);
+        const victory=winner&&mission.sweep&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+        r.flag.material.rotation=victory ? .17*Math.sin(time*8) : 0;
+        r.flag.userData.celebrate=!!victory;
+        const effects=p.telemetry.effects;
+        r.kit.beacon.material.color.setHex(winner?0xffc448:effects.includes('Turbo Drive')?0xff7125:0x76efea);
         r.kit.load.visible=p.telemetry.cargo>0;
         r.kit.load.scale.x=p.telemetry.cargo/3;
-        r.kit.beacon.visible=p.telemetry.effects.length>0;
+        r.kit.beacon.visible=!!winner||effects.length>0;
       }
 
       const rx = p.roverX;
@@ -941,6 +957,18 @@ class MarsRoverScene {
       posAttr.needsUpdate = true;
     }
 
+    if(mission.variant&&this.towLines){
+      for(const p of mission.active){
+        const line=this.towLines[p.num-1]
+        const partner=this.rovers[p.telemetry?.towing]
+        line.visible=!!partner
+        if(!partner)continue
+        const a=this.rovers[p.num].group.position,b=partner.group.position
+        line.position.lerpVectors(a,b,.5);line.position.y+=.6
+        line.scale.y=a.distanceTo(b)
+        line.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3().subVectors(a,b).normalize())
+      }
+    }
     // Update Cameras
     this.updateCameras(delta);
   }
@@ -1006,7 +1034,8 @@ class MarsRoverScene {
       for(let i=1;i<=12;i++){
         probe.lerpVectors(tempTarget,camera.position,i/12);
         const clearance=probe.y-this.getTerrainHeight(probe.x,probe.z);
-        if(clearance<.25||clearance<3&&this.checkRockCollision(probe.x,probe.z,.22)){
+        if(clearance<.25||clearance<3&&this.checkRockCollision(probe.x,probe.z,.22)||
+          MarsRoverMissionInstance.variant&&blocked(probe.x,probe.z,.25,probe.y)){
           camera.position.lerpVectors(tempTarget,camera.position,Math.max(.23,(i-1)/12));
           break;
         }
@@ -1062,7 +1091,7 @@ class MarsRoverScene {
           const own=rover.flag.userData.driver===camera.userData.seat;
           rover.detail.visible=own||distance<30;
           rover.proxy.visible=!own&&distance>=30&&distance<160;
-          rover.flag.visible=distance<24&&rover.flag.userData.driver!==camera.userData.seat;
+          rover.flag.visible=distance<24&&(!own||rover.flag.userData.celebrate);
           if(rover.proxy.visible)rover.proxy.children[1].visible=distance<92;
         }
         if(camera.aspect!==width/height) {
@@ -1072,6 +1101,10 @@ class MarsRoverScene {
         const target=MarsRoverMissionInstance.players[camera.userData.seat]?.telemetry?.target;
         this.marker.visible=!!target;
         if(target){
+          const range=Math.hypot(camera.position.x-target.x,camera.position.z-target.z);
+          this.marker.material.opacity=.32+.62*THREE.MathUtils.smoothstep(range,3,18);
+          this.marker.material.color.setHex(target.detour?0x6fe5cb:target.value>=100?0xff9652:0xffca61);
+          this.marker.scale.setScalar(target.detour ? .56 : 1);
           this.marker.position.set(target.x,this.getTerrainHeight(target.x,target.z)+3,target.z);
           this.marker.quaternion.copy(camera.quaternion);
         }

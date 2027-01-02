@@ -1860,3 +1860,13 @@ body.controller-body #view-mission .dpad-tile {background:#211813;border:1px sol
 body.controller-body #view-mission .dpad-tile:is(:active,.pressed){background:#a24a12}
 body.controller-body #view-mission:not(.personal) .cockpit-horizon-bg {background:linear-gradient(#120f0dd9,#120f0d70),var(--vista)}
 body.controller-body #view-mission #field-tools button {max-width:90px}
+#driver-gamepad-deck .cockpit-horizon-bg>* {display:none}
+#driver-gamepad-deck .action-triangle-chassis {background:none;box-shadow:none;clip-path:none;overflow:visible}
+#driver-gamepad-deck .action-triangle-chassis::before,#driver-gamepad-deck .action-triangle-chassis::after {display:none}
+body.controller-body #view-mission:not(.personal) #rover-info {top:max(80px,21dvh)!important;width:46vw;max-width:46vw;line-height:1.45;color:#ffe4bc!important}
+body.controller-body #field-tools {width:max-content}
+@media(orientation:landscape) and (max-height:440px){
+ body.controller-body #view-mission:not(.personal) #rover-info {top:80px!important;font-size:11px}
+ body.controller-body #field-tools {max-width:44vw;gap:3px}
+ body.controller-body #field-tools button {font-size:11px;padding:4px}
+}

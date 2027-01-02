@@ -17,6 +17,7 @@ async function open(path,width,height){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000})
  page.setDefaultTimeout(9000)
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ page.on('console',m=>{if(m.type()==='error'&&/Shader Error|VALIDATE_STATUS|GL_INVALID/.test(m.text()))errors.push(m.text())})
  await page.route(/^https:/,r=>r.abort())
  await page.addInitScript(()=>{
    window.vitals={lcp:0,shift:0,slowestInteraction:0}
@@ -86,7 +87,7 @@ try{
      await screen.click('#btn-hero-play')
      await screen.click('#btn-select-multi')
      await screen.selectOption('#race-format',format)
-     await screen.selectOption('#frontier-mode','Cosmic Heist')
+     await screen.selectOption('#frontier-mode',format==='413'?'Expedition':'Cosmic Heist')
      await screen.click('#btn-choice-pc-screen')
      await screen.waitForFunction(()=>/^[A-Z0-9]{4}$/.test(document.querySelector('#lobby-room-code').textContent))
      const code=await screen.textContent('#lobby-room-code')
@@ -118,6 +119,44 @@ try{
      assert.deepEqual(teams,format==='3'?['1','2','3']:['Alpha','Bravo','Alpha','Bravo'])
      await save(screen,'shared-'+format)
      console.log('Verified concurrent shared driving',teams)
+     if(format==='413'){
+       const crew=[phones[0],phones[2]]
+       async function drive(pad){
+         await pad.evaluate(()=>{
+           window.pilotTimer=setInterval(()=>{
+             const c=window.ctrl,p=window.round.pilots[c.playerNumber-1]
+             const dx=p.target.x-p.x,dz=p.target.z-p.z
+             const heading=Math.atan2(dx,dz)-p.yaw
+             const turn=Math.atan2(Math.sin(heading),Math.cos(heading))
+             c.activeDirections.clear()
+             if(!p.target.detour&&Math.hypot(dx,dz)<6){
+               c.sendRoverStop();clearInterval(window.pilotTimer);window.pilotTimer=null;return
+             }
+             if(Math.abs(turn)>.12)c.activeDirections.add(turn>0?'left':'right')
+             if(Math.abs(turn)<.46)c.activeDirections.add('up')
+             c.sendRoverMoveState()
+           },60)
+         })
+         await pad.waitForFunction(()=>window.pilotTimer===null,null,{timeout:50000})
+         await pad.waitForFunction(()=>window.round.pilots[window.ctrl.playerNumber-1].speed===0)
+       }
+       await Promise.all(crew.map(drive))
+       await Promise.all(crew.map(async pad=>{
+         await pad.tap('#btn-action-a');await pad.tap('#btn-action-c')
+         await pad.waitForFunction(()=>window.round.pilots[window.ctrl.playerNumber-1].crew.hint.includes('Ping'))
+       }))
+       await Promise.all(crew.map(drive))
+       await Promise.all(crew.map(pad=>pad.getByText('Ping',{exact:true}).click()))
+       await delay(800)
+       await save(crew[0],'terminal')
+       await Promise.all(crew.map(async pad=>{
+         const clue=await pad.evaluate(()=>window.round.pilots[window.ctrl.playerNumber-1].crew.hint.split('sent ')[1])
+         assert(['Sun','Moon','Star'].includes(clue))
+         await pad.getByText(clue,{exact:true}).tap()
+       }))
+       await screen.waitForFunction(()=>[0,2].every(i=>window.round.pilots[i].crew.hint.includes('Excavate')))
+       console.log('Verified team photo, complementary clues and simultaneous link')
+     }
      for(const page of [...phones,screen])await page.context().close()
    }
  }
@@ -140,6 +179,7 @@ try{
  await host.click('#btn-hero-play')
  await host.click('#btn-select-multi')
  await host.selectOption('#frontier-mode',rush?'Rover Rush':'Expedition')
+ if(rush)await host.selectOption('#rush-laps','1')
  await host.click('#btn-choice-this-device')
  await host.waitForFunction(()=>/^[A-Z0-9]{4}$/.test(document.querySelector('#lobby-room-code').textContent))
  const room=await host.textContent('#lobby-room-code')

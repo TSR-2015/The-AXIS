@@ -86,17 +86,29 @@ import './ui/expedition.css';
 import { AudioInstance } from './managers/AudioManager.js';
 import './ui/orb.css';
 import './ui/frontier.css';
-import { modes } from './missions/FrontierRound.js';
+import { modes,shifts } from './missions/FrontierRound.js';
+const shiftChoice=document.querySelector('#shift-type');
+const lapChoice=document.querySelector('#rush-laps');
+for(const name of shifts)shiftChoice.add(new Option(name,name));
 const mode=document.querySelector('#frontier-mode');
 for(const name of Object.keys(modes))mode.add(new Option(name,name));
 mode.onchange=()=>{
   document.querySelector('#class-choice').hidden=mode.value==='Classic';
+  const longRound=['Expedition','Last Signal'].includes(mode.value);
+  document.querySelector('#shift-choice').hidden=!longRound;
+  document.querySelector('#lap-choice').hidden=mode.value!=='Rover Rush';
+  shiftChoice.options[1].disabled=mode.value==='Last Signal';
+  if(shiftChoice.selectedOptions[0]?.disabled)shiftChoice.selectedIndex=0;
   document.querySelector('#mode-description').textContent=modes[mode.value]+
-    (mode.value==='Expedition'?' Match scans within 5s for +10% on the next deposit.':'')+
+    (mode.value==='Expedition'?' In teams, ping your clue and enter your partner’s symbol at separate terminals within 5s. Paired actions grant +10% on the next deposit.':'')+
     (mode.value==='Classic'?'':' Team scores add up. Ties favor the earlier score, then share placement.');
   document.querySelector('#round-rules').textContent=mode.value+' · '+document.querySelector('#mode-description').textContent+
-    (mode.value==='Classic'?'':' Drive through cyan crystals for pickups. Use, ping or assist near a teammate.');
+    (mode.value==='Classic'?'':' Drive through cyan crystals for pickups. Use, ping or assist near a teammate.')+
+    (longRound?' At 6 min · '+shiftChoice.value+' for 60s.':'')+
+    (mode.value==='Rover Rush'?' '+lapChoice.selectedOptions[0].textContent+'. Return to base after every eight gates.':'');
 };
+shiftChoice.onchange=mode.onchange;
+lapChoice.onchange=mode.onchange;
 mode.onchange();
 const portal=document.querySelector('#quiz-orb');
 new IntersectionObserver(([entry])=>portal.classList.toggle('sleep',!entry.isIntersecting)).observe(portal);

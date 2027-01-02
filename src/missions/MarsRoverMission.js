@@ -1,4 +1,6 @@
 import {preferences} from '../ui/DriverPreferences.js';
+import {crewControls} from '../ui/CrewControls.js';
+import {Prediction} from './Prediction.js';
 import { voiceControl } from '../network/TeamVoice.js';
 import { flags, symbols, teamOf, standings } from './RoverRace.js';
 import { HUT, completeSample, canFinish, distanceTo } from './RoverRace.js';
@@ -515,6 +517,7 @@ class MarsRoverMission {
     this.voice?.dispose();
     this.voice=null;
     this.replay=[];
+    this.prediction=null;
     this.sweep=null;
     clearTimeout(this.sweepTimer);
     document.querySelector('#skip-sweep')?.remove();
@@ -533,6 +536,12 @@ class MarsRoverMission {
 
   receiveRound(msg){
     if(!this.variant)return;
+    const warning=msg.event?.replace(/\d+s/g,'');
+    if(warning&&warning!==this.round?.event?.replace(/\d+s/g,'')){
+      if(/incoming|closing|Meteor| in $/.test(warning))AudioInstance.playAlarm();
+      else if(warning.startsWith('Dust storm'))AudioInstance.playWindGust();
+      else AudioInstance.playScienceBeep();
+    }
     this.round=msg;
     this.replay??=[];
     if(!this.replay.length||performance.now()-this.replay.at(-1).time>=100){
@@ -567,6 +576,7 @@ class MarsRoverMission {
       if(!p)continue;
       if(p.telemetry&&data.cargo>p.telemetry.cargo)MarsRoverSceneInstance.animateTestTubeScoop(p.num,0xd99b5a);
       p.telemetry=data;
+      if(data.n===this.viewSeat)crewControls(document.querySelector('#local-tools'),data.crew,action=>this.submit({action}));
       if(data.ping&&data.n!==this.viewSeat)timer.textContent+=' · '+p.symbol+' requests help';
       p.speed=data.speed;
       p.score=data.score;
@@ -657,12 +667,13 @@ class MarsRoverMission {
     if(this.variant){
       this.sendIn=(this.sendIn||0)-delta;
       if(this.viewSeat&&this.sendIn<=0&&!this.round?.results){
-        this.submit({keys:this.players[1].keys});
+        this.prediction??=new Prediction();
+        this.submit({keys:this.players[1].keys,sequence:this.prediction.send(this.players[1].keys)});
         this.sendIn=.08;
       }
       for(const p of this.active){
-        const data=p.telemetry;
-        if(!data)continue;
+        if(!p.telemetry)continue;
+        const data=p.num===this.viewSeat&&this.prediction&&!this.round?.results?this.prediction.pose(p.telemetry):p.telemetry;
         const blend=Math.hypot(p.roverX-data.x,p.roverZ-data.z)>4?1:1-Math.exp(-20*delta);
         p.roverX+=(data.x-p.roverX)*blend;
         p.roverZ+=(data.z-p.roverZ)*blend;

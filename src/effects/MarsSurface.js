@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export function marsSky() {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { seconds: { value: 0 } },
+    uniforms: { seconds: { value: 0 }, eclipse:{value:0} },
     vertexShader: `
       varying vec3 direction;
       void main(){
@@ -14,6 +14,7 @@ export function marsSky() {
       }`,
     fragmentShader: `
       uniform float seconds;
+      uniform float eclipse;
       varying vec3 direction;
       float hash(vec2 p){
         vec3 q = fract(p.xyx * .1031);
@@ -39,7 +40,9 @@ export function marsSky() {
         }
         sky=mix(vec3(1.15,.63,.32),sky,transmission);
         sky+=vec3(1.,.83,.63)*(.65*pow(sun,18.)+3.*pow(sun,450.)+6.*smoothstep(.9995,.9998,sun));
-        gl_FragColor=vec4(sky,1.);
+        vec3 darkSky=sky*vec3(.14,.21,.35);
+        darkSky=mix(darkSky,vec3(.016,.012,.019),smoothstep(.9995,.9997,sun));
+        gl_FragColor=vec4(mix(sky,darkSky,eclipse),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -48,6 +51,33 @@ export function marsSky() {
   sky.frustumCulled=false;
   sky.renderOrder=-10;
   return sky;
+}
+
+// Slope and elevation masks use the same geometry as the tyre contact probes.
+export function sediment(material) {
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec4 ground;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      ground=vec4(position,normal.y);
+    `)
+    shader.fragmentShader='varying vec4 ground;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 uvRock=ground.xz*mat2(.61,.79,-.79,.61);
+      float drift=texture2D(roughnessMap,uvRock*.032).g;
+      float ridge=smoothstep(.045,.33,1.-ground.w+.1*(drift-.77));
+      float basin=1.-smoothstep(-3.,.6,ground.y);
+      float folds=sin(ground.y*8.+uvRock.y*.3+drift*3.);
+      float wind=.5+.5*sin(uvRock.x*15.+sin(uvRock.y*2.)+drift*9.);
+      float nearGround=1.-smoothstep(14.,48.,length(vViewPosition));
+      diffuseColor.rgb*=.81+.26*drift+.08*wind*nearGround;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.225,.105),basin*.38);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.089,.05,.038)*(1.+.26*folds),ridge*.85);
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec2 grit=texture2D(normalMap,uvRock*.87).xy*2.-1.;
+      normal=normalize(normal+mat3(viewMatrix)*vec3(grit.x,0.,grit.y)*(.16+.27*ridge)*nearGround);
+    `)
+  }
 }
 
 export function finishRover(body, panels) {
