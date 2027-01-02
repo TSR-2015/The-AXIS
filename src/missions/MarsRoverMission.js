@@ -515,6 +515,9 @@ class MarsRoverMission {
     this.voice?.dispose();
     this.voice=null;
     this.replay=[];
+    this.sweep=null;
+    clearTimeout(this.sweepTimer);
+    document.querySelector('#skip-sweep')?.remove();
     document.querySelector('#skip-replay')?.remove();
     cancelAnimationFrame(this.replayFrame);
     this.variant=false;
@@ -522,6 +525,8 @@ class MarsRoverMission {
     this.intent=null;
     this.sendIn=0;
     document.querySelector('#round-time')?.remove();
+    this.clockSize?.disconnect();
+    document.body.style.removeProperty('--race-clock-height');
     document.querySelector('#local-tools')?.remove();
     document.querySelector('.frontier-dialog')?.remove();
   }
@@ -539,6 +544,10 @@ class MarsRoverMission {
       timer=document.createElement('output');
       timer.id='round-time';
       document.body.append(timer);
+      this.clockSize=new ResizeObserver(()=>{
+        document.body.style.setProperty('--race-clock-height',timer.offsetHeight+'px');
+      });
+      this.clockSize.observe(timer);
       if(this.viewSeat){
         const tools=document.createElement('div');
         tools.id='local-tools';
@@ -578,6 +587,7 @@ class MarsRoverMission {
     const reason={'Expedition':'Most points banked','Cosmic Heist':'Most cargo banked','Last Signal':'Most relays extracted','Rover Rush':'Most gates passed and finish reached'};
     add('p',reason[msg.mode]+'. Equal scores favor the earlier time, then share a place.');
     if(msg.mode==='Last Signal'&&!msg.results[0].score)add('p','Extraction failed. No rover returned with a repaired relay.');
+    else if(!msg.results[0].score)add('p','No points scored. No win awarded.');
     for(const row of msg.results){
       add('h3','#'+row.place+' · '+(this.pair?row.team:this.players[row.team].name)+' · '+row.score+' points');
       for(const p of msg.pilots.filter(p=>p.team===row.team)){
@@ -588,8 +598,15 @@ class MarsRoverMission {
       const [first,second]=msg.pilots.slice().sort((a,b)=>measure(b)-measure(a));
       if(measure(first)>measure(second))add('small',title+' · '+this.players[first.n].name+'   ');
     }
-    add('button','Rematch lobby').onclick=this.leaveRound;
-    if(this.replay.length>1)add('button','Watch finish').onclick=()=>{
+    const actions=document.createElement('div');
+    actions.className='actions';
+    const action=label=>{
+      const el=add('button',label);
+      actions.append(el);
+      return el;
+    };
+    action('Rematch lobby').onclick=this.leaveRound;
+    if(this.replay.length>1)action('Watch finish').onclick=()=>{
       dialog.close();
       const start=performance.now();
       const skip=document.createElement('button');
@@ -614,9 +631,25 @@ class MarsRoverMission {
       };
       this.replayFrame=requestAnimationFrame(show);
     };
+    action('Exit to title').onclick=this.exitRound;
+    dialog.append(actions);
     dialog.oncancel=e=>{e.preventDefault();this.leaveRound()};
     document.body.append(dialog);
-    dialog.showModal();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return dialog.showModal();
+    const skip=document.createElement('button');
+    skip.id='skip-sweep';
+    skip.textContent='Skip to results';
+    this.sweep=performance.now();
+    const reveal=()=>{
+      clearTimeout(this.sweepTimer);
+      skip.remove();
+      this.sweep=null;
+      if(dialog.isConnected&&!dialog.open)dialog.showModal();
+    };
+    skip.onclick=reveal;
+    document.body.append(skip);
+    skip.focus();
+    this.sweepTimer=setTimeout(reveal,2400);
   }
 
   update(delta) {
@@ -834,7 +867,12 @@ class MarsRoverMission {
   }
 
   getPlayerObjective(num) {
-    if(this.variant)return this.players[num]?.telemetry?.objective||'Synchronizing';
+    if(this.variant){
+      const text=this.players[num]?.telemetry?.objective||'Synchronizing';
+      if(num!==this.viewSeat)return text;
+      const key=i=>preferences.keys[i].replace(/^Key/,'');
+      return text.replace('A + C',key(6)+' + '+key(8)).replace('B + C',key(7)+' + '+key(8));
+    }
     const p = this.players[num];
     if (!p) return '';
     if (p.completed) return 'Finished · 15,000 points';

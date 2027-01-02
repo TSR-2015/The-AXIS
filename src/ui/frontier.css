@@ -93,13 +93,22 @@ body #player-profile-modal .result-grid article.earned {color:var(--signal);bord
 body #telescope-screen.active {background:radial-gradient(at 25% 45%,#30221b,#0f0d0c 68%)}
 body .survey :is(header,small,output),body .ctrl-label {color:var(--signal)}
 body .driver-panel {border:1px solid #d5905155}
+body:has(#round-time) .driver-panel header {margin-top:calc(var(--race-clock-height,32px) + 4px)}
+body #round-time {max-width:85vw;width:max-content;font-size:clamp(11px,1vw,15px);padding:5px 12px}
 body .driver-panel :is(footer,header),body #rover-info {background:#130e0cdb;border:var(--edge);border-radius:4px;color:var(--ink)}
 body #rover-info {max-width:64vw;white-space:normal!important;padding:5px;text-align:center}
 body .driver-panel canvas {border-radius:50%;border:1px solid #efae70}
 body.controller-body :is(.arcade-action-btn,.ctrl-back-btn) {border-color:var(--signal);box-shadow:inset 0 0 12px #ffb66540}
 body:has(>nav #sound) h1 {font-family:var(--paper);letter-spacing:.04em}
 body:has(>nav #sound) button {border-radius:6px;min-height:44px}
-.frontier-dialog {width:min(880px,94vw);border:var(--edge);padding:var(--gutter);max-height:90dvh}
+dialog.frontier-dialog {width:min(880px,94vw);border:var(--edge);padding:var(--gutter);max-height:90dvh;overflow:auto;margin:auto;box-shadow:var(--lift);border-radius:6px}
+dialog.frontier-dialog h3 {color:var(--signal);margin-top:20px;letter-spacing:.04em}
+dialog.frontier-dialog small {display:inline-block;margin:16px 12px 16px 0}
+dialog.frontier-dialog .actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+dialog.frontier-dialog .actions button {margin:0}
+dialog.frontier-dialog .actions button:not(:first-child) {background:var(--surface);color:var(--ink);border:var(--edge)}
+#skip-sweep {position:fixed;z-index:201;bottom:10%;left:50%;transform:translateX(-50%);min-height:44px;color:var(--ink);background:var(--surface);border:var(--edge);padding:12px 24px}
+body:has(#skip-sweep) :is(#local-tools,#round-time,#mars-hud){visibility:hidden}
 .frontier-dialog::backdrop {background:#100905ab}
 .frontier-dialog p {padding:12px 0;border-bottom:var(--edge);line-height:1.6}
 .frontier-dialog button {margin:6px;font-size:15px}

@@ -962,7 +962,9 @@ class MarsRoverScene {
     const tempTarget = new THREE.Vector3();
 
     roverGroup.getWorldPosition(tempPos);
-    const rot = roverGroup.rotation.y;
+    const sweep=MarsRoverMissionInstance.sweep;
+    const progress=sweep?Math.min(1,(performance.now()-sweep)/2400):0;
+    const rot = roverGroup.rotation.y+1.35*(1-Math.cos(progress*Math.PI));
 
     if (playerState.inViewfinder) {
       if (playerState.viewfinderMode === 'sky') {

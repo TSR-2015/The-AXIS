@@ -3,6 +3,16 @@ import assert from 'node:assert/strict'
 import {createRound,objective,act,tick,rank,powers} from '../src/missions/FrontierRound.js'
 
 function arrive(p,t){p.x=t.x;p.z=t.z}
+test('every pairing has distinct mirrored lanes and equal travel to the wreck',()=>{
+  for(const pair of [[1,2],[1,3],[1,4]]){
+    const {pilots}=createRound('Expedition',4,pair,5)
+    assert.equal(new Set(pilots.map(p=>[p.x,p.z].join(','))).size,4)
+    for(const p of pilots){
+      assert.equal(Math.hypot(p.x,p.z),Math.hypot(84,4))
+      assert(pilots.some(q=>q.x===-p.x&&q.z===-p.z&&q.team!==p.team))
+    }
+  }
+})
 test('the bridge blocks entry only during collapse and the tunnel stays open',()=>{
   const r=createRound('Rover Rush',2,null,37),p=r.pilots[0]
   function cross(z,time){

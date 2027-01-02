@@ -1617,7 +1617,7 @@ class UIManager {
       card.dataset.id = av.id;
 
       card.innerHTML = `
-        <img src="${av.image}" alt="${av.name}" />
+        <img loading="lazy" decoding="async" src="${av.image}" alt="${av.name}" />
         <span class="avatar-tag font-mono">${av.name}</span>
       `;
 
@@ -2080,11 +2080,14 @@ class UIManager {
       if(img.getAttribute('src')!==avatar) img.src=avatar;
       const online=MultiplayerInstance.players.find(d=>d.playerNumber===p.num)?.connected!==false;
       card.querySelector('strong').textContent=p.symbol+' 0'+p.num+' '+p.name+' · '+(p.team||'#'+p.rank)+' · '+p.score+(online?'':' · OFFLINE');
-      card.querySelector('footer').textContent=(p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
+      card.querySelector('footer').textContent=m.variant?m.getPlayerObjective(p.num):
+        (p.inViewfinder?'Photo · C':m.getPlayerObjective(p.num))+' · '+p.photosCaptured.length+(p.photosCaptured.length===1?' photo':' photos');
       this.drawSingleMinimap('radar-'+p.num,p.num);
       if(p.telemetry){
         const d=p.telemetry;
-        card.querySelector('footer').textContent=d.battery+'% · '+d.objective+' · '+d.inventory.join(' / ')+(d.remaining?' '+d.remaining+'s':'');
+        const items=[d.battery+'% battery',m.getPlayerObjective(p.num),d.inventory.join(' / '),d.remaining?d.remaining+'s':''];
+        if(d.hull<100)items.push(d.hull+'% hull');
+        card.querySelector('footer').textContent=items.filter(Boolean).join(' · ');
       }
     }
   }

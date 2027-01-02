@@ -23,7 +23,9 @@ export function createRound(mode,count,pair,seed){
     const n=i+1,team=teamOf(n,pair)||String(n)
     const angle=pair?(team==='Alpha'?0:Math.PI):i*2*Math.PI/count
     const base={x:Math.round(84*Math.cos(angle)),z:Math.round(84*Math.sin(angle)),name:'Base'}
-    return {n,team,base,rover:classes[i],x:base.x,z:base.z,yaw:-angle-Math.PI/2,speed:0,distance:0,
+    const first=pair&&Array.from({length:i},(_,j)=>teamOf(j+1,pair)).every(t=>t!==team)
+    const lane=pair?(first?-4:4)*Math.sign(base.x):0
+    return {n,team,base,rover:classes[i],x:base.x,z:base.z+lane,yaw:-angle-Math.PI/2,speed:0,distance:0,
       keys:{},last:0,score:0,at:0,progress:0,cargo:[],banked:0,assists:0,battery:100,hull:100,
       inventory:[],effects:{},cooldown:0,readyAt:0,done:false,history:[]}
   })

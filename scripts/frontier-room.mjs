@@ -9,6 +9,7 @@ const port=32000+Math.floor(Math.random()*8000)
 const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:port,NODE_ENV:'production',DATA_DIR:mkdtempSync(tmpdir()+'/axis-browser-')},stdio:['ignore','ignore','inherit']})
 const url='http://127.0.0.1:'+port
 const errors=[]
+const rush=process.argv.includes('--rush')
 let browser
 mkdirSync('qa-room',{recursive:true})
 const save=(page,name)=>page.screenshot({path:'qa-room/'+name+'.jpg',quality:84})
@@ -18,6 +19,16 @@ async function open(path,width,height){
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  await page.route(/^https:/,r=>r.abort())
  await page.addInitScript(()=>{
+   window.vitals={lcp:0,shift:0,slowestInteraction:0}
+   for(const type of ['largest-contentful-paint','layout-shift','event']){
+     new PerformanceObserver(list=>{
+       for(const entry of list.getEntries()){
+         if(type==='largest-contentful-paint')window.vitals.lcp=entry.startTime
+         if(type==='layout-shift'&&!entry.hadRecentInput)window.vitals.shift+=entry.value
+         if(type==='event'&&entry.interactionId)window.vitals.slowestInteraction=Math.max(window.vitals.slowestInteraction,entry.duration)
+       }
+     }).observe({type,buffered:true,durationThreshold:16})
+   }
    window.testPeers=[]
    const WS=window.WebSocket
    window.WebSocket=class extends WS{
@@ -47,7 +58,69 @@ async function open(path,width,height){
  return page
 }
 try{
+ for(let attempt=0;attempt<100;attempt++){
+   if(server.exitCode!==null)throw Error('Local room server exited before startup')
+   const ready=await fetch(url,{method:'HEAD'}).catch(()=>null)
+   if(ready?.ok)break
+   if(attempt===99)throw Error('Room server did not become ready')
+   await delay(100)
+ }
  browser=await chromium.launch({channel:'chrome'})
+ if(process.argv.includes('--lab')){
+   for(let i=0;i<4;i++){
+     const mobile=await open('',360,800)
+     await mobile.waitForSelector('#landing-page.active',{timeout:25000})
+     await delay(1400)
+     const bytes=await mobile.evaluate(()=>performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0))
+     await mobile.tap('#btn-hero-play')
+     await mobile.waitForSelector('#btn-select-multi')
+     await delay(600)
+     console.log('360x800 localhost',bytes,await mobile.evaluate(()=>window.vitals))
+     await mobile.context().close()
+   }
+ }
+ if(process.argv.includes('--shared')){
+   for(const format of ['3','413']){
+     const screen=await open('',1366,768)
+     await screen.waitForSelector('#landing-page.active',{timeout:25000})
+     await screen.click('#btn-hero-play')
+     await screen.click('#btn-select-multi')
+     await screen.selectOption('#race-format',format)
+     await screen.selectOption('#frontier-mode','Cosmic Heist')
+     await screen.click('#btn-choice-pc-screen')
+     await screen.waitForFunction(()=>/^[A-Z0-9]{4}$/.test(document.querySelector('#lobby-room-code').textContent))
+     const code=await screen.textContent('#lobby-room-code')
+     const phones=[]
+     for(let n=1;n<=Number(format[0]);n++){
+       const pad=await open('controller?room='+code,844,390)
+       phones.push(pad)
+       await pad.fill('#username-input','Pilot '+n)
+       await pad.click('#btn-auth-join')
+       await pad.waitForSelector('#view-lobby.active')
+       if(await pad.isVisible('#btn-toggle-ready'))await pad.click('#btn-toggle-ready')
+     }
+     await screen.click('#btn-lobby-start')
+     await screen.waitForSelector('#round-time')
+     await Promise.all(phones.map(async pad=>{
+       const rect=await pad.locator('#dpad-up').boundingBox()
+       await pad.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2)
+       await pad.mouse.down()
+     }))
+     await screen.waitForFunction(()=>window.round.pilots.every(p=>p.distance>3))
+     await Promise.all(phones.map(pad=>pad.mouse.up()))
+     await screen.waitForFunction(()=>window.round.pilots.every(p=>p.speed===0))
+     assert(await screen.evaluate(()=>{
+       const clock=document.querySelector('#round-time').getBoundingClientRect()
+       const headers=[...document.querySelectorAll('.driver-panel header')]
+       return headers.length===window.round.pilots.length&&headers.every(h=>h.getBoundingClientRect().top>=clock.bottom)
+     }))
+     const teams=await screen.evaluate(()=>window.round.pilots.map(p=>p.team))
+     assert.deepEqual(teams,format==='3'?['1','2','3']:['Alpha','Bravo','Alpha','Bravo'])
+     await save(screen,'shared-'+format)
+     console.log('Verified concurrent shared driving',teams)
+     for(const page of [...phones,screen])await page.context().close()
+   }
+ }
  const host=await open('',1366,768)
  await host.waitForSelector('#landing-page.active',{timeout:25000})
  await save(host,'home')
@@ -66,12 +139,13 @@ try{
  await host.click('#btn-pc-settings-close')
  await host.click('#btn-hero-play')
  await host.click('#btn-select-multi')
- await host.selectOption('#frontier-mode','Expedition')
+ await host.selectOption('#frontier-mode',rush?'Rover Rush':'Expedition')
  await host.click('#btn-choice-this-device')
  await host.waitForFunction(()=>/^[A-Z0-9]{4}$/.test(document.querySelector('#lobby-room-code').textContent))
  const room=await host.textContent('#lobby-room-code')
  await save(host,'lobby')
- console.log('Start button',await host.locator('#btn-lobby-start').boundingBox())
+ const startBox=await host.locator('#btn-lobby-start').boundingBox()
+ assert(startBox&&startBox.y+startBox.height<=768)
  await host.click('.qr-bracket-box')
  await host.waitForSelector('#qr-enlarged-modal.active')
  assert.equal(await host.textContent('#qr-enlarged-room-code'),room)
@@ -131,8 +205,37 @@ try{
  const quiz=await open('quiz.html',360,800)
  await delay(900)
  await save(quiz,'quiz')
+ if(rush){
+   await host.evaluate(()=>{
+     const held=new Set()
+     const cycle=setInterval(()=>{
+       const p=window.round.pilots[0]
+       const angle=Math.atan2(p.target.x-p.x,p.target.z-p.z)-p.yaw
+       const turn=Math.atan2(Math.sin(angle),Math.cos(angle))
+       for(const [code,flag] of Object.entries({KeyA:turn>.14,KeyD:turn<-.14,KeyW:Math.abs(turn)<.45,ShiftLeft:true})){
+         const down=flag&&!window.round.results
+         if(held.has(code)===down)continue
+         if(down)held.add(code);else held.delete(code)
+         document.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+       }
+       if(window.round.results)clearInterval(cycle)
+     },70)
+   })
+   await host.waitForSelector('#skip-sweep, .frontier-dialog[open]',{timeout:140000})
+   if(await host.isVisible('#skip-sweep'))await host.click('#skip-sweep')
+   await host.waitForSelector('.frontier-dialog[open]')
+   await save(host,'results')
+   assert.equal(await host.evaluate(()=>window.round.pilots[0].score),9)
+   await host.getByText('Watch finish',{exact:true}).click()
+   await host.click('#skip-replay')
+   await host.getByText('Rematch lobby',{exact:true}).click()
+   await host.waitForSelector('#lobby-screen.active')
+   await phone.waitForSelector('#view-lobby.active')
+   await host.click('#btn-lobby-exit-nav')
+   await host.waitForSelector('#landing-page.active')
+ }
  assert.deepEqual(errors,[])
- console.log('Verified Expedition, controller seat 2 and quiz landing')
+ console.log('Verified',rush?'Rush, replay and return':'Expedition','with controller seat 2 and quiz landing')
 } finally{
  if(browser)for(const ctx of browser.contexts())for(const page of ctx.pages())await save(page,'last-'+browser.contexts().indexOf(ctx)).catch(()=>{})
  await browser?.close()

@@ -541,15 +541,16 @@ async function startServer() {
         jammer:p.effects['Signal Jammer']>round.time,ping:p.ping>round.time,
         cargo:p.cargo.length,history:p.history
       }));
-      broadcastToRoom(room.roomId,{type:'FRONTIER',mode:round.mode,pilots,results:round.results,
+      round.snapshot={type:'FRONTIER',mode:round.mode,pilots,results:round.results,
         event:round.event,seconds:Math.ceil(round.duration-round.time),match:room.matchId,
-        hazard:round.hazard,caches:round.caches.filter(c=>c.at<=round.time)});
+        hazard:round.hazard,caches:round.caches.filter(c=>c.at<=round.time)};
+      broadcastToRoom(room.roomId,round.snapshot);
       if(round.results){
         room.currentMission='RESULTS';
         for(const p of pilots){
           const driver=room.players.find(d=>d.playerNumber===p.n&&!d.spectator);
           const result=round.results.find(t=>t.team===p.team);
-          const win=result.place===1&&(round.mode!=='Last Signal'||result.score>0);
+          const win=result.place===1&&result.score>0;
           if(driver)Object.assign(driver,{score:p.score,rank:result.place,completed:win});
           const user=getUserById(round.ids[p.n-1]);
           if(!user)continue;
@@ -560,7 +561,11 @@ async function startServer() {
             rank:result.place,win,capacity:pilots.length,score:p.score,samples:p.banked,
             distance:p.distance,assists:p.assists,rover:p.rover,photos:Number(round.mode==='Expedition'&&round.pilots[p.n-1].progress>0)});
           const badges=user.roverBadges??={};
-          badges['First Tracks']??=Date.now();
+          if(p.distance>0)badges['First Tracks']??=Date.now();
+          if(p.distance>=1000)badges['Mars Explorer']??=Date.now();
+          if(p.assists)badges['Team Spirit']??=Date.now();
+          if(round.mode==='Expedition'&&round.pilots[p.n-1].progress>0)badges['Photographer']??=Date.now();
+          if(win&&pilots.length===4)badges['Four-Way Champion']??=Date.now();
           if(p.banked)badges['Sample Collector']??=Date.now();
           if(win)badges['Martian Champion']??=Date.now();
         }
@@ -981,6 +986,7 @@ async function startServer() {
           })),
           selfState: player.state
         });
+        if(targetRoom.round?.snapshot)sendToSocket(ws,targetRoom.round.snapshot);
 
         // Notify room (Big Screen & other players)
         broadcastToRoom(normalizedRoomId, {

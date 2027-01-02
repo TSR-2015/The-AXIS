@@ -463,6 +463,10 @@ class GameStateManager {
     mission.variant=this.isMultiplayer&&MultiplayerInstance.mode!=='Classic'&&!!MultiplayerInstance.mode;
     mission.submit=payload=>MultiplayerInstance.send({type:'FRONTIER_INPUT',match:MultiplayerInstance.match,roomId:MultiplayerInstance.roomId,...payload});
     mission.leaveRound=()=>this.changeState('LOBBY');
+    mission.exitRound=()=>{
+      MultiplayerInstance.setControllersView('LOBBY');
+      this.changeState('LANDING');
+    };
     this.nextFeed = 0;
     mission.onCheckpoint = this.isMultiplayer ? (playerNumber,zoneId,score) => {
       MultiplayerInstance.send({type:'ROVER_CHECKPOINT',roomId:MultiplayerInstance.roomId,
